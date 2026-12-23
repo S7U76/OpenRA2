@@ -4,8 +4,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="..\..\scratch\pathfinding-check\native-finalized-paths.json" LogicalName="Ra2NativePaths" />
-    <EmbeddedResource Include="..\..\scratch\pathfinding-check\ra2-revisit-paths.json" LogicalName="Ra2RevisitPaths" />
+    <EmbeddedResource Include="Fixtures\Pathfinding\native-finalized-paths.json" LogicalName="Ra2NativePaths" />
+    <EmbeddedResource Include="Fixtures\Pathfinding\ra2-revisit-paths.json" LogicalName="Ra2RevisitPaths" />
     <ProjectReference Include="..\OpenRA.Game\OpenRA.Game.csproj" />
     <ProjectReference Include="..\OpenRA.Mods.Common\OpenRA.Mods.Common.csproj">
       <Private>True</Private>

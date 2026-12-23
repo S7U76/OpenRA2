@@ -22,12 +22,8 @@ OpenRA.RA2Launcher/launcher-settings.json
 /TestResult.xml
 *.log
 
-# Scratch files (keep the two JSON fixtures currently embedded by OpenRA.Test.csproj)
-scratch/*
-!scratch/pathfinding-check/
-scratch/pathfinding-check/*
-!scratch/pathfinding-check/native-finalized-paths.json
-!scratch/pathfinding-check/ra2-revisit-paths.json
+# Scratch files
+scratch/
 
 # Original game assets (must not be committed)
 *.vxl
