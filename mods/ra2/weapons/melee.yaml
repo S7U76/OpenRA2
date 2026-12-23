@@ -1,0 +1,114 @@
+DogJaw:
+	ValidTargets: Infantry
+	ReloadDelay: 30
+	Range: 3c0
+	Report: idogatta.wav, idogatca.wav
+	TargetActorCenter: true
+	Projectile: InstantHit
+	Warhead@1Dam: TargetDamage
+		Damage: 200
+		ValidTargets: Infantry
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 100
+			Light: 0
+			Medium: 0
+			Heavy: 0
+			Wood: 0
+			Steel: 0
+			Concrete: 0
+			Drone: 0
+			Rocket: 0
+		DamageTypes: BulletDeath
+
+DroneJump:
+	Inherits: DogJaw
+	ReloadDelay: 60
+	Report: vteratta.wav
+
+AlligatorBite:
+	ReloadDelay: 30
+	Range: 1c512
+	Report: galiatta.wav, galiattb.wav
+	ValidTargets: Ground
+	Projectile: InstantHit
+	Warhead@1Dam: SpreadDamage
+		Spread: 213
+		Damage: 30
+		DamageTypes: BulletDeath
+		Versus:
+			None: 200
+			Light: 1
+			Medium: 1
+			Heavy: 1
+			Wood: 1
+			Steel: 1
+			Concrete: 1
+			Drone: 1
+
+BearBite:
+	Inherits: AlligatorBite
+	Report: gbeaatta.wav, gbeaattb.wav
+
+ChimpBite:
+	Inherits: AlligatorBite
+	Report: gchiatta.wav, gchiattb.wav, gchiattc.wav
+
+SquidGrab:
+	ReloadDelay: 99
+	Range: 1c512
+	Report: vsquat1a.wav
+	TargetActorCenter: true
+	ValidTargets: SquidParasiteable
+	Projectile: InstantHit
+	Warhead@1Grab: Ra2SquidGrab
+		Damage: 15
+		RofFrames: 99
+		Culling: true
+		IsElite: false
+		ValidTargets: SquidParasiteable
+
+SquidGrabE:
+	Inherits: SquidGrab
+	Warhead@1Grab: Ra2SquidGrab
+		Damage: 40
+		RofFrames: 99
+		Culling: true
+		IsElite: true
+		ValidTargets: SquidParasiteable
+
+SquidPunch:
+	Inherits: AlligatorBite
+	ReloadDelay: 32
+	Range: 1c856
+	Report: vsquat2a.wav
+	ValidTargets: Water, Underwater
+	InvalidTargets: SquidParasiteable
+	Warhead@1Dam: SpreadDamage
+		Damage: 50
+		ValidTargets: Water, Underwater
+		Versus:
+			Flak: 90
+			Plate: 80
+			Light: 70
+			Medium: 35
+			Heavy: 35
+			Wood: 75
+			Steel: 40
+			Concrete: 20
+			Drone: 80
+			None: 100
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 50
+		Animations: None, None, Explosml, None, None, Explomed, Explolrg, Twlt70
+		Conventional: true
+
+SquidPunchE:
+	Inherits: SquidPunch
+	Warhead@1Dam: SpreadDamage
+		Damage: 200
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 200
+		Animations: None, None, Explosml, None, None, Explomed, Explolrg, Twlt70
+		Conventional: true

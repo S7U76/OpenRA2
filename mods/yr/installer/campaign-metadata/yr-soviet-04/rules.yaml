@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: Premier Romanov has been shot down by Yuri's forces. We must locate the Premier and take him to the airport so he can be rescued. Yuri has built a tough defense around the airport that we need to eliminate before the Premier's rescue will be secure. \n \n Objective 1: Locate Premier Romanov and protect him. \n Objective 2: Destroy Yuri's base guarding the airport. \n Objective 3: Take Romanov to the airport once it is safe.
+	RA2CampaignEngine:
+		CampaignSide: Soviets
+		LoadScreenImage: ls800s04.shp
+		LoadScreenPalette: ls800s04.pal
+		LoadMessage: Operation: Romanov on the Run - Location: Morocco
+		LoadBriefing: Objective 1: Locate Premier Romanov and protect him. \n Objective 2: Destroy Yuri's base guarding the airport. \n Objective 3: Take Romanov to the airport once it is safe.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

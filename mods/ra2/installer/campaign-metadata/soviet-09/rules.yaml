@@ -1,0 +1,136 @@
+World:
+	MissionData:
+		Briefing: Our victory is near at hand. The President has successfully eluded us, but we have tracked him to a dirty little fort called 'The Alamo' in San Antonio, Texas. You must use our Psi-Corp Troopers to mind control the President and force him to surrender the United States. \n \n Objective 1: Use Mind-Control to capture the President.
+	RA2CampaignEngine:
+		CampaignSide: Soviets
+		LoadScreenImage: ls800s09.shp
+		LoadScreenPalette: ldscrns.pal
+		LoadMessage: Operation: The Fox and the Hound - Location: San Antonio, Texas
+		LoadBriefing: Objective 1: Use Mind-Control to capture the President.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Podpolkovnik (Lieutenant Colonel)
+
+pres:
+	Health:
+		HP: 10
+
+jumpjet:
+	Buildable:
+		Prerequisites: ~disabled
+
+yuri:
+	Health:
+		HP: 100
+	Buildable:
+		Prerequisites: ~disabled
+
+beag:
+	Buildable:
+		Prerequisites: ~disabled
+
+cawt01:
+	Health:
+		HP: 400
+	Armor:
+		Type: Wood
+
+amcv:
+	Buildable:
+		Prerequisites: ~disabled
+
+ccomand:
+	Buildable:
+		Prerequisites: ~disabled
+
+cleg:
+	Buildable:
+		Prerequisites: ~disabled
+
+dtruck:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacsph:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaorep:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaspysat:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaweat:
+	Buildable:
+		Prerequisites: ~disabled
+
+ghost:
+	Buildable:
+		Prerequisites: ~disabled
+
+harv:
+	Buildable:
+		Prerequisites: ~disabled
+
+mgtk:
+	Buildable:
+		Prerequisites: ~disabled
+
+naclon:
+	Buildable:
+		Prerequisites: ~disabled
+
+nacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+nairon:
+	Buildable:
+		Prerequisites: ~disabled
+
+namisl:
+	Buildable:
+		Prerequisites: ~disabled
+
+nanrct:
+	Buildable:
+		Prerequisites: ~disabled
+
+napsis:
+	Buildable:
+		Prerequisites: ~disabled
+
+ptroop:
+	Buildable:
+		Prerequisites: ~disabled
+
+smcv:
+	Buildable:
+		Prerequisites: ~disabled
+
+sqd:
+	Buildable:
+		Prerequisites: ~disabled
+
+tany:
+	Buildable:
+		Prerequisites: ~disabled
+
+ttnk:
+	Buildable:
+		Prerequisites: ~disabled
+
+yuripr:
+	Buildable:
+		Prerequisites: ~disabled
+
+zep:
+	Buildable:
+		Prerequisites: ~disabled

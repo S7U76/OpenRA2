@@ -1,0 +1,23 @@
+yr-steam: Steam - Yuri's Revenge unit voices (English)
+	Type: Steam
+		AppId: 2229850
+	IDFiles:
+		langmd.mix: d64466cd7a40435184057891975d04b1047794f6
+	Install:
+		ContentPackage@voices:
+			Name: unit-voices
+			Actions:
+				ImportRa2Voices: langmd.mix
+
+yr-origin: EA / Origin - Yuri's Revenge unit voices (English)
+	Type: RegistryDirectory
+	RegistryPrefixes: HKEY_LOCAL_MACHINE\Software\, HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\
+	RegistryKey: EA Games\Command and Conquer Red Alert II
+	RegistryValue: Install Dir
+	IDFiles:
+		langmd.mix: d64466cd7a40435184057891975d04b1047794f6
+	Install:
+		ContentPackage@voices:
+			Name: unit-voices
+			Actions:
+				ImportRa2Voices: langmd.mix

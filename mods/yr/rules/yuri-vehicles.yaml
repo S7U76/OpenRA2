@@ -1,0 +1,490 @@
+pcv:
+	Inherits: smcv
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 160
+		Prerequisites: ~yaweap, repairpad
+		Description: Deploys into a Yuri Construction Yard.
+	Tooltip:
+		Name: Yuri Construction Vehicle
+	RevealsShroud:
+		Range: 8c0
+	Transforms:
+		Voice: Move
+		IntoActor: yacnst
+		Offset: -1,-1
+		Facing: 384
+		TransformSounds: uplace.wav
+		NoTransformNotification: BuildingCannotPlaceAudio
+	WithRa2VoxelUnit:
+		Body: pcv
+	Voiced:
+		VoiceSet: YuriMCVVoice
+
+smin:
+	Inherits: ^Vehicle
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 10
+		BuildDurationModifier: 48
+		Prerequisites: ~yaweap
+		Description: Armored ore refinery vehicle. Deploys near Ore/Gems to unleash 5 Slaves.\nArmed with a defensive 20mm gun.
+	Valued:
+		Cost: 1750
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Slave Miner
+	Selectable:
+		Bounds: 1544, 2509, 0, -289
+	Health:
+		HP: 2000
+	Armor:
+		Type: Medium
+	Mobile:
+		Speed: 45
+		TurnSpeed: 20
+		Ra2DriveTurnRate: 5
+		Ra2DriveSpeed: 3
+		Locomotor: heavytracked
+	RevealsShroud:
+		Range: 4c0
+	Transforms:
+		Voice: Move
+		IntoActor: yarefn
+		Offset: 0,0
+		Facing: 384
+		TransformSounds: uplace.wav
+		NoTransformNotification: BuildingCannotPlaceAudio
+	YrSlaveMinerMobile:
+	Turreted:
+		IndependentFacing: true
+		RealignDelay: 0
+		TurnSpeed: 20
+		Offset: 70,0,0
+	AttackTurreted:
+		OpportunityFire: true
+		UseClassicAttackApproach: true
+		Voice: Attack
+	Ra2VehicleAutoTarget:
+	Armament@primary:
+		Weapon: 20mmrapid
+		LocalOffset: 384,0,768
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: smin
+		Turret: smintur
+		TurretOffset: 70
+	Ra2VehicleMoveSound:
+		Event: SlaveMinerMoveStart
+		SoundFiles: vslastaa.wav, vslastab.wav
+		Volume: 45
+		VolumeShift: 15
+		PitchShift: -4, 4
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: SlaveMinerVoice
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS1SM
+		Pieces: 2, 6
+
+ltnk:
+	Inherits: ^Vehicle
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 20
+		BuildDurationModifier: 90
+		Prerequisites: ~yaweap
+		Description: Fast Yuri main battle tank.\n  Strong vs Vehicles\n  Weak vs Infantry, Aircraft
+	Valued:
+		Cost: 700
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Lasher Tank
+	Selectable:
+		Bounds: 1350, 2100, 0, -289
+	Health:
+		HP: 300
+	Armor:
+		Type: Heavy
+	Mobile:
+		Speed: 105
+		TurnSpeed: 20
+		Ra2DriveTurnRate: 5
+		Ra2DriveSpeed: 7
+		Locomotor: heavytracked
+	RevealsShroud:
+		Range: 8c0
+	Turreted:
+		IndependentFacing: true
+		RealignDelay: 0
+		TurnSpeed: 20
+	AttackTurreted:
+		OpportunityFire: true
+		UseClassicAttackApproach: true
+		Voice: Attack
+	Ra2VehicleAutoTarget:
+	Armament@primary:
+		Weapon: YrLasherCannon
+		LocalOffset: 420,0,540
+		MuzzleSequence: muzzle
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: YrLasherCannonE
+		LocalOffset: 420,0,540
+		MuzzleSequence: muzzle
+		RequiresCondition: rank-elite
+	WithMuzzleOverlay:
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: ltnk
+		Turret: ltnktur
+	Ra2VehicleMoveSound:
+		Event: LasherTankMoveStart
+		SoundFiles: vlasstaa.wav, vlasstab.wav, vlasstac.wav
+		Volume: 45
+		VolumeShift: 15
+		PitchShift: -4, 4
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: LasherTankVoice
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM
+		Pieces: 2, 5
+
+ytnk:
+	Inherits: ^Vehicle
+	Inherits@AUTOTARGET: ^AutoTargetAllAssaultMove
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 30
+		Prerequisites: ~yaweap
+		Description: Spin-up Gattling Tank effective against infantry and aircraft.\n  Strong vs Infantry, Aircraft\n  Weak vs Heavy Armor
+	Valued:
+		Cost: 600
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Gattling Tank
+	Selectable:
+		Bounds: 1350, 2100, 0, -289
+	Health:
+		HP: 210
+	Armor:
+		Type: Light
+	Mobile:
+		Speed: 90
+		TurnSpeed: 40
+		Ra2DriveTurnRate: 10
+		Ra2DriveSpeed: 6
+		Locomotor: wheeled
+	RevealsShroud:
+		Range: 10c0
+	Turreted:
+		IndependentFacing: true
+		RealignDelay: 0
+		TurnSpeed: 40
+	AttackTurreted:
+		OpportunityFire: true
+		UseClassicAttackApproach: true
+		Voice: Attack
+	Ra2VehicleAutoTarget:
+	Armament@primary:
+		Weapon: YrGattlingGround
+		LocalOffset: 420,0,560
+	Armament@secondary:
+		Weapon: YrGattlingAir
+		LocalOffset: 420,0,560
+	YrGattling:
+		ArmamentNames: primary, secondary
+		StageThresholds: 0, 100, 220
+		StageReloadModifiers: 100, 60, 35
+		MaxCharge: 320
+		RateUp: 1
+		RateDown: 1
+		SpinUpGraceTicks: 24
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: ytnk
+		Turret: ytnktur
+	Ra2VehicleMoveSound:
+		Event: GattlingTankMoveStart
+		SoundFiles: vgatstaa.wav, vgatstab.wav, vgatstac.wav
+		Volume: 45
+		VolumeShift: 15
+		PitchShift: -4, 4
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: GattlingTankVoice
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM
+		Pieces: 2, 5
+
+caos:
+	Inherits: ^Vehicle
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 40
+		BuildDurationModifier: 66
+		Prerequisites: ~yaweap
+		Description: Fast robotic drone that unleashes a hallucinogenic gas burst.\nImmune to mind control.
+	Valued:
+		Cost: 1000
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Chaos Drone
+	Selectable:
+		Bounds: 1100, 1750, 0, -250
+	Health:
+		HP: 130
+	Armor:
+		Type: Light
+	Mobile:
+		Speed: 120
+		TurnSpeed: 160
+		Ra2DriveTurnRate: 40
+		Ra2DriveSpeed: 8
+		Locomotor: wheeled
+	RevealsShroud:
+		Range: 6c0
+	AttackFrontal:
+		Voice: Attack
+		FacingTolerance: 128
+	Armament:
+		Weapon: YrChaosGas
+		LocalOffset: 0,0,384
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: caos
+	Ra2VehicleMoveSound:
+		Event: ChaosDroneMoveStart
+		SoundFiles: vchastaa.wav, vchastab.wav, vchastac.wav
+		Volume: 45
+		VolumeShift: 15
+		PitchShift: -4, 4
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: ChaosDroneVoice
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM
+		Pieces: 1, 3
+
+tele:
+	Inherits: ^Vehicle
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 50
+		Prerequisites: yapsis, ~yaweap
+		Description: Long-range magnetic siege vehicle.\n  Strong vs Buildings, Vehicles\n  Weak vs Infantry, Aircraft
+	Valued:
+		Cost: 1000
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Magnetron
+	Selectable:
+		Bounds: 1350, 2100, 0, -289
+	Health:
+		HP: 150
+	Armor:
+		Type: Light
+	Mobile:
+		Speed: 75
+		TurnSpeed: 20
+		Ra2DriveTurnRate: 5
+		Ra2DriveSpeed: 5
+		Locomotor: wheeled
+	RevealsShroud:
+		Range: 10c0
+	Turreted:
+		IndependentFacing: true
+		RealignDelay: 0
+		TurnSpeed: 20
+		Offset: -100,0,0
+	AttackTurreted:
+		OpportunityFire: true
+		UseClassicAttackApproach: true
+		Voice: Attack
+	Ra2VehicleAutoTarget:
+	Armament@primary:
+		Weapon: YrMagneShake
+		LocalOffset: 256,0,640
+	Armament@secondary:
+		Weapon: YrMagneticBeam
+		LocalOffset: 256,0,640
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: tele
+		Turret: teletur
+		TurretOffset: -100
+	Ra2VehicleMoveSound:
+		Event: MagnetronMoveStart
+		SoundFiles: vmagstaa.wav, vmagstab.wav, vmagstac.wav
+		Volume: 45
+		VolumeShift: 15
+		PitchShift: -4, 4
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: MagnetronVoice
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM
+		Pieces: 2, 4
+
+mind:
+	Inherits: ^Vehicle
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 60
+		Prerequisites: yatech, ~yaweap
+		Description: Heavy armored psychic tank capable of mind controlling up to 3 enemy units simultaneously.
+	Valued:
+		Cost: 1750
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Mastermind
+	Selectable:
+		Bounds: 1544, 2509, 0, -289
+	Health:
+		HP: 500
+	Armor:
+		Type: Heavy
+	Mobile:
+		Speed: 60
+		TurnSpeed: 20
+		Ra2DriveTurnRate: 5
+		Ra2DriveSpeed: 4
+		Locomotor: wheeled
+	RevealsShroud:
+		Range: 9c0
+	AttackOmni:
+		Voice: Attack
+	Armament:
+		Weapon: YrMastermindMC
+		LocalOffset: 0,0,1024
+	MindController:
+		Capacity: 0
+		DiscardOldest: false
+		ControllingCondition: controlling
+		Sounds: iyurat1a.wav
+		OverloadCounts: 3, 6, 10, 50
+		OverloadDamages: 0, 50, 100, 500
+		OverloadFrames: 30, 60, 60, 60
+	WithMindControllerPipsDecoration:
+		Position: BottomLeft
+		Palette: pips
+	WithMindControlArc:
+		UsePlayerColor: true
+		Offset: 0,0,1024
+	AutoTarget:
+	AutoTargetPriority@DEFAULT:
+		ValidTargets: MindControl
+		RequiresCondition: controlling < 3
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: mind
+	Ra2VehicleMoveSound:
+		Event: MasterMindMoveStart
+		SoundFiles: vmasstaa.wav, vmasstab.wav, vmasstac.wav
+		Volume: 45
+		VolumeShift: 15
+		PitchShift: -4, 4
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: MastermindVoice
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS1SM
+		Pieces: 3, 6
+
+disk:
+	Inherits: ^Aircraft
+	Inherits@AUTOTARGET: ^AutoTargetAllAssaultMove
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 70
+		Prerequisites: yatech, ~yaweap
+		Description: Hovering alien-tech saucer armed with powerful plasma lasers.\n  Strong vs Infantry, Vehicles, Aircraft, Buildings
+	Valued:
+		Cost: 1750
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Floating Disc
+	Selectable:
+		Bounds: 1689, 2500, 0, -965
+	Health:
+		HP: 600
+	Armor:
+		Type: Light
+	RevealsShroud:
+		Range: 9c0
+		Type: CenterPosition
+	AttackAircraft:
+		Voice: Attack
+		AttackType: Hover
+	Armament@primary:
+		Weapon: YrDiskLaser
+		LocalOffset: 0,0,-128
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: YrDiskLaserE
+		LocalOffset: 0,0,-128
+		RequiresCondition: rank-elite
+	Aircraft:
+		CruiseAltitude: 3072
+		LandAltitude: 256
+		LandableTerrainTypes: Clear, Rough, Road, DirtRoad, Ore, Gems
+		TurnSpeed: 16
+		Speed: 60
+		AltitudeVelocity: 120
+		CruisingCondition: cruising
+		CanHover: true
+		VTOL: true
+		CanSlide: true
+	Hovers@CRUISING:
+		RequiresCondition: cruising
+		BobDistance: -45
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: disk
+		Turret: disktur
+		TurretSpins: true
+	Voiced:
+		VoiceSet: FloatingDiscVoice
+	Explodes:
+		Weapon: UnitExplode
+		EmptyWeapon: UnitExplode
+	RA2PlaneDamageSmoke:
+	RA2AircraftMoveSound:
+		LoopSounds: vflolo2a.wav, vflolo2b.wav
+		SoundGroup: FloatingDiscMoveLoop
+		Volume: 0.40
+		Limit: 2
+		PlayWhileHovering: true
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 14
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
+	HitShape:

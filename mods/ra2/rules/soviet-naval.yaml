@@ -1,0 +1,462 @@
+sapc:
+	Inherits: ^Ship
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Ship
+		BuildPaletteOrder: 210
+		Prerequisites: ~nayard
+		Description: General-purpose naval transport.\nCan carry infantry and vehicles.\n  Unarmed
+	Valued:
+		Cost: 900
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Amphibious Transport
+	Selectable:
+		Bounds: 1448, 3861, 0, -289
+	Health:
+		HP: 300
+	Armor:
+		Type: Heavy
+	AccelerationModifier:
+		Accel: 0.055555556797319015
+		Decel: 0.0370370378648794
+		MinimumStartingSpeed: 0.055555556797319015
+		Hover: true
+	Ra2HoverSteering:
+		ReferenceSpeed: 6
+	Mobile:
+		TurnSpeed: 20
+		Speed: 90
+		Locomotor: lcraft_heavy
+		PauseOnCondition: notmobile || chronodisable || squid-grabbed
+	RevealsShroud:
+		Range: 6c0
+	Cargo:
+		Types: Infantry, Vehicle
+		MaxWeight: 12
+		PassengerFacing: 384
+		UnloadTerrainTypes: Clear, Rough, Rail, Road, DirtRoad, Beach, Ore, Gems
+		UnloadVoice: Move
+		LoadingCondition: notmobile
+	Explodes:
+		Weapon: UnitExplode
+		EmptyWeapon: UnitExplode
+	WithRa2VoxelUnit:
+		Body: trs
+		ShowShadow: false
+		HoverBob: true
+	RenderSprites:
+	Ra2VehicleMoveSound:
+		Event: LandingCraftMoveStart
+		SoundFiles: vlanstaa.wav, vlanstab.wav, vlanstac.wav
+		Volume: 45
+		VolumeShift: 15
+		PitchShift: -10, 10
+		Delay: 400
+		RequiresCondition: !chronodisable
+	HitShape:
+	WithCargoPipsDecoration:
+		Position: BottomLeft
+		RequiresSelection: true
+		Palette: pips
+		CustomPipSequences:
+			blue: pip-blue
+			yellow: pip-yellow
+			green: pip-green
+			red: pip-red
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 3
+
+sub:
+	Inherits: ^Ship
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Ship
+		BuildPaletteOrder: 220
+		Prerequisites: ~nayard
+		Description: Submerged anti-ship unit armed with\ntorpedoes.\nCan detect other submarines and Giant Squids.\n  Strong vs Ships\n  Weak vs Ground units, Aircraft\nSpecial Ability: Submerge
+	Valued:
+		Cost: 1000
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Typhoon Attack Sub
+	Health:
+		HP: 600
+	Armor:
+		Type: Heavy
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.02
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 4
+	Mobile:
+		TurnSpeed: 8
+		Speed: 60
+		Ra2DriveTurnRate: 2
+		Ra2DriveSpeed: 4
+		Ra2DriveAccelerates: true
+	-LeavesTrails:
+	RevealsShroud:
+		Range: 4c0
+	Targetable:
+		TargetTypes: Ground, Water, Repair, Submergeable, Ship
+		RequiresCondition: !underwater
+	Targetable@UNDERWATER:
+		TargetTypes: Underwater, Submergeable, Repair
+		RequiresCondition: underwater
+	Cloak:
+		DetectionTypes: Underwater
+		InitialDelay: 50
+		CloakDelay: 75
+		CloakSound: vnavupa.wav
+		UncloakSound: vnavupa.wav
+		CloakedCondition: underwater
+		UncloakOn: Damage
+		IsPlayerPalette: true
+	Armament:
+		Weapon: SubTorpedo
+		LocalOffset: 768,0,0
+		FireDelay: 2
+		RequiresCondition: !rank-elite
+	Armament@Elite:
+		Weapon: SubTorpedoE
+		LocalOffset: 768,0,0
+		FireDelay: 2
+		RequiresCondition: rank-elite
+	AttackFrontal:
+		Voice: Attack
+		OpportunityFire: false
+		UseClassicAttackApproach: true
+		FacingTolerance: 0
+	AutoTarget:
+		InitialStance: ReturnFire
+	Ra2VehicleAutoTarget:
+	DetectCloaked:
+		DetectionTypes: Underwater
+		Range: 4c0
+	Explodes:
+		Weapon: UnitExplode
+		EmptyWeapon: UnitExplode
+	-MustBeDestroyed:
+	WithRa2VoxelUnit:
+		Body: sub
+		ShowShadow: false
+	RenderSprites:
+	HitShape:
+
+hyd:
+	Inherits: ^Ship
+	Inherits@AUTOTARGET: ^AutoTargetAllAssaultMove
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Ship
+		BuildPaletteOrder: 260
+		Prerequisites: naradr, ~nayard
+		Description: Anti-Air/Anti-Infantry naval unit.\n  Strong vs Aircraft, Infantry\n  Weak vs Vehicles, Naval Units
+	Valued:
+		Cost: 600
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Sea Scorpion
+	Selectable:
+		Bounds: 1206, 1448, 0, -289
+	Health:
+		HP: 400
+	Armor:
+		Type: Heavy
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Mobile:
+		TurnSpeed: 24
+		Speed: 120
+		Ra2DriveTurnRate: 6
+		Ra2DriveSpeed: 8
+		Ra2DriveAccelerates: true
+		Locomotor: naval_small
+	RevealsShroud:
+		Range: 8c0
+	AttackFrontal:
+		Voice: Attack
+		OpportunityFire: false
+		UseClassicAttackApproach: true
+		FacingTolerance: 0
+	AutoTarget:
+	Ra2VehicleAutoTarget:
+	Armament@primary:
+		Weapon: FlakTrackGun
+		LocalOffset: 256,0,1408
+		MuzzleSequence: muzzle
+		RequiresCondition: !rank-elite
+	Armament@secondary:
+		Weapon: FlakWeapon
+		LocalOffset: 256,0,1408
+		MuzzleSequence: muzzle
+		RequiresCondition: !rank-elite
+	Armament@elite-ground:
+		Weapon: FlakTrackGunE
+		LocalOffset: 256,0,1408
+		MuzzleSequence: muzzle
+		RequiresCondition: rank-elite
+	Armament@elite-air:
+		Weapon: FlakWeaponE
+		LocalOffset: 256,0,1408
+		MuzzleSequence: muzzle
+		RequiresCondition: rank-elite
+	WithMuzzleOverlay:
+	Explodes:
+		Weapon: UnitExplode
+		EmptyWeapon: UnitExplode
+	WithRa2VoxelUnit:
+		Body: hyd
+		ShowShadow: false
+	RenderSprites:
+	Ra2VehicleMoveSound:
+		Event: SeawolfMoveStart
+		SoundFiles: vseastaa.wav, vseastab.wav, vseastac.wav, vseastad.wav
+		Volume: 40
+		VolumeShift: 15
+		PitchShift: -10, 10
+		Delay: 400
+		RequiresCondition: !chronodisable
+	HitShape:
+
+sqd:
+	Inherits@1: ^ExistsInWorld
+	Inherits@2: ^SpriteActor
+	Inherits@3: ^GainsExperience
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Buildable:
+		Queue: Ship
+		BuildPaletteOrder: 290
+		Prerequisites: natech, ~nayard
+		Description: Ocean creature\npunches enemies in close combat.\n  Strong vs Ships
+	Valued:
+		Cost: 1000
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Giant Squid
+	Armor:
+		Type: Light
+	Health:
+		HP: 200
+	ChangesHealth:
+		Step: 2
+		Delay: 100
+		DamageCooldown: 125
+	AccelerationModifier:
+		Accel: 0.01
+		Decel: 0.04
+		MinimumStartingSpeed: 0.01
+		ReferenceDriveSpeed: 8
+	Mobile:
+		TurnSpeed: 160
+		Speed: 120
+		Ra2DriveTurnRate: 40
+		Ra2DriveSpeed: 8
+		Ra2DriveAccelerates: true
+		Locomotor: naval
+		Voice: Move
+	ExternalCondition@SQUID_COOLDOWN:
+		Condition: squid-cooldown
+	RA2UnitSelectionDecorations:
+	Selectable:
+		UseBodyBounds: true
+		Bounds: 1930, 1448
+	Voiced:
+		VoiceSet: GiantSquidVoice
+	Armament@grab:
+		Weapon: SquidGrab
+		RequiresCondition: !rank-elite && !squid-cooldown
+	Armament@grab-elite:
+		Weapon: SquidGrabE
+		RequiresCondition: rank-elite && !squid-cooldown
+	Armament@punch:
+		Name: secondary
+		Weapon: SquidPunch
+		RequiresCondition: !rank-elite
+	Armament@punch-elite:
+		Name: secondary
+		Weapon: SquidPunchE
+		RequiresCondition: rank-elite
+	AttackFrontal:
+		Voice: Attack
+		OpportunityFire: false
+		UseClassicAttackApproach: true
+		FacingTolerance: 0
+	AutoTarget:
+	Ra2VehicleAutoTarget:
+	RevealsShroud:
+		Range: 5c0
+	Cloak:
+		DetectionTypes: Underwater
+		InitialDelay: 50
+		CloakDelay: 75
+		CloakSound: vnavupa.wav
+		UncloakSound: vnavupa.wav
+		CloakedCondition: underwater
+		UncloakOn: Damage
+		IsPlayerPalette: true
+	Ra2DecloakOnArmament:
+		Armaments: secondary
+	Targetable:
+		TargetTypes: Ground, Water, Submergeable
+		RequiresCondition: !underwater
+	Targetable@underwater:
+		TargetTypes: Underwater, Submergeable
+		RequiresCondition: underwater
+	DetectCloaked:
+		DetectionTypes: Underwater
+		Range: 4c0
+	HiddenUnderFog:
+	ActorLostNotification:
+	Guard:
+		Voice: Attack
+	Guardable:
+	DeathSounds:
+	QuantizeFacingsFromSequence:
+		Sequence: stand
+	Chronoshiftable:
+		ExplodeInstead: true
+	WithInfantryBody:
+		MinIdleDelay: 1
+		MaxIdleDelay: 2
+		IdleSequences: idle
+		StandSequences: stand
+		DefaultAttackSequence: punch
+	Repairable:
+		Voice: Attack
+		RepairActors: gayard, nayard
+	HitShape:
+	OwnerLostAction:
+		Action: Kill
+
+dred:
+	Inherits: ^Ship
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Ship
+		BuildPaletteOrder: 280
+		Prerequisites: natech, ~nayard
+		Description: Long-range missile bombardment ship.\n  Strong vs Buildings, Ground\n  Weak vs Aircraft, Submarines
+	Valued:
+		Cost: 2000
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Dreadnought
+	Selectable:
+		Bounds: 1930, 3861, 0, -289
+	Health:
+		HP: 800
+	Armor:
+		Type: Heavy
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.02
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 4
+	Mobile:
+		TurnSpeed: 4
+		Speed: 60
+		Ra2DriveTurnRate: 1
+		Ra2DriveSpeed: 4
+		Ra2DriveAccelerates: true
+		PauseOnCondition: chronodisable || squid-grabbed
+	RevealsShroud:
+		Range: 7c0
+	AttackFrontal:
+		Voice: Attack
+		Armaments: primary, elite
+		OpportunityFire: false
+		UseClassicAttackApproach: true
+		FacingTolerance: 128
+		PauseOnCondition: chronodisable
+	Armament@primary:
+		Weapon: DredLauncher
+		LocalOffset: 120,172,368, 120,-172,368
+		RequiresCondition: !rank-elite
+		PauseOnCondition: !loaded
+	Armament@elite:
+		Name: elite
+		Weapon: DredLauncherE
+		LocalOffset: 120,172,368, 120,-172,368
+		RequiresCondition: rank-elite
+		PauseOnCondition: !loaded
+	AmmoPool:
+		Ammo: 2
+		Armaments: primary, elite
+		AmmoCondition: loaded
+	ReloadAmmoPool:
+		Delay: 80
+		Count: 2
+		ResetOnFire: true
+		PauseOnCondition: chronodisable
+	-Explodes:
+	Ra2ShipSinking:
+	WithRa2VoxelUnit@loaded:
+		Body: dred
+		ShowShadow: false
+		Preview: true
+		RequiresCondition: loaded
+	WithRa2VoxelUnit@empty:
+		Body: dredwo
+		ShowShadow: false
+		Preview: false
+		RequiresCondition: !loaded
+	RenderSprites:
+	Voiced:
+		VoiceSet: SovietNavalVoice
+	Ra2VehicleMoveSound:
+		Event: DreadnoughtMoveStart
+		SoundFiles: vdrestaa.wav, vdrestab.wav, vdrestac.wav
+		Volume: 50
+		VolumeShift: 20
+		PitchShift: -5, 5
+		Delay: 400
+		RequiresCondition: !chronodisable
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 3
+
+dmisl:
+	Inherits@1: ^ExistsInWorld
+	Tooltip:
+		Name: Dread Missile
+	Interactable:
+		Bounds: 362, 579
+	Health:
+		HP: 50
+	Armor:
+		Type: Rocket
+	Ra2InterceptableMissile:
+	BodyOrientation:
+		QuantizedFacings: 0
+		UseClassicPerspectiveFudge: false
+	HitShape:
+		Type: Circle
+			Radius: 256
+	Targetable:
+		TargetTypes: Air
+	GivesExperience:
+		Experience: 20
+	Explodes:
+		Weapon: UnitExplodeSmall
+		EmptyWeapon: UnitExplodeSmall
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 2
+	HiddenUnderFog:
+	AppearsOnRadar:
+		UseLocation: true
+	OwnerLostAction:
+		Action: Dispose

@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: The world is in ruin. Yuri is poised to rule unchallenged. Only a daring Allied plan to travel back in time stands between Yuri and total domination. But Yuri must pay for his betrayal at Soviet hands, not Allied. We must capture the Time Machine and travel back ourselves. \n \n Objective 1: Destroy the Allied Navy and Grand Cannons. \n Objective 2: Destroy Pill Boxes around Time Machine to capture it. \n Objective 3: Capture 4 Power Plants to Power Time Machine. \n Objective 4: Take Control of Soviet Base and use it to Destroy the Psychic Dominator.
+	RA2CampaignEngine:
+		CampaignSide: Soviets
+		LoadScreenImage: ls800s01.shp
+		LoadScreenPalette: ls800s01.pal
+		LoadMessage: Operation: Time Shift - Location: San Francisco, California
+		LoadBriefing: Objective 1: Destroy the Allied Navy and Grand Cannons. \n Objective 2: Destroy Pill Boxes around Time Machine to capture it. \n Objective 3: Capture 4 Power Plants to Power Time Machine. \n Objective 4: Take Control of Soviet Base and use it to Destroy the Psychic Dominator.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

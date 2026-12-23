@@ -1,0 +1,16 @@
+[
+  { "map": "yr-allies-01", "archive": "mapsmd03.mix", "member": "all01umd.map", "title": "Allied 01: Operation: Time Lapse", "nextMission": "yr-allies-02" },
+  { "map": "yr-allies-02", "archive": "mapsmd03.mix", "member": "all02umd.map", "title": "Allied 02: Operation: Hollywood and Vain", "nextMission": "yr-allies-03" },
+  { "map": "yr-allies-03", "archive": "mapsmd03.mix", "member": "all03umd.map", "title": "Allied 03: Operation: Power Play", "nextMission": "yr-allies-04" },
+  { "map": "yr-allies-04", "archive": "mapsmd03.mix", "member": "all04dmd.map", "title": "Allied 04: Operation: Tomb Raided", "nextMission": "yr-allies-05" },
+  { "map": "yr-allies-05", "archive": "mapsmd03.mix", "member": "all05umd.map", "title": "Allied 05: Operation: Clones Down Under", "nextMission": "yr-allies-06" },
+  { "map": "yr-allies-06", "archive": "mapsmd03.mix", "member": "all06umd.map", "title": "Allied 06: Operation: Trick or Treaty", "nextMission": "yr-allies-07" },
+  { "map": "yr-allies-07", "archive": "mapsmd03.mix", "member": "all07smd.map", "title": "Allied 07: Operation: Brain Dead", "nextMission": "" },
+  { "map": "yr-soviet-01", "archive": "mapsmd03.mix", "member": "sov01umd.map", "title": "Soviet 01: Operation: Time Shift", "nextMission": "yr-soviet-02" },
+  { "map": "yr-soviet-02", "archive": "mapsmd03.mix", "member": "sov02smd.map", "title": "Soviet 02: Operation: Deja Vu", "nextMission": "yr-soviet-03" },
+  { "map": "yr-soviet-03", "archive": "mapsmd03.mix", "member": "sov03umd.map", "title": "Soviet 03: Operation: Brain Wash", "nextMission": "yr-soviet-04" },
+  { "map": "yr-soviet-04", "archive": "mapsmd03.mix", "member": "sov04dmd.map", "title": "Soviet 04: Operation: Romanov on the Run", "nextMission": "yr-soviet-05" },
+  { "map": "yr-soviet-05", "archive": "mapsmd03.mix", "member": "sov05umd.map", "title": "Soviet 05: Operation: Escape Velocity", "nextMission": "yr-soviet-06" },
+  { "map": "yr-soviet-06", "archive": "mapsmd03.mix", "member": "sov06lmd.map", "title": "Soviet 06: Operation: To The Moon", "nextMission": "yr-soviet-07" },
+  { "map": "yr-soviet-07", "archive": "mapsmd03.mix", "member": "sov07tmd.map", "title": "Soviet 07: Operation: Head Games", "nextMission": "" }
+]

@@ -1,0 +1,216 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="OpenRA.RA2Launcher.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <FluentTheme />
+
+    <Style Selector="Window">
+      <Setter Property="Background" Value="#0B0D12" />
+      <Setter Property="Foreground" Value="#F3F5FA" />
+      <Setter Property="FontFamily" Value="Inter, Segoe UI Variable Text, Segoe UI, SF Pro Text, Ubuntu, Noto Sans, sans-serif" />
+    </Style>
+
+    <Style Selector="Button.nav-tab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#94A0B8" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="14,6" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.nav-tab:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#141822" />
+      <Setter Property="Foreground" Value="#DCE4F2" />
+    </Style>
+    <Style Selector="Button.nav-tab.active">
+      <Setter Property="Background" Value="#191E2B" />
+      <Setter Property="BorderBrush" Value="#2E3548" />
+      <Setter Property="Foreground" Value="#F3F5FA" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.nav-tab.active /template/ ContentPresenter">
+      <Setter Property="Background" Value="#191E2B" />
+      <Setter Property="BorderBrush" Value="#2E3548" />
+      <Setter Property="Foreground" Value="#F3F5FA" />
+    </Style>
+
+    <Style Selector="Button.surface-btn">
+      <Setter Property="Background" Value="#191E2B" />
+      <Setter Property="Foreground" Value="#F3F5FA" />
+      <Setter Property="BorderBrush" Value="#2E3548" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="14,7" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.surface-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#22293A" />
+      <Setter Property="BorderBrush" Value="#444E6A" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+
+    <Style Selector="Button.footer-btn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#94A0B8" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.footer-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#191E2B" />
+      <Setter Property="BorderBrush" Value="#2E3548" />
+      <Setter Property="Foreground" Value="#F3F5FA" />
+    </Style>
+
+    <Style Selector="Button.ra2-launch">
+      <Setter Property="Background" Value="#CC222A" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="MinWidth" Value="132" />
+      <Setter Property="FontSize" Value="13.5" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.ra2-launch:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#E02D36" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector="Button.ra2-launch:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="#B01A21" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+
+    <Style Selector="Button.yr-launch">
+      <Setter Property="Background" Value="#5C62F6" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="MinWidth" Value="132" />
+      <Setter Property="FontSize" Value="13.5" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.yr-launch:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#6E74FF" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector="Button.yr-launch:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="#4B50DA" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+
+    <Style Selector="Button.more-btn">
+      <Setter Property="Background" Value="#191E2B" />
+      <Setter Property="Foreground" Value="#CBD5E1" />
+      <Setter Property="BorderBrush" Value="#2E3548" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Width" Value="40" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.more-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#22293A" />
+      <Setter Property="BorderBrush" Value="#444E6A" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+
+    <Style Selector="Button.win-btn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#94A0B8" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.win-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#191E2B" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector="Button.win-close:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#CC262E" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+
+    <Style Selector="Button.seg-btn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#94A0B8" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="14,6" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.seg-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#1D2333" />
+      <Setter Property="Foreground" Value="#F3F5FA" />
+    </Style>
+    <Style Selector="Button.seg-btn.active /template/ ContentPresenter">
+      <Setter Property="Background" Value="#5C62F6" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+
+    <Style Selector="Border.game-card">
+      <Setter Property="Background" Value="#131620" />
+      <Setter Property="BorderBrush" Value="#242A3A" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.game-card-ra2:pointerover">
+      <Setter Property="BorderBrush" Value="#762C34" />
+      <Setter Property="Background" Value="#171B27" />
+    </Style>
+    <Style Selector="Border.game-card-yr:pointerover">
+      <Setter Property="BorderBrush" Value="#4E54A8" />
+      <Setter Property="Background" Value="#171B27" />
+    </Style>
+
+    <Style Selector="Border.map-card">
+      <Setter Property="Background" Value="#131620" />
+      <Setter Property="BorderBrush" Value="#242A3A" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.map-card:pointerover">
+      <Setter Property="Background" Value="#171B27" />
+      <Setter Property="BorderBrush" Value="#3E4862" />
+    </Style>
+
+    <Style Selector="Border.mod-row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="14,10" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.mod-row:pointerover">
+      <Setter Property="Background" Value="#191E2B" />
+    </Style>
+    <Style Selector="Border.mod-row.selected">
+      <Setter Property="Background" Value="#1C2232" />
+    </Style>
+  </Application.Styles>
+</Application>

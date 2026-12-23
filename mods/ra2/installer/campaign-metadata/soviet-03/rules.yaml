@@ -1,0 +1,244 @@
+World:
+	MissionData:
+		Briefing: In order to complete our psychic beacon, we will need to capture some American technology. Lead your forces into New York and capture their Battle Lab. Then build a Psychic Beacon to take control of the city. \n \n Objective 1: Capture the American Battle Lab. \n \n Objective 2: Build and defend a Psychic Beacon.
+	RA2CampaignEngine:
+		CampaignSide: Soviets
+		LoadScreenImage: ls800s03.shp
+		LoadScreenPalette: ldscrns.pal
+		LoadMessage: Operation: Big Apple - Location: New York City
+		LoadBriefing: Objective 1: Capture the American Battle Lab. \n Objective 2: Build and defend a Psychic Beacon.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Starshiy Serzhant (Technical Sergeant)
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 100
+			Gems: 200
+
+tesla:
+	Buildable:
+		Prerequisites: ~disabled
+
+naflak:
+	Buildable:
+		Prerequisites: ~disabled
+
+dron:
+	Buildable:
+		Prerequisites: ~disabled
+
+ivan:
+	Buildable:
+		Prerequisites: ~disabled
+
+engineer:
+	Buildable:
+		Prerequisites: ~disabled
+
+dog:
+	Buildable:
+		Prerequisites: ~disabled
+
+jumpjet:
+	Buildable:
+		Prerequisites: ~disabled
+
+orca:
+	Buildable:
+		Prerequisites: ~disabled
+
+nasam:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaairc:
+	Buildable:
+		Prerequisites: ~disabled
+
+napsis:
+	Buildable:
+		Prerequisites: ~disabled
+
+gatech:
+	Health:
+		HP: 500
+	Armor:
+		Type: Wood
+	Buildable:
+		Prerequisites: ~disabled
+
+napsyb:
+	Health:
+		HP: 2500
+	Armor:
+		Type: Wood
+
+nayard:
+	Buildable:
+		Prerequisites: ~disabled
+
+gayard:
+	Buildable:
+		Prerequisites: ~disabled
+
+aegis:
+	Buildable:
+		Prerequisites: ~disabled
+
+amcv:
+	Buildable:
+		Prerequisites: ~disabled
+
+apoc:
+	Buildable:
+		Prerequisites: ~disabled
+
+atesla:
+	Buildable:
+		Prerequisites: ~disabled
+
+carrier:
+	Buildable:
+		Prerequisites: ~disabled
+
+ccomand:
+	Buildable:
+		Prerequisites: ~disabled
+
+civan:
+	Buildable:
+		Prerequisites: ~disabled
+
+cleg:
+	Buildable:
+		Prerequisites: ~disabled
+
+deso:
+	Buildable:
+		Prerequisites: ~disabled
+
+dred:
+	Buildable:
+		Prerequisites: ~disabled
+
+dtruck:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacsph:
+	Buildable:
+		Prerequisites: ~disabled
+
+gadept:
+	Buildable:
+		Prerequisites: ~disabled
+
+gagap:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaorep:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaspysat:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaweat:
+	Buildable:
+		Prerequisites: ~disabled
+
+ghost:
+	Buildable:
+		Prerequisites: ~disabled
+
+gtgcan:
+	Buildable:
+		Prerequisites: ~disabled
+
+harv:
+	Buildable:
+		Prerequisites: ~disabled
+
+hyd:
+	Buildable:
+		Prerequisites: ~disabled
+
+mgtk:
+	Buildable:
+		Prerequisites: ~disabled
+
+naclon:
+	Buildable:
+		Prerequisites: ~disabled
+
+nacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+nadept:
+	Buildable:
+		Prerequisites: ~disabled
+
+nairon:
+	Buildable:
+		Prerequisites: ~disabled
+
+namisl:
+	Buildable:
+		Prerequisites: ~disabled
+
+nanrct:
+	Buildable:
+		Prerequisites: ~disabled
+
+natech:
+	Buildable:
+		Prerequisites: ~disabled
+
+ptroop:
+	Buildable:
+		Prerequisites: ~disabled
+
+shad:
+	Buildable:
+		Prerequisites: ~disabled
+
+smcv:
+	Buildable:
+		Prerequisites: ~disabled
+
+sqd:
+	Buildable:
+		Prerequisites: ~disabled
+
+sref:
+	Buildable:
+		Prerequisites: ~disabled
+
+tany:
+	Buildable:
+		Prerequisites: ~disabled
+
+ttnk:
+	Buildable:
+		Prerequisites: ~disabled
+
+yuri:
+	Buildable:
+		Prerequisites: ~disabled
+
+yuripr:
+	Buildable:
+		Prerequisites: ~disabled
+
+zep:
+	Buildable:
+		Prerequisites: ~disabled

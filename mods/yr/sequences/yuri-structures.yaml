@@ -1,0 +1,515 @@
+yacnst:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ygcnst.shp
+		Offset: 0, -58, 58
+	idle:
+		Filename: ygcnst_c.shp
+		Length: 1
+		ShadowStart: 4
+		Tick: 150
+	damaged-idle:
+		Filename: ygcnst_c.shp
+		Start: 1
+		Length: 1
+		ShadowStart: 5
+		Tick: 150
+	critical-idle:
+		Filename: ygcnst_c.shp
+		Start: 2
+		Length: 1
+		ShadowStart: 6
+		Tick: 150
+	make:
+		Filename: ygcnstmk.shp
+		Length: 27
+		ShadowStart: 27
+	idle-top:
+		Filename: ygcnst_a.shp
+		Length: 3
+		ShadowStart: 6
+		Tick: 200
+	damaged-idle-top:
+		Filename: ygcnst_a.shp
+		Start: 3
+		Length: 3
+		ShadowStart: 9
+		Tick: 200
+	idle-normal:
+		Filename: ygcnst.shp
+		ShadowStart: 3
+		ZOffset: -1024
+	damaged-idle-normal:
+		Filename: ygcnst.shp
+		Start: 1
+		ShadowStart: 4
+		ZOffset: -1024
+	build:
+		Filename: ygcnst_b.shp
+		Length: 18
+		ShadowStart: 36
+		Tick: 120
+	damaged-build:
+		Filename: ygcnst_b.shp
+		Start: 18
+		Length: 18
+		ShadowStart: 54
+		Tick: 120
+	icon:
+		Filename: yconicon.shp
+
+yapowr:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ygpowr.shp
+		Offset: 0, -30, 30
+	make:
+		Filename: ygpowrmk.shp
+		Length: 23
+		ShadowStart: 23
+	idle-lights:
+		Filename: ygpowr_a.shp
+		Length: 8
+		ShadowStart: 16
+		Tick: 120
+	damaged-idle-lights:
+		Filename: ygpowr_a.shp
+		Start: 8
+		Length: 8
+		ShadowStart: 24
+		Tick: 120
+	icon:
+		Filename: ypwricon.shp
+
+yabrck:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ygbrck.shp
+		Offset: 15, -37, 45
+		DepthSpriteOffset: 30, 0
+	make:
+		Filename: ygbrckmk.shp
+		Length: 25
+		ShadowStart: 25
+	idle-lights:
+		Filename: ygbrck_a.shp
+		Length: 8
+		ShadowStart: 16
+		Tick: 140
+	damaged-idle-lights:
+		Filename: ygbrck_a.shp
+		Start: 8
+		Length: 8
+		ShadowStart: 24
+		Tick: 140
+	icon:
+		Filename: brckicon.shp
+
+yarefn:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ygrefn.shp
+		Offset: 0, -30, 30
+	make:
+		Filename: ygrefnmk.shp
+		Length: 17
+		ShadowStart: 17
+	idle-lights:
+		Filename: ygrefn_a.shp
+		Length: 2
+		ShadowStart: 2
+		Tick: 160
+	damaged-idle-lights:
+		Filename: ygrefn_a.shp
+		Length: 2
+		ShadowStart: 2
+		Tick: 160
+	icon:
+		Filename: sminicon.shp
+
+yaweap:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ygweap.shp
+		Offset: -30, -60, 70
+		DepthSpriteOffset: -60, 0
+	idle:
+		ZOffset: -1536
+	damaged-idle:
+		ZOffset: -1536
+	critical-idle:
+		ZOffset: -1536
+	make:
+		Filename: ygweapmk.shp
+		Length: 25
+		ShadowStart: 25
+	build-door:
+		Filename: ygweap_1.shp
+		ShadowStart: 2
+		ZOffset: -1024
+		Offset: -30, -60, 1
+		ZRamp: 1
+		DepthSprite:
+	damaged-build-door:
+		Filename: ygweap_1.shp
+		Start: 1
+		ShadowStart: 3
+		ZOffset: -1024
+		Offset: -30, -60, 1
+		ZRamp: 1
+		DepthSprite:
+	build-top:
+		Filename: ygweap_2.shp
+		ShadowStart: 2
+		ZOffset: -768
+		Offset: -30, -60, 70
+	damaged-build-top:
+		Filename: ygweap_2.shp
+		Start: 1
+		ShadowStart: 3
+		ZOffset: -768
+		Offset: -30, -60, 70
+	build-air-open:
+		Filename: ygweap_3.shp
+		ShadowStart: 2
+	damaged-air-open:
+		Filename: ygweap_3.shp
+		Start: 1
+		ShadowStart: 3
+	build-air-inside:
+		Filename: ygweap_4.shp
+		ShadowStart: 2
+	damaged-air-inside:
+		Filename: ygweap_4.shp
+		Start: 1
+		ShadowStart: 3
+	bib:
+		Filename: ygweapbb.shp
+		ShadowStart: 3
+		ZOffset: -1024
+		Offset: -30, -60, 1
+		ZRamp: 1
+		DepthSprite:
+	damaged-bib:
+		Filename: ygweapbb.shp
+		Start: 1
+		ShadowStart: 3
+		ZOffset: -1024
+		Offset: -30, -60, 1
+		ZRamp: 1
+		DepthSprite:
+	idle-lights:
+		Filename: ygweap_a.shp
+		Length: 8
+		ShadowStart: 8
+		Tick: 150
+	damaged-idle-lights:
+		Filename: ygweap_a.shp
+		Length: 8
+		ShadowStart: 8
+		Tick: 150
+	icon:
+		Filename: ywepicon.shp
+
+yayard:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ygyard.shp
+		Offset: 0, -45, 45
+	make:
+		Filename: ygyardmk.shp
+		Length: 25
+		ShadowStart: 25
+	idle-lights:
+		Filename: ygyard_a.shp
+		Length: 16
+		ShadowStart: 32
+		Tick: 120
+	damaged-idle-lights:
+		Filename: ygyard_a.shp
+		Start: 16
+		Length: 16
+		ShadowStart: 48
+		Tick: 120
+	icon:
+		Filename: yyrdicon.shp
+
+yapsis:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ngpsis.shp
+		Offset: 0, -30, 30
+	make:
+		Filename: ngpsismk.shp
+		Length: 24
+		ShadowStart: 24
+	idle-lights:
+		Filename: ngpsis_a.shp
+		Length: 40
+		ShadowStart: 80
+		Tick: 100
+	damaged-idle-lights:
+		Filename: ngpsis_a.shp
+		Start: 40
+		Length: 40
+		ShadowStart: 120
+		Tick: 100
+	icon:
+		Filename: psisicon.shp
+
+yagrnd:
+	Inherits: ^Structure
+	Defaults:
+		Filename: yggrnd.shp
+		Offset: 0, -45, 45
+	make:
+		Filename: yggrndmk.shp
+		Length: 30
+		ShadowStart: 30
+	idle-lights:
+		Filename: yggrnd_a.shp
+		Length: 11
+		ShadowStart: 11
+		Tick: 120
+	damaged-idle-lights:
+		Filename: yggrnd_a.shp
+		Length: 11
+		ShadowStart: 11
+		Tick: 120
+	grinding:
+		Filename: yggrnd_b.shp
+		Length: 48
+		ShadowStart: 96
+		Tick: 60
+	damaged-grinding:
+		Filename: yggrnd_b.shp
+		Start: 48
+		Length: 48
+		ShadowStart: 144
+		Tick: 60
+	icon:
+		Filename: grndicon.shp
+
+yatech:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ygtech.shp
+		Offset: -15, -37, 50
+		DepthSpriteOffset: -30, 0
+	make:
+		Filename: ygtechmk.shp
+		Length: 25
+		ShadowStart: 25
+	idle-lights:
+		Filename: ygtech_a.shp
+		Length: 32
+		ShadowStart: 64
+		ZOffset: 512
+		Tick: 120
+	damaged-idle-lights:
+		Filename: ygtech_a.shp
+		Start: 32
+		Length: 32
+		ShadowStart: 96
+		ZOffset: 512
+		Tick: 120
+	icon:
+		Filename: ytchicon.shp
+
+gafwll:
+	Inherits: ^Wall
+	Defaults:
+		Filename: ggfwll.shp
+	icon:
+		Filename: citwicon.shp
+
+natbnk:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ngtbnk.shp
+		Offset: 0, -30, 30
+	make:
+		Filename: ngtbnkmk.shp
+		Length: 10
+		ShadowStart: 10
+	bib:
+		Filename: ngtbnkbb.shp
+		ZOffset: -2048
+	icon:
+		Filename: tbnkicon.shp
+
+yaggun:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ygggun.shp
+		Offset: 0, -15, 15
+		ZOffset: -512
+	make:
+		Filename: ygggunmk.shp
+		Length: 13
+		ShadowStart: 13
+	icon:
+		Filename: ggunicon.shp
+
+yapsyt:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ygpsyt.shp
+		Offset: 0, -15, 15
+	make:
+		Filename: ygpsytmk.shp
+		Length: 31
+		ShadowStart: 31
+	idle-lights:
+		Filename: ygpsyt_a.shp
+		Length: 26
+		ShadowStart: 52
+		Tick: 100
+	damaged-idle-lights:
+		Filename: ygpsyt_a.shp
+		Start: 26
+		Length: 26
+		ShadowStart: 78
+		Tick: 100
+	icon:
+		Filename: psyticon.shp
+
+yagntc:
+	Inherits: ^Structure
+	Defaults:
+		Filename: yggntc.shp
+		Offset: 0, -45, 45
+	superweapon-idle:
+		Filename: yggntc_e.shp
+		Length: 1
+		ShadowStart: 2
+		ZOffset: 512
+		Tick: 133
+	damaged-superweapon-idle:
+		Filename: yggntc_e.shp
+		Start: 1
+		Length: 1
+		ShadowStart: 3
+		ZOffset: 512
+		Tick: 133
+	opening:
+		Filename: yggntc_f.shp
+		Length: 31
+		ShadowStart: 62
+		ZOffset: 512
+		Tick: 120
+	damaged-opening:
+		Filename: yggntc_f.shp
+		Start: 31
+		Length: 31
+		ShadowStart: 93
+		ZOffset: 512
+		Tick: 120
+	ready:
+		Filename: yggntc_f.shp
+		Start: 15
+		Length: 16
+		ShadowStart: 77
+		ZOffset: 512
+		Tick: 100
+	damaged-ready:
+		Filename: yggntc_f.shp
+		Start: 46
+		Length: 16
+		ShadowStart: 108
+		ZOffset: 512
+		Tick: 100
+	closing:
+		Filename: yggntc_h.shp
+		Length: 31
+		ShadowStart: 62
+		ZOffset: 512
+		Tick: 120
+	damaged-closing:
+		Filename: yggntc_h.shp
+		Start: 31
+		Length: 31
+		ShadowStart: 93
+		ZOffset: 512
+		Tick: 120
+	make:
+		Filename: yggntcmk.shp
+		Length: 26
+		ShadowStart: 26
+	icon:
+		Filename: gtncicon.shp
+
+yappet:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ygppet.shp
+		Offset: 0, -45, 45
+	superweapon-idle:
+		Filename: ygppet_e.shp
+		Length: 1
+		ShadowStart: 2
+		ZOffset: 512
+		Tick: 133
+	damaged-superweapon-idle:
+		Filename: ygppet_e.shp
+		Start: 1
+		Length: 1
+		ShadowStart: 3
+		ZOffset: 512
+		Tick: 133
+	opening:
+		Filename: ygppet_f.shp
+		Length: 19
+		ShadowStart: 38
+		ZOffset: 512
+		Tick: 120
+	damaged-opening:
+		Filename: ygppet_f.shp
+		Start: 19
+		Length: 19
+		ShadowStart: 57
+		ZOffset: 512
+		Tick: 120
+	ready:
+		Filename: ygppet_g.shp
+		Length: 8
+		ShadowStart: 16
+		ZOffset: 512
+		Tick: 120
+	damaged-ready:
+		Filename: ygppet_g.shp
+		Start: 8
+		Length: 8
+		ShadowStart: 24
+		ZOffset: 512
+		Tick: 120
+	closing:
+		Filename: ygppet_h.shp
+		Length: 19
+		ShadowStart: 38
+		ZOffset: 512
+		Tick: 120
+	damaged-closing:
+		Filename: ygppet_h.shp
+		Start: 19
+		Length: 19
+		ShadowStart: 57
+		ZOffset: 512
+		Tick: 120
+	make:
+		Filename: ygppetmk.shp
+		Length: 24
+		ShadowStart: 24
+	idle-lights:
+		Filename: ygppet_a.shp
+		Length: 5
+		ShadowStart: 10
+		Tick: 120
+	damaged-idle-lights:
+		Filename: ygppet_a.shp
+		Start: 5
+		Length: 5
+		ShadowStart: 15
+		Tick: 120
+	icon:
+		Filename: pupticon.shp

@@ -1,0 +1,88 @@
+# Names copied from retail RA2 rules.ini UIName and ra2.csf; used only by sidebar production tooltips.
+aegis: Aegis Cruiser
+amcv: Allied Construction Vehicle
+amradr: Air Force Command Headquarters
+apoc: Apocalypse
+atesla: Prism Tower
+beag: Black Eagle
+carrier: Aircraft Carrier
+ccomand: Chrono Commando
+civan: Chrono Ivan
+cleg: Chrono Legionnaire
+cmin: Chrono Miner
+deso: Desolator
+dest: Destroyer
+dlph: Dolphin
+dog: Attack Dog
+dron: Terror Drone
+dtruck: Demolition Truck
+e1: GI
+e2: Conscript
+engineer: Engineer
+flakt: Flak Trooper
+fv: IFV
+gaairc: Air Force Command Headquarters
+gacnst: Allied Construction Yard
+gacsph: Chrono Sphere
+gadept: Allied Repair Depot
+gagap: Gap Generator
+gaorep: Ore Purifier
+gapile: Allied Barracks
+gapill: Pill Box
+gapowr: Power Plant
+garefn: Allied Ore Refinery
+gaspysat: SpySat Uplink
+gatech: Allied Battle Lab
+gawall: Allied Wall
+gaweap: Allied War Factory
+gaweat: Weather Controller
+gayard: Allied Shipyard
+ghost: SEAL
+gtgcan: Grand Cannon
+harv: War Miner
+htk: Flak Track
+htnk: Rhino Heavy Tank
+hyd: Sea Scorpion
+ivan: Crazy Ivan
+jumpjet: Rocketeer
+lcrf: Amphibious Transport
+mgtk: Mirage Tank
+mtnk: Grizzly Battle Tank
+naclon: Cloning Vats
+nacnst: Soviet Construction Yard
+nadept: Soviet Repair Depot
+naflak: Flak Cannon
+nahand: Soviet Barracks
+nairon: Iron Curtain Device
+nalasr: Sentry Gun
+namisl: Nuclear Missile Silo
+nanrct: Nuclear Reactor
+napowr: Tesla Reactor
+napsis: Psychic Sensor
+naradr: Radar Tower
+narefn: Soviet Ore Refinery
+nasam: Patriot Missile
+natech: Soviet Battle Lab
+nawall: Soviet Wall
+naweap: Soviet War Factory
+nayard: Soviet Shipyard
+orca: Harrier
+ptroop: Psi Commando
+sapc: Amphibious Transport
+shad: NightHawk Transport
+shk: Tesla Trooper
+smcv: Soviet Construction Vehicle
+snipe: Sniper
+spy: Spy
+sqd: Giant Squid
+sref: Prism Tank
+sub: Typhoon Attack Sub
+tany: Tanya
+terror: Terrorist
+tesla: Tesla Coil
+tnkd: Tank Destroyer
+ttnk: Tesla Tank
+v3: V3 Launcher
+yuri: Yuri
+yuripr: Yuri Prime
+zep: Kirov Airship

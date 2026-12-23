@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>RA2Launcher</AssemblyName>
+    <Product>OpenRA2 Launcher</Product>
+    <Authors>Sami Saad (S7U76)</Authors>
+    <Company>OpenRA2</Company>
+    <Copyright>Copyright (c) 2026 Sami Saad (S7U76)</Copyright>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationIcon Condition="Exists('Assets/openra2-icon.ico')">Assets/openra2-icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/openra2-icon.png" Condition="Exists('Assets/openra2-icon.png')" />
+    <AvaloniaResource Include="Assets/openra2-icon.ico" Condition="Exists('Assets/openra2-icon.ico')" />
+    <Content Include="Assets/openra2-icon.png" Condition="Exists('Assets/openra2-icon.png')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets/openra2-icon.ico" Condition="Exists('Assets/openra2-icon.ico')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets/Fonts/*.ttf">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

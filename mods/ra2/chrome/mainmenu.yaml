@@ -1,0 +1,726 @@
+Container@RA2_EXIT_GAME_PROMPT:
+	Width: WINDOW_RIGHT
+	Height: WINDOW_BOTTOM
+	ClickThrough: false
+	Children:
+		ColorBlock@BLACKOUT:
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+			Color: 000000
+		Container@EXIT_SHELL_ROOT:
+			X: (WINDOW_RIGHT - 800) / 2
+			Y: (WINDOW_BOTTOM - 600) / 2
+			Width: 800
+			Height: 600
+			Children:
+				Image@SHELL_LEFT:
+					X: 0
+					Y: 0
+					Width: 632
+					Height: 600
+					ImageCollection: ra2-skirmish
+					ImageName: left
+				Image@SHELL_TOP:
+					X: 632
+					Y: 0
+					Width: 168
+					Height: 199
+					ImageCollection: ra2-exit-shell
+					ImageName: top
+				Image@SLOT_TRACK_0:
+					X: 632
+					Y: 199
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-track
+				Image@SLOT_CLOSED_0:
+					X: 644
+					Y: 199
+					Width: 156
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-closed
+				Image@SLOT_TRACK_1:
+					X: 632
+					Y: 241
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-track
+				Image@SLOT_CLOSED_1:
+					X: 644
+					Y: 241
+					Width: 156
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-closed
+				Image@SLOT_TRACK_2:
+					X: 632
+					Y: 283
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-track
+				Image@SLOT_CLOSED_2:
+					X: 644
+					Y: 283
+					Width: 156
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-closed
+				Image@SLOT_TRACK_3:
+					X: 632
+					Y: 325
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-track
+				Image@SLOT_CLOSED_3:
+					X: 644
+					Y: 325
+					Width: 156
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-closed
+				Image@SLOT_TRACK_4:
+					X: 632
+					Y: 367
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-track
+				Image@SLOT_CLOSED_4:
+					X: 644
+					Y: 367
+					Width: 156
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-closed
+				Image@SLOT_TRACK_5:
+					X: 632
+					Y: 409
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-track
+				Image@SLOT_CLOSED_5:
+					X: 644
+					Y: 409
+					Width: 156
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-closed
+				Image@SLOT_TRACK_6:
+					X: 632
+					Y: 451
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-track
+				Image@SLOT_CLOSED_6:
+					X: 644
+					Y: 451
+					Width: 156
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-closed
+				Image@SLOT_TRACK_7:
+					X: 632
+					Y: 493
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-track
+				Image@SLOT_CLOSED_7:
+					X: 644
+					Y: 493
+					Width: 156
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-closed
+				Image@SLOT_TRACK_8:
+					X: 632
+					Y: 535
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-track
+				Image@SLOT_CLOSED_8:
+					X: 644
+					Y: 535
+					Width: 156
+					Height: 42
+					ImageCollection: ra2-exit-shell
+					ImageName: slot-closed
+				Image@SHELL_BOTTOM:
+					X: 632
+					Y: 577
+					Width: 168
+					Height: 23
+					ImageCollection: ra2-menu-panel
+					ImageName: bottom
+				# RA2 1.006 dialog 0x120 (pudlgbgn.shp 451x326 + mnbttn.shp 126x25 from local.mix).
+				Background@EXIT_DIALOG:
+					X: 174
+					Y: 137
+					Width: 451
+					Height: 326
+					Background: ra2-exit-dialog
+					Children:
+						Label@PROMPT_TEXT:
+							X: 60
+							Y: 65
+							Width: 330
+							Height: 81
+							VAlign: Top
+							Font: YRMenu
+							TextColor: FFFF00
+							Contrast: false
+							WordWrap: true
+						Button@CONFIRM_BUTTON:
+							X: 311
+							Y: 252
+							Width: 126
+							Height: 25
+							Background: ra2-exit-button
+							Font: YRMenu
+							TextColor: FFFF00
+							Contrast: false
+							Shadow: false
+							VisualHeight: 0
+							Key: return
+						Button@CANCEL_BUTTON:
+							X: 311
+							Y: 284
+							Width: 126
+							Height: 25
+							Background: ra2-exit-button
+							Font: YRMenu
+							TextColor: FFFF00
+							Contrast: false
+							Shadow: false
+							VisualHeight: 0
+							Key: escape
+
+Container@MAINMENU:
+	Logic: RA2MainMenuLogic
+	Children:
+		LogicKeyListener@GLOBAL_KEYHANDLER:
+			Logic: MusicHotkeyLogic, ScreenshotHotkeyLogic, MuteHotkeyLogic
+				StopMusicKey: StopMusic
+				PauseMusicKey: PauseMusic
+				PrevMusicKey: PrevMusic
+				NextMusicKey: NextMusic
+				TakeScreenshotKey: TakeScreenshot
+				MuteAudioKey: ToggleMute
+		ColorBlock@BLACKOUT:
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+			Color: 000000
+		Container@RA2_ROOT:
+			X: (WINDOW_RIGHT - 800) / 2
+			Y: (WINDOW_BOTTOM - 600) / 2
+			Width: 800
+			Height: 600
+			Children:
+				Image@TV:
+					X: 0
+					Y: 0
+					Width: 632
+					Height: 600
+					ImageCollection: ra2-menu-tv
+					ImageName: tv
+				Image@PANEL_TOP:
+					X: 632
+					Y: 0
+					Width: 168
+					Height: 199
+					ImageCollection: ra2-menu-panel
+					ImageName: top
+				Image@SLOT_0:
+					X: 632
+					Y: 199
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SLOT_1:
+					X: 632
+					Y: 241
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SLOT_2:
+					X: 632
+					Y: 283
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SLOT_3:
+					X: 632
+					Y: 325
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SLOT_4:
+					X: 632
+					Y: 367
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SLOT_5:
+					X: 632
+					Y: 409
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SLOT_6:
+					X: 632
+					Y: 451
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SLOT_7:
+					X: 632
+					Y: 493
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SLOT_8:
+					X: 632
+					Y: 535
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@PANEL_BOTTOM:
+					X: 632
+					Y: 577
+					Width: 168
+					Height: 23
+					ImageCollection: ra2-menu-panel
+					ImageName: bottom
+				Label@VERSION_LABEL:
+					X: 644
+					Y: 583
+					Width: 144
+					Height: 16
+					Font: TinyBold
+					Align: Center
+					Contrast: false
+					TextColor: FFFF00
+				Container@MENUS:
+					X: 632
+					Y: 199
+					Width: 168
+					Height: 378
+					Children:
+						Container@MAIN_MENU:
+							X: -632
+							Y: -199
+							Width: 800
+							Height: 600
+							Children:
+								Image@ORIGINAL_SHELL:
+									Width: 800
+									Height: 600
+									ImageCollection: ra2-mainmenu
+									ImageName: shell
+								RA2MenuAnimation@ORIGINAL_TV:
+									Width: 632
+									Height: 570
+									Filename: ra2-mainmenu-tv.bin
+								Button@SINGLEPLAYER_BUTTON:
+									X: 632
+									Y: 199
+									Width: 168
+									Height: 42
+									VisualHeight: 0
+									Background: ra2-mainmenu-singleplayer
+								Button@MULTIPLAYER_BUTTON:
+									X: 632
+									Y: 241
+									Width: 168
+									Height: 42
+									VisualHeight: 0
+									Background: ra2-mainmenu-internet
+								Button@NETWORK_BUTTON:
+									X: 632
+									Y: 283
+									Width: 168
+									Height: 42
+									VisualHeight: 0
+									Background: ra2-mainmenu-network
+								Button@EXTRAS_BUTTON:
+									X: 632
+									Y: 325
+									Width: 168
+									Height: 42
+									VisualHeight: 0
+									Background: ra2-mainmenu-movies
+								Button@SETTINGS_BUTTON:
+									X: 632
+									Y: 367
+									Width: 168
+									Height: 42
+									VisualHeight: 0
+									Background: ra2-mainmenu-options
+								Button@QUIT_BUTTON:
+									X: 632
+									Y: 535
+									Width: 168
+									Height: 42
+									VisualHeight: 0
+									Background: ra2-mainmenu-exit
+								Button@CONTENT_BUTTON:
+									Visible: false
+									Background:
+						Container@SINGLEPLAYER_MENU:
+							X: -632
+							Y: -199
+							Width: 800
+							Height: 600
+							Children:
+								RA2MenuAnimation@ORIGINAL_TV:
+									Width: 632
+									Height: 570
+									Filename: ra2-mainmenu-tv.bin
+								Image@SINGLEPLAYER_TRIM:
+									Y: 568
+									Width: 632
+									Height: 32
+									ImageCollection: ra2-mainmenu
+									ImageName: bottom-trim
+									IgnoreMouseOver: true
+								Image@SINGLEPLAYER_SIDEBAR:
+									X: 632
+									Width: 168
+									Height: 600
+									ImageCollection: ra2-mainmenu
+									ImageName: extras-sidebar
+									IgnoreMouseOver: true
+								Image@PANEL_TOP:
+									X: 632
+									Width: 168
+									Height: 199
+									ImageCollection: ra2-menu-panel
+									ImageName: top
+									IgnoreMouseOver: true
+								Label@MENU_TITLE:
+									X: 644
+									Y: 0
+									Width: 144
+									Height: 36
+									Text: Single Player
+									Font: YRMenu
+									Align: Center
+									Contrast: false
+									Shadow: false
+									TextColor: FFFF00
+								Button@MISSIONS_BUTTON:
+									X: 632
+									Y: 199
+									Width: 168
+									Height: 42
+									Text: New Campaign
+									Font: YRMenu
+									TextColor: FFFF00
+									TextColorDisabled: 700000
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+								Button@LOAD_BUTTON:
+									X: 632
+									Y: 241
+									Width: 168
+									Height: 42
+									Text: Load Saved Game
+									Font: YRMenu
+									TextColor: FFFF00
+									TextColorDisabled: 700000
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+								Button@SKIRMISH_BUTTON:
+									X: 632
+									Y: 283
+									Width: 168
+									Height: 42
+									Text: Skirmish
+									Font: YRMenu
+									TextColor: FFFF00
+									TextColorDisabled: 700000
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+								Button@BACK_BUTTON:
+									X: 632
+									Y: 535
+									Width: 168
+									Height: 42
+									Key: escape
+									Text: Main Menu
+									Font: YRMenu
+									TextColor: FFFF00
+									TextColorDisabled: 700000
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+						Container@EXTRAS_MENU:
+							Width: PARENT_RIGHT
+							Height: PARENT_BOTTOM
+							Children:
+								RA2MenuAnimation@EXTRAS_TV:
+									X: -632
+									Y: -199
+									Width: 632
+									Height: 570
+									Filename: ra2-mainmenu-tv.bin
+								Image@EXTRAS_TRIM:
+									X: -632
+									Y: 369
+									Width: 632
+									Height: 32
+									ImageCollection: ra2-mainmenu
+									ImageName: bottom-trim
+									IgnoreMouseOver: true
+								Image@EXTRAS_SIDEBAR:
+									Y: -199
+									Width: 168
+									Height: 600
+									ImageCollection: ra2-mainmenu
+									ImageName: extras-sidebar
+									IgnoreMouseOver: true
+								Button@REPLAYS_BUTTON:
+									X: 0
+									Y: 0
+									Width: 168
+									Height: 42
+									Text: Replays
+									Font: YRMenu
+									TextColor: FFFF00
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+								Button@MUSIC_BUTTON:
+									X: 0
+									Y: 42
+									Width: 168
+									Height: 42
+									Text: Music
+									Font: YRMenu
+									TextColor: FFFF00
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+								Button@MAP_EDITOR_BUTTON:
+									X: 0
+									Y: 126
+									Width: 168
+									Height: 42
+									Text: Map Editor
+									Font: YRMenu
+									TextColor: FFFF00
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+								Button@ASSETBROWSER_BUTTON:
+									X: 0
+									Y: 168
+									Width: 168
+									Height: 42
+									Text: Asset Browser
+									Font: YRMenu
+									TextColor: FFFF00
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+								Button@CREDITS_BUTTON:
+									X: 0
+									Y: 84
+									Width: 168
+									Height: 42
+									Text: View Credits
+									Font: YRMenu
+									TextColor: FFFF00
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+								Button@BACK_BUTTON:
+									X: 0
+									Y: 336
+									Width: 168
+									Height: 42
+									Key: escape
+									Text: Main Menu
+									Font: YRMenu
+									TextColor: FFFF00
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+						Container@MAP_EDITOR_MENU:
+							Width: PARENT_RIGHT
+							Height: PARENT_BOTTOM
+							Children:
+								RA2MenuAnimation@EDITOR_TV:
+									X: -632
+									Y: -199
+									Width: 632
+									Height: 570
+									Filename: ra2-mainmenu-tv.bin
+								Image@EDITOR_TRIM:
+									X: -632
+									Y: 369
+									Width: 632
+									Height: 32
+									ImageCollection: ra2-mainmenu
+									ImageName: bottom-trim
+									IgnoreMouseOver: true
+								Image@EDITOR_SIDEBAR:
+									Y: -199
+									Width: 168
+									Height: 600
+									ImageCollection: ra2-mainmenu
+									ImageName: extras-sidebar
+									IgnoreMouseOver: true
+								Image@EDITOR_TOP:
+									Y: -199
+									Width: 168
+									Height: 199
+									ImageCollection: ra2-menu-panel
+									ImageName: top
+									IgnoreMouseOver: true
+								Label@MENU_TITLE:
+									X: 12
+									Y: -199
+									Width: 144
+									Height: 36
+									Text: Map Editor
+									Font: YRMenu
+									Align: Center
+									Contrast: false
+									Shadow: false
+									TextColor: FFFF00
+								Button@NEW_MAP_BUTTON:
+									X: 0
+									Y: 0
+									Width: 168
+									Height: 42
+									Text: New Map
+									Font: YRMenu
+									TextColor: FFFF00
+									TextColorDisabled: 700000
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+								Button@LOAD_MAP_BUTTON:
+									X: 0
+									Y: 42
+									Width: 168
+									Height: 42
+									Text: Load Map
+									Font: YRMenu
+									TextColor: FFFF00
+									TextColorDisabled: 700000
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+								Button@BACK_BUTTON:
+									X: 0
+									Y: 336
+									Width: 168
+									Height: 42
+									Key: escape
+									Text: Back
+									Font: YRMenu
+									TextColor: FFFF00
+									TextColorDisabled: 700000
+									Contrast: false
+									Shadow: false
+									VisualHeight: 0
+									LeftMargin: 14
+									RightMargin: 2
+									Background: ra2-retail-menu-button
+				Label@MENU_HELP:
+					X: 9
+					Y: 575
+					Width: 613
+					Height: 22
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					IgnoreMouseOver: true
+				RA2MenuTransition@ORIGINAL_TRANSITION:
+					Width: 800
+					Height: 600
+					IgnoreMouseOver: true
+		Container@PERFORMANCE_INFO:
+			Logic: PerfDebugLogic
+			Children:
+				Label@PERF_TEXT:
+					X: 10
+					Y: WINDOW_BOTTOM - 70
+					Width: 170
+					Height: 40
+					Contrast: true
+				Background@GRAPH_BG:
+					ClickThrough: true
+					Background: dialog4
+					X: WINDOW_RIGHT - 240
+					Y: WINDOW_BOTTOM - 240
+					Width: 210
+					Height: 210
+					Children:
+						PerfGraph@GRAPH:
+							X: 5
+							Y: 5
+							Width: 200
+							Height: 200
+		Container@PLAYER_PROFILE_CONTAINER:
+			X: 8
+			Y: 8

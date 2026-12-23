@@ -1,0 +1,291 @@
+#region Copyright & License Information
+/*
+ * Copyright (c) The OpenRA Developers and Contributors
+ * This file is part of OpenRA, which is free software. It is made
+ * available to you under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of
+ * the License, or (at your option) any later version. For more
+ * information, see COPYING.
+ */
+#endregion
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using OpenRA.FileSystem;
+using OpenRA.Graphics;
+using OpenRA.Mods.RA2.Graphics;
+using OpenRA.Primitives;
+using OpenRA.Traits;
+
+namespace OpenRA.Mods.RA2.Traits
+{
+	[TraitLocation(SystemActors.World | SystemActors.EditorWorld)]
+	[Desc("Caches and renders original Red Alert 2 VXL/HVA models using RA2's native voxel rasterizer and voxels.vpl shade table.")]
+	public sealed class Ra2VoxelRendererWorldInfo : TraitInfo
+	{
+		[Desc("Filename of the RA2 voxel lookup table.")]
+		public readonly string VplFilename = "voxels.vpl";
+
+		[Desc("Prefer loading VXL/HVA files from mounted .mix archives over loose mod overrides (avoids pre-darkened OpenRA VXL edits).")]
+		public readonly bool PreferOriginalMix = true;
+
+		[Desc("Atlas sheet size for cached indexed voxel sprites (512 keeps per-frame GPU texture re-uploads 16x lighter when new tanks spawn).")]
+		public readonly int SheetSize = 512;
+
+		public override object Create(ActorInitializer init) => new Ra2VoxelRendererWorld(init.World, this);
+	}
+
+	public sealed class Ra2VoxelRendererWorld : IWorldLoaded, INotifyActorDisposing
+	{
+		sealed class LoadedModel
+		{
+			public readonly Ra2VxlFile Vxl;
+			public readonly Ra2HvaFile Hva;
+
+			public LoadedModel(Ra2VxlFile vxl, Ra2HvaFile hva)
+			{
+				Vxl = vxl;
+				Hva = hva;
+			}
+		}
+
+		readonly struct CacheKey : IEquatable<CacheKey>
+		{
+			public readonly string Model;
+			public readonly int Frame;
+			public readonly short FacingIndex;
+			public readonly short Facings;
+			public readonly byte RampIndex;
+			public readonly sbyte PitchKey;
+			public readonly sbyte RollKey;
+			public readonly bool IsShadow;
+
+			public CacheKey(string model, int frame, short facingIndex, short facings, byte rampIndex, sbyte pitchKey, sbyte rollKey, bool isShadow)
+			{
+				Model = model;
+				Frame = frame;
+				FacingIndex = facingIndex;
+				Facings = facings;
+				RampIndex = rampIndex;
+				PitchKey = pitchKey;
+				RollKey = rollKey;
+				IsShadow = isShadow;
+			}
+
+			public bool Equals(CacheKey other)
+			{
+				return Frame == other.Frame
+					&& FacingIndex == other.FacingIndex
+					&& Facings == other.Facings
+					&& RampIndex == other.RampIndex
+					&& PitchKey == other.PitchKey
+					&& RollKey == other.RollKey
+					&& IsShadow == other.IsShadow
+					&& string.Equals(Model, other.Model, StringComparison.Ordinal);
+			}
+
+			public override bool Equals(object obj) => obj is CacheKey other && Equals(other);
+
+			public override int GetHashCode()
+			{
+				var hash = Model != null ? StringComparer.Ordinal.GetHashCode(Model) : 0;
+				hash = (hash * 397) ^ Frame;
+				hash = (hash * 397) ^ FacingIndex;
+				hash = (hash * 397) ^ Facings;
+				hash = (hash * 397) ^ RampIndex;
+				hash = (hash * 397) ^ PitchKey;
+				hash = (hash * 397) ^ RollKey;
+				hash = (hash * 397) ^ (IsShadow ? 1 : 0);
+				return hash;
+			}
+		}
+
+		readonly OpenRA.World world;
+		readonly Ra2VoxelRendererWorldInfo info;
+		readonly Ra2VoxelRasterizer rasterizer = new();
+		readonly Dictionary<string, LoadedModel> models = new(StringComparer.OrdinalIgnoreCase);
+		readonly Dictionary<CacheKey, Sprite> spriteCache = new();
+		Ra2VplFile vpl;
+		SheetBuilder sheetBuilder;
+		IReadOnlyPackage[] mixPackages;
+		bool disposed;
+
+		public Ra2VoxelRendererWorld(OpenRA.World world, Ra2VoxelRendererWorldInfo info)
+		{
+			this.world = world;
+			this.info = info;
+		}
+
+		void IWorldLoaded.WorldLoaded(OpenRA.World w, WorldRenderer wr)
+		{
+			EnsureInitialized();
+		}
+
+		void EnsureInitialized()
+		{
+			if (disposed || vpl != null)
+				return;
+
+			if (info.PreferOriginalMix && Game.ModData?.DefaultFileSystem is OpenRA.FileSystem.FileSystem fs)
+			{
+				mixPackages = fs.MountedPackages
+					.Where(p => p.Name.EndsWith(".mix", StringComparison.OrdinalIgnoreCase))
+					.Reverse()
+					.ToArray();
+			}
+
+			using (var stream = OpenVoxelFile(info.VplFilename))
+				vpl = new Ra2VplFile(stream);
+
+			sheetBuilder = new SheetBuilder(SheetType.Indexed, info.SheetSize);
+		}
+
+		Stream OpenVoxelFile(string filename)
+		{
+			if (!TryOpenVoxelFile(filename, out var stream))
+				throw new FileNotFoundException($"RA2 voxel asset not found: {filename}", filename);
+
+			return stream;
+		}
+
+		bool TryOpenVoxelFile(string filename, out Stream stream)
+		{
+			if (mixPackages != null)
+			{
+				foreach (var pkg in mixPackages)
+				{
+					if (pkg.Contains(filename))
+					{
+						stream = pkg.GetStream(filename);
+						if (stream != null)
+							return true;
+					}
+				}
+			}
+
+			return world.Map.TryOpen(filename, out stream);
+		}
+
+		LoadedModel GetOrLoadModel(string modelName)
+		{
+			var key = modelName.ToLowerInvariant();
+			if (models.TryGetValue(key, out var loaded))
+				return loaded;
+
+			var allowMissingOrMalformed = !string.IsNullOrEmpty(Game.ModData?.Manifest?.ExternalModId);
+			try
+			{
+				Ra2VxlFile vxl;
+				using (var vxlStream = OpenVoxelFile(key + ".vxl"))
+					vxl = new Ra2VxlFile(vxlStream);
+
+				Ra2HvaFile hva = null;
+				if (TryOpenVoxelFile(key + ".hva", out var hvaStream))
+				{
+					using (hvaStream)
+						hva = new Ra2HvaFile(hvaStream);
+
+					if (vxl.Limbs.Length > 0)
+						hva.ScaleTranslations(vxl.Limbs[0].Scale);
+				}
+
+				loaded = new LoadedModel(vxl, hva);
+			}
+			catch (Exception ex) when (allowMissingOrMalformed)
+			{
+				Log.Write("debug", $"Ra2VoxelRendererWorld: failed to load external mod voxel `{key}`: {ex.Message}");
+				loaded = null;
+			}
+
+			models[key] = loaded;
+			return loaded;
+		}
+
+		public int GetFrameCount(string modelName)
+		{
+			if (disposed || string.IsNullOrEmpty(modelName))
+				return 1;
+
+			EnsureInitialized();
+			var loaded = GetOrLoadModel(modelName);
+			return loaded?.Hva != null && loaded.Hva.FrameCount > 0 ? loaded.Hva.FrameCount : 1;
+		}
+
+		public Sprite GetSprite(
+			string modelName,
+			int frame,
+			WAngle openRaFacing,
+			int facings,
+			byte rampIndex,
+			bool isShadow,
+			WAngle pitch = default,
+			WAngle roll = default)
+		{
+			if (disposed || string.IsNullOrEmpty(modelName))
+				return null;
+
+			EnsureInitialized();
+
+			var clampedFacings = Math.Clamp(facings, 1, 256);
+			var facingIndex = (short)Ra2VoxelMath.QuantizeFacingIndex(openRaFacing, clampedFacings);
+			var normalizedRamp = rampIndex < Ra2VoxelMath.RampMatrices.Length ? rampIndex : (byte)0;
+
+			// Quantize optional aircraft pitch/roll to 1/32 turn steps (11.25 deg) so cache stays compact
+			var pitchKey = QuantizeTilt(pitch);
+			var rollKey = QuantizeTilt(roll);
+
+			var modelKey = modelName.ToLowerInvariant();
+			var loaded = GetOrLoadModel(modelKey);
+			if (loaded == null)
+				return null;
+			var normalizedFrame = loaded.Hva != null && loaded.Hva.FrameCount > 0
+				? ((frame % loaded.Hva.FrameCount) + loaded.Hva.FrameCount) % loaded.Hva.FrameCount
+				: 0;
+
+			var key = new CacheKey(modelKey, normalizedFrame, facingIndex, (short)clampedFacings, normalizedRamp, pitchKey, rollKey, isShadow);
+			if (spriteCache.TryGetValue(key, out var cached))
+				return cached;
+
+			var yaw = Ra2VoxelMath.FacingIndexToRa2YawRadians(facingIndex, clampedFacings);
+			var rotMat = Ra2Matrix3D.CreateRotationZ(yaw);
+			if (pitchKey != 0)
+				rotMat = Ra2Matrix3D.Multiply(rotMat, Ra2Matrix3D.CreateRotationY(-pitchKey * (MathF.PI / 16f)));
+			if (rollKey != 0)
+				rotMat = Ra2Matrix3D.Multiply(rotMat, Ra2Matrix3D.CreateRotationX(rollKey * (MathF.PI / 16f)));
+
+			var rampMat = Ra2VoxelMath.GetRampMatrix(normalizedRamp);
+			var modelMat = Ra2Matrix3D.Multiply(rampMat, rotMat);
+			var worldMat = Ra2Matrix3D.Multiply(Ra2VoxelMath.IsoView, modelMat);
+
+			var result = isShadow
+				? rasterizer.RasterizeShadow(loaded.Vxl, loaded.Hva, normalizedFrame, worldMat)
+				: rasterizer.RasterizeBody(loaded.Vxl, loaded.Hva, normalizedFrame, worldMat, vpl);
+
+			var sprite = sheetBuilder.Add(result.Pixels, SpriteFrameType.Indexed8, result.Size, 0f, result.SpriteOffset);
+			spriteCache[key] = sprite;
+			return sprite;
+		}
+
+		static sbyte QuantizeTilt(WAngle angle)
+		{
+			var a = angle.Angle & 1023;
+			if (a > 512)
+				a -= 1024;
+			return (sbyte)Math.Clamp((int)MathF.Round(a / 32f), -16, 16);
+		}
+
+		void INotifyActorDisposing.Disposing(Actor self)
+		{
+			if (disposed)
+				return;
+
+			disposed = true;
+			spriteCache.Clear();
+			models.Clear();
+			sheetBuilder?.Dispose();
+			sheetBuilder = null;
+		}
+	}
+}

@@ -1,0 +1,136 @@
+World:
+	MissionData:
+		Briefing: In their final desperate hours, the Allies have managed to produce one last bit of super-technology. They have a Weather Control Device which they can use to create terrible storms that can sink fleets and level cities. We believe they have hidden their doomsday weapon in the isolated US Virgin Islands. \n \n Objective 1: Capture the American Battle Lab to locate the Weather Control Device. \n \n Objective 2: Destroy the Weather Control Device.
+	RA2CampaignEngine:
+		CampaignSide: Soviets
+		LoadScreenImage: ls800s10.shp
+		LoadScreenPalette: ldscrns.pal
+		LoadMessage: Operation: Weathered Alliance - Location: US Virgin Islands
+		LoadBriefing: Objective 1: Capture the American Battle Lab to locate the Weather Control Device. \n Objective 2: Destroy the Weather Control Device.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Polkovnik (Colonel)
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 100
+			Gems: 200
+
+yuri:
+	Buildable:
+		Prerequisites: ~disabled
+
+nairon:
+	Buildable:
+		Prerequisites: ~disabled
+
+napsis:
+	Buildable:
+		Prerequisites: ~disabled
+
+naclon:
+	Buildable:
+		Prerequisites: ~disabled
+
+zep:
+	Buildable:
+		Prerequisites: ~disabled
+
+engineer:
+	Buildable:
+		Prerequisites: ~disabled
+
+dog:
+	Buildable:
+		Prerequisites: ~disabled
+
+ghost:
+	Buildable:
+		Prerequisites: ~disabled
+
+tany:
+	Buildable:
+		Prerequisites: ~disabled
+
+spy:
+	Buildable:
+		Prerequisites: ~disabled
+
+sqd:
+	Health:
+		HP: 200
+	Armor:
+		Type: Light
+
+gaweat:
+	Health:
+		HP: 200
+	Armor:
+		Type: Wood
+	Buildable:
+		Prerequisites: ~disabled
+
+amcv:
+	Buildable:
+		Prerequisites: ~disabled
+
+ccomand:
+	Buildable:
+		Prerequisites: ~disabled
+
+civan:
+	Buildable:
+		Prerequisites: ~disabled
+
+cleg:
+	Buildable:
+		Prerequisites: ~disabled
+
+dtruck:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacsph:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaorep:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaspysat:
+	Buildable:
+		Prerequisites: ~disabled
+
+harv:
+	Buildable:
+		Prerequisites: ~disabled
+
+mgtk:
+	Buildable:
+		Prerequisites: ~disabled
+
+nacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+nanrct:
+	Buildable:
+		Prerequisites: ~disabled
+
+ptroop:
+	Buildable:
+		Prerequisites: ~disabled
+
+ttnk:
+	Buildable:
+		Prerequisites: ~disabled
+
+yuripr:
+	Buildable:
+		Prerequisites: ~disabled

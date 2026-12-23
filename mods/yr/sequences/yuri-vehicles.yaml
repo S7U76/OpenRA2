@@ -1,0 +1,46 @@
+pcv:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: ypcvicon.shp
+
+smin:
+	icon:
+		Filename: sminicon.shp
+
+ltnk:
+	Inherits@MC: ^MindControllable
+	Inherits@Muzzle: ^WithCannonMuzzle
+	icon:
+		Filename: ltnkicon.shp
+
+ytnk:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: ytnkicon.shp
+
+caos:
+	icon:
+		Filename: caosicon.shp
+
+tele:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: teleicon.shp
+
+mind:
+	icon:
+		Filename: mindicon.shp
+
+disk:
+	icon:
+		Filename: diskicon.shp
+
+yhvr:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: yhvricon.shp
+
+bsub:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: bsubicon.shp

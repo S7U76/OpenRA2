@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: We have uncovered Yuri's secret Submarine Base on an uncharted island in the Pacific Ocean. The threat of Yuri's Boomer Subs must be neutralized! \n \n Objective 1: Pick a landing zone and construct a base. \n Objective 2: Locate and destroy Yuri's Submarine Pen. \n Objective 3: Finish off all remaining Yuri forces.
+	RA2CampaignEngine:
+		CampaignSide: Soviets
+		LoadScreenImage: ls800s05.shp
+		LoadScreenPalette: ls800s05.pal
+		LoadMessage: Operation: Escape Velocity - Location: An uncharted island in the Pacific Ocean
+		LoadBriefing: Objective 1: Pick a landing zone and construct a base. \n Objective 2: Locate and destroy Yuri's Submarine Pen. \n Objective 3: Finish off all remaining Yuri forces.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

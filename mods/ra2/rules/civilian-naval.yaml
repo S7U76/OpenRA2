@@ -1,0 +1,94 @@
+tug:
+	Inherits: ^Ship
+	Inherits@MC: ^MindControllable
+	Valued:
+		Cost: 500
+	Tooltip:
+		Name: Tug Boat
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.02
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 4
+	Mobile:
+		TurnSpeed: 8
+		Speed: 60
+		Ra2DriveTurnRate: 2
+		Ra2DriveSpeed: 4
+		Ra2DriveAccelerates: true
+	Health:
+		HP: 200
+	Armor:
+		Type: Light
+	RevealsShroud:
+		Range: 8c0
+	RenderSprites:
+	Selectable:
+		Bounds: 1544, 2509, 0, -289
+	WithRa2VoxelUnit:
+		Body: tug
+		ShowShadow: false
+	-Voiced:
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+cruise:
+	Inherits: ^Ship
+	Inherits@MC: ^MindControllable
+	Valued:
+		Cost: 500
+	Tooltip:
+		Name: Cruise Ship
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.02
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 4
+	Mobile:
+		TurnSpeed: 4
+		Speed: 60
+		Ra2DriveTurnRate: 1
+		Ra2DriveSpeed: 4
+		Ra2DriveAccelerates: true
+	Health:
+		HP: 300
+	Armor:
+		Type: Light
+	RevealsShroud:
+		Range: 8c0
+	RenderSprites:
+	Selectable:
+		Bounds: 1544, 2509, 0, -289
+	WithRa2VoxelUnit:
+		Body: cruise
+		ShowShadow: false
+	-Explodes:
+	Ra2ShipSinking:
+	-Voiced:
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+cdest:
+	Inherits: dest
+	-Buildable:
+	Tooltip:
+		Name: Coast Guard Boat
+	Armor:
+		Type: Light
+	WithRa2VoxelUnit@FULL:
+		Body: cdest
+		ShowShadow: false
+		RequiresCondition: loaded
+		Preview: true
+	WithRa2VoxelUnit@EMPTY:
+		Body: cdestwo
+		ShowShadow: false
+		RequiresCondition: !loaded
+		Preview: false
+	-Voiced:

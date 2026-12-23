@@ -1,0 +1,892 @@
+yacnst:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^4x4Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 10210
+		Prerequisites: ~disabled
+		Description: Allows construction of Yuri base structures.
+	Building:
+		Footprint: xxxx xxxx xxxx xxxx
+		Dimensions: 4,4
+	IsometricSelectable:
+		Height: 90
+	ProvidesPrerequisite@yuri:
+		Prerequisite: structures.yuri
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RevealsShroud:
+		Range: 10c0
+	Valued:
+		Cost: 3000
+	Production:
+		Produces: Building, Support
+	Tooltip:
+		Name: Yuri Construction Yard
+	BaseBuilding:
+	BaseProvider:
+		Range: 0
+	Transforms:
+		IntoActor: pcv
+		Offset: 1,1
+		Facing: 384
+		DeployCursor: undeploy
+		RequiresCondition: factundeploy && !build-incomplete
+	TransformsIntoMobile:
+		RequiresCondition: factundeploy
+		Locomotor: heavytracked
+		Voice: Move
+		RequiresForceMove: true
+	GrantConditionOnPrerequisite@GLOBALFACTUNDEPLOY:
+		Condition: factundeploy
+		Prerequisites: global-factundeploy
+	ProductionBar@Building:
+		ProductionType: Building
+	ProductionBar@Support:
+		ProductionType: Support
+	WithIdleOverlay@top:
+		Sequence: idle-top
+		RequiresCondition: !build-incomplete
+	WithIdleOverlay@normal:
+		Sequence: idle-normal
+		RequiresCondition: !build-incomplete
+	WithBuildingPlacedAnimation:
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: init, init, init, init
+		Engineer: yeng
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM
+		Pieces: 5, 12
+
+yapowr:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^2x2Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 10010
+		Prerequisites: ~structures.yuri
+		Description: Provides power for Yuri structures.
+	Valued:
+		Cost: 600
+	Tooltip:
+		Name: Bio Reactor
+	ProvidesPrerequisite:
+		Prerequisite: power
+	Building:
+		Footprint: xx xx
+		Dimensions: 2,2
+	IsometricSelectable:
+		Height: 65
+	Health:
+		HP: 700
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 4c0
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		RequiresCondition: !build-incomplete
+	Power:
+		Amount: 150
+		RequiresCondition: !power-outage
+	AffectedByPowerOutage:
+		Condition: power-outage
+	ScalePowerWithHealth:
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: init, init
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS1SM
+		Pieces: 3, 8
+
+yabrck:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^2x3Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 10020
+		Prerequisites: power, ~structures.yuri
+		Description: Trains Yuri infantry.
+	Valued:
+		Cost: 500
+	Tooltip:
+		Name: Yuri Barracks
+	ProvidesPrerequisite@default:
+	ProvidesPrerequisite@barracks:
+		Prerequisite: barracks
+	Building:
+		Footprint: xx xx xx
+		Dimensions: 2,3
+	IsometricSelectable:
+		Height: 80
+	Health:
+		HP: 500
+	Armor:
+		Type: Steel
+	RevealsShroud:
+		Range: 5c0
+	Power:
+		Amount: -10
+	RallyPoint:
+		Cursor: move
+		Path: 2,3
+		Image:
+		LineWidth: 0
+		Notification: NewRallyPointEstablished
+	WithRa2RallyPointLines:
+	CommandBarBlacklist:
+		DisableStop: false
+	Exit@1:
+		SpawnOffset: 0,0,0
+		ExitCell: 1,3
+	Exit@2:
+		SpawnOffset: 0,0,0
+		ExitCell: 0,3
+	Exit@3:
+		SpawnOffset: 0,0,0
+		ExitCell: 2,1
+	RocketeerProduction:
+		Produces: Infantry
+	PrimaryBuilding:
+		ProductionQueues: Infantry
+		SelectionNotification: PrimaryBuildingSelected
+	ProductionBar:
+		ProductionType: Infantry
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		RequiresCondition: !build-incomplete
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: init, init, init
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM
+		Pieces: 3, 8
+
+yarefn:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^2x2Shape
+	Inherits@AUTOTARGET: ^AutoTargetGround
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 10030
+		BuildDurationModifier: 69
+		Prerequisites: power, ~structures.yuri
+		Description: Deploys Slaves to harvest Ore and Gems.\nCan pack up and relocate to new ore fields.
+	Valued:
+		Cost: 1750
+	Tooltip:
+		Name: Slave Miner
+	ProvidesPrerequisite@refinery:
+		Prerequisite: refinery
+	Building:
+		Footprint: xx xx
+		Dimensions: 2,2
+	IsometricSelectable:
+		Height: 55
+	Health:
+		HP: 2000
+	Armor:
+		Type: Medium
+	RevealsShroud:
+		Range: 6c0
+	YrSlaveMiner:
+		SlaveActor: slav
+		SlaveCount: 5
+		RespawnTicks: 300
+		FreeSlavesOnDeath: true
+	Transforms:
+		IntoActor: smin
+		Offset: 0,0
+		Facing: 384
+		DeployCursor: undeploy
+		RequiresCondition: !build-incomplete
+	AttackOmni:
+		Voice: Attack
+		RequiresCondition: !build-incomplete
+	Armament@primary:
+		Weapon: 20mmrapid
+		LocalOffset: 256,0,512
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		RequiresCondition: !build-incomplete
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3SM
+		Pieces: 4, 10
+
+yaweap:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^5x3Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 10040
+		Prerequisites: refinery, yabrck, ~structures.yuri
+		Description: Produces Yuri vehicles and Floating Discs.
+	IsometricSelectable:
+		Height: 90
+	Valued:
+		Cost: 2000
+	Tooltip:
+		Name: Yuri War Factory
+	ProvidesPrerequisite@default:
+	Building:
+		Footprint: xxxx= xxxx= xxxx=
+		Dimensions: 5,3
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 4c0
+	RallyPoint:
+		Cursor: move
+		Image:
+		LineWidth: 0
+		Notification: NewRallyPointEstablished
+	WithRa2RallyPointLines:
+	CommandBarBlacklist:
+		DisableStop: false
+	Exit@1:
+		SpawnOffset: -384,-384,0
+		ExitCell: 4,1
+	WarFactoryProduction:
+		Produces: Vehicle
+	PrimaryBuilding:
+		ProductionQueues: Vehicle
+		SelectionNotification: PrimaryBuildingSelected
+	ProductionBar:
+		ProductionType: Vehicle
+	GrantConditionOnProduction@disc:
+		Actors: disk
+		Condition: roof-open
+		Duration: 80
+		ShowSelectionBar: false
+	WithExitOverlay@door:
+		Sequence: build-door
+		RequiresCondition: !roof-open && !build-incomplete
+	WithExitOverlay@top-vehicles:
+		Sequence: build-top
+		Body: body
+		RequiresCondition: !roof-open && !build-incomplete
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		RequiresCondition: !build-incomplete
+	WithIdleOverlay@bib:
+		Sequence: bib
+		RequiresCondition: !build-incomplete
+	WithIdleOverlay@air-open:
+		Sequence: build-air-open
+		RequiresCondition: roof-open && !build-incomplete
+	WithIdleOverlay@air-inside:
+		Sequence: build-air-inside
+		RequiresCondition: roof-open && !build-incomplete
+	Power:
+		Amount: -25
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: init, init, init
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS1SM
+		Pieces: 5, 12
+
+yayard:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^4x4Shape
+	Valued:
+		Cost: 1000
+	Tooltip:
+		Name: Submarine Pen
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 10050
+		Prerequisites: power, refinery, ~structures.yuri
+		Description: Produces Boomer Submarines and Amphibious Transports.
+	Targetable:
+		TargetTypes: Ground, Water, C4
+	ProvidesPrerequisite@default:
+	Building:
+		Footprint: xxx= xxx= xxx= xxx=
+		Dimensions: 4,4
+		TerrainTypes: Water
+	IsometricSelectable:
+		Height: 110
+	-GivesBuildableArea:
+	Health:
+		HP: 1500
+	Armor:
+		Type: Concrete
+	RevealsShroud:
+		Range: 10c0
+	RallyPoint:
+		Cursor: move
+		Path: 4,2
+		Image:
+		LineWidth: 0
+		Notification: NewRallyPointEstablished
+	WithRa2RallyPointLines:
+	CommandBarBlacklist:
+		DisableStop: false
+	Exit@front_1:
+		SpawnOffset: 1448,724,0
+		Facing: 640
+		ExitCell: 4,1
+	Exit@front_2:
+		SpawnOffset: 724,1448,0
+		Facing: 640
+		ExitCell: 4,2
+	Exit@front_0:
+		SpawnOffset: 2172,0,0
+		Facing: 640
+		ExitCell: 4,0
+	Exit@front_3:
+		SpawnOffset: 0,2172,0
+		Facing: 640
+		ExitCell: 4,3
+	Exit@sw_3:
+		SpawnOffset: -724,2896,0
+		Facing: 384
+		ExitCell: 3,4
+	Exit@sw_2:
+		SpawnOffset: -1448,2172,0
+		Facing: 384
+		ExitCell: 2,4
+	Exit@sw_1:
+		SpawnOffset: -2172,1448,0
+		Facing: 384
+		ExitCell: 1,4
+	Exit@sw_0:
+		SpawnOffset: -2896,724,0
+		Facing: 384
+		ExitCell: 0,4
+	Production:
+		Produces: Ship
+	PrimaryBuilding:
+		ProductionQueues: Ship
+		SelectionNotification: PrimaryBuildingSelected
+	ProductionBar:
+		ProductionType: Ship
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		RequiresCondition: !build-incomplete
+	Power:
+		Amount: -25
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3SM
+		Pieces: 4, 10
+
+yapsis:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^2x2Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 10060
+		Prerequisites: refinery, ~structures.yuri
+		Description: Provides radar minimap, Psychic Reveal, and unlocks advanced Yuri forces.
+	Valued:
+		Cost: 1000
+	Tooltip:
+		Name: Psychic Radar
+	ProvidesPrerequisite@default:
+	ProvidesPrerequisite@radar:
+		Prerequisite: radar
+	Building:
+		Footprint: xx xx
+		Dimensions: 2,2
+	IsometricSelectable:
+		Height: 90
+	Health:
+		HP: 750
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 10c0
+	ProvidesRadar:
+		RequiresCondition: !lowpower && !power-outage
+	SpawnActorPower@PSYCHICREVEAL:
+		OrderName: PsychicReveal
+		Icon: psychicreveal
+		ChargeInterval: 3600
+		Name: Psychic Reveal
+		Description: Reveals a shrouded area of the battlefield.
+		Actor: CAMERA
+		LifeTime: 150
+		AllowUnderShroud: true
+		DeploySound: spsyreve.wav
+		Cursor: psychic-dominator
+		DisplayTimerRelationships: Ally
+		AllowMultiple: false
+		PauseOnCondition: lowpower || power-outage
+	AffectedByPowerOutage:
+		Condition: power-outage
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	Power:
+		Amount: -50
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		PauseOnCondition: lowpower || power-outage
+		RequiresCondition: !build-incomplete
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: init, init
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2SM
+		Pieces: 3, 8
+
+yagrnd:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^3x3Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 10070
+		Prerequisites: yaweap, ~structures.yuri
+		Description: Recycles friendly and mind-controlled units for 100% of their cash value.
+	Valued:
+		Cost: 600
+	Tooltip:
+		Name: Grinder
+	ProvidesPrerequisite@repairpad:
+		Prerequisite: repairpad
+	ProvidesPrerequisite@default:
+	Building:
+		Footprint: xxx xxx xxx
+		Dimensions: 3,3
+	IsometricSelectable:
+		Height: 75
+	Health:
+		HP: 900
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 6c0
+	Power:
+		Amount: -50
+	YrGrinder:
+		RefundPercentage: 100
+		InfantryRefundPercentage: 50
+		GrindSounds: bgrinda.wav
+		GrindingCondition: grinding
+		GrindingDuration: 50
+		RequiresCondition: !build-incomplete
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		RequiresCondition: !build-incomplete && !grinding
+	WithIdleOverlay@grinding:
+		Sequence: grinding
+		RequiresCondition: !build-incomplete && grinding
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: init, init
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2SM
+		Pieces: 4, 8
+
+yatech:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^3x2Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 10080
+		Prerequisites: yaweap, yapsis, ~structures.yuri
+		Description: Unlocks elite Yuri technology and grants Force Shield.
+	Valued:
+		Cost: 2000
+	Tooltip:
+		Name: Yuri Battle Lab
+	ProvidesPrerequisite@default:
+	ProvidesPrerequisite@tech:
+		Prerequisite: tech
+	Building:
+		Footprint: xxx xxx
+		Dimensions: 3,2
+	IsometricSelectable:
+		Height: 115
+	Health:
+		HP: 500
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 6c0
+	Power:
+		Amount: -100
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		RequiresCondition: !build-incomplete
+	YrForceShieldPower:
+		TargetingCircleRadii: 21, 42, 63, 84, 106
+		OrderName: ForceShield
+		Icon: forceshield
+		ChargeInterval: 7500
+		Name: Force Shield
+		Description: Temporarily makes allied buildings invulnerable while shutting down base power.
+		EndChargeSpeechNotification: ForceShieldReady
+		LaunchSpeechNotification: ForceShieldActivated
+		SelectTargetSpeechNotification: SelectTarget
+		OnFireSound: sforceon.wav
+		Condition: force-shield
+		Duration: 500
+		PowerOutageDuration: 1000
+		Dimensions: 7,7
+		Footprint: __xxx__ _xxxxx_ xxxxxxx xxxxxxx xxxxxxx _xxxxx_ __xxx__
+		ValidRelationships: Ally
+		AllowMultiple: false
+		DisplayTimerRelationships: Ally
+		Cursor: force-shield
+		BlockedCursor: force-shield-blocked
+		Sequence:
+		EffectImage: yr-superfx
+		EffectSequence: forceshield
+		EffectPalette: effect
+		PauseOnCondition: lowpower || power-outage
+	AffectedByPowerOutage:
+		Condition: power-outage
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: init, init, init
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS2SM, DeathDebrisDBRIS3LG, DeathDebrisDBRIS3SM
+		Pieces: 4, 10
+
+gafwll:
+	Inherits: ^Wall
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 10010
+		Prerequisites: barracks, ~structures.yuri
+		Description: Heavy Yuri Citadel Wall.
+	Valued:
+		Cost: 100
+	Tooltip:
+		Name: Citadel Wall
+	Health:
+		HP: 300
+	Armor:
+		Type: Concrete
+
+natbnk:
+	Inherits: ^SupportBuilding
+	Inherits@shape: ^2x2Shape
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 10020
+		Prerequisites: ~structures.yuri
+		Description: Fortified bunker that houses and protects a tank.
+	Valued:
+		Cost: 400
+	Tooltip:
+		Name: Tank Bunker
+	Building:
+		Footprint: xx xx
+		Dimensions: 2,2
+	IsometricSelectable:
+		Height: 40
+	Health:
+		HP: 1000
+	Armor:
+		Type: Steel
+	RevealsShroud:
+		Range: 6c0
+	Cargo:
+		Types: Vehicle
+		MaxWeight: 3
+		EjectOnDeath: true
+	WithIdleOverlay@bib:
+		Sequence: bib
+		RequiresCondition: !build-incomplete
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM
+		Pieces: 2, 5
+
+yaggun:
+	Inherits: ^SupportBuilding
+	Inherits@AUTOTARGET: ^AutoTargetAll
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 10030
+		Prerequisites: barracks, ~structures.yuri
+		Description: Spin-up Gattling Cannon.\n  Strong vs Infantry, Aircraft\n  Weak vs Heavy Armor
+	Valued:
+		Cost: 1000
+	Tooltip:
+		Name: Gattling Cannon
+	Building:
+		Footprint: x
+		Dimensions: 1,1
+	IsometricSelectable:
+		Height: 55
+	Health:
+		HP: 810
+	Armor:
+		Type: Steel
+	RevealsShroud:
+		Range: 10c0
+	Power:
+		Amount: -50
+	AffectedByPowerOutage:
+		Condition: power-outage
+	BodyOrientation:
+		QuantizedFacings: 32
+		CameraPitch: 85
+	Turreted:
+		TurnSpeed: 64
+		InitialFacing: 896
+		Offset: 0,0,0
+	WithRa2VoxelUnit:
+		SkipBody: true
+		Turret: yaggun
+		Facings: 32
+		ShowShadow: false
+		ZOffset: 256
+		DepthOffset: 40
+		VisualOffset: 0, 10
+		RequiresCondition: !build-incomplete
+	AttackTurreted:
+		Voice: Attack
+		PauseOnCondition: power-outage
+		RequiresCondition: !build-incomplete
+	Armament@primary:
+		Weapon: YrGattlingGround
+		LocalOffset: 500,140,260, 500,-140,260
+	Armament@secondary:
+		Weapon: YrGattlingAir
+		LocalOffset: 500,140,260, 500,-140,260
+	YrGattling:
+		ArmamentNames: primary, secondary
+		StageThresholds: 0, 100, 220
+		StageReloadModifiers: 100, 60, 35
+		MaxCharge: 320
+		RateUp: 1
+		RateDown: 1
+		SpinUpGraceTicks: 24
+	Ra2RangeCircle:
+		HasRadialIndicator: true
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS4LG, DeathDebrisDBRIS4SM
+		Pieces: 2, 4
+
+yapsyt:
+	Inherits: ^SupportBuilding
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 10040
+		Prerequisites: yapsis, ~structures.yuri
+		Description: Mind controls up to 3 enemy units approaching your base.
+	Valued:
+		Cost: 1500
+	Tooltip:
+		Name: Psychic Tower
+	Building:
+		Footprint: x
+		Dimensions: 1,1
+	IsometricSelectable:
+		Height: 95
+	Health:
+		HP: 455
+	Armor:
+		Type: Steel
+	RevealsShroud:
+		Range: 5c0
+	Power:
+		Amount: -100
+	AffectedByPowerOutage:
+		Condition: power-outage
+	AttackOmni:
+		Voice: Attack
+		PauseOnCondition: power-outage
+		RequiresCondition: !build-incomplete
+	Armament:
+		Weapon: YrPsychicTowerMC
+		LocalOffset: 0,0,1600
+	MindController:
+		Capacity: 3
+		DiscardOldest: false
+		ControllingCondition: controlling
+		Sounds: iyurat1a.wav
+		PauseOnCondition: power-outage
+	WithMindControllerPipsDecoration:
+		Position: BottomLeft
+		Palette: pips
+	WithMindControlArc:
+		UsePlayerColor: true
+		Offset: 0,0,1600
+	AutoTarget:
+	AutoTargetPriority@DEFAULT:
+		ValidTargets: MindControl
+		RequiresCondition: controlling < 3
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		PauseOnCondition: power-outage
+		RequiresCondition: !build-incomplete
+	Ra2RangeCircle:
+		HasRadialIndicator: true
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS4LG, DeathDebrisDBRIS4SM
+		Pieces: 2, 5
+
+yagntc:
+	Inherits: ^SupportBuilding
+	Inherits@shape: ^3x3Shape
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 10050
+		Prerequisites: yatech, ~structures.yuri, global-superweapons
+		BuildLimit: 1
+		Description: Mutates all infantry in the target area into Yuri Brutes.
+	Valued:
+		Cost: 2500
+	Tooltip:
+		Name: Genetic Mutator
+	Building:
+		Footprint: xxx xxx xxx
+		Dimensions: 3,3
+	IsometricSelectable:
+		Height: 115
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RevealsShroud:
+		Range: 5c0
+	Ra2RevealToAll:
+		Range: 6c0
+		RequiresCondition: !build-incomplete
+		DetectedSpeechNotification: GeneticMutatorDetected
+	Power:
+		Amount: -200
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	AffectedByPowerOutage:
+		Condition: power-outage
+	WithSpriteBody@SUPERWEAPON:
+		Name: superweapon
+		Sequence: superweapon-idle
+		RequiresCondition: !build-incomplete
+	WithSuperweaponAnimation:
+		Body: superweapon
+		RequiresCondition: !build-incomplete
+		OpeningSound: sgenopen.wav
+	SupportPowerChargeBar:
+	YrGeneticMutatorPower:
+		TargetingCircleRadii: 21, 42, 63, 84, 106, 127, 148
+		OrderName: GeneticMutator
+		Icon: geneticmutator
+		ChargeInterval: 7500
+		Name: Genetic Mutator
+		Description: Mutates all infantry in a radius into Brutes under your command.
+		EndChargeSpeechNotification: GeneticMutatorReady
+		LaunchSpeechNotification: GeneticMutatorActivated
+		IncomingSpeechNotification: GeneticMutatorActivated
+		SelectTargetSpeechNotification: SelectTarget
+		OnFireSound: sgenon.wav
+		MutatedActor: brute
+		Radius: 4c512
+		TargetTypes: Infantry
+		ValidRelationships: Ally, Neutral, Enemy
+		AllowMultiple: false
+		DisplayTimerRelationships: Ally, Neutral, Enemy
+		Cursor: genetic-mutator
+		EffectImage: yr-superfx
+		EffectSequence: mutator
+		EffectPalette: effect
+		PauseOnCondition: lowpower || power-outage
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG
+		Pieces: 5, 12
+
+yappet:
+	Inherits: ^SupportBuilding
+	Inherits@shape: ^3x3Shape
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 10060
+		Prerequisites: yatech, ~structures.yuri, global-superweapons
+		BuildLimit: 1
+		Description: Unleashes a Psychic Dominator blast that destroys structures and permanently mind-controls enemy units.
+	Valued:
+		Cost: 5000
+	Tooltip:
+		Name: Psychic Dominator
+	Building:
+		Footprint: xxx xxx xxx
+		Dimensions: 3,3
+	IsometricSelectable:
+		Height: 115
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RevealsShroud:
+		Range: 6c0
+	Ra2RevealToAll:
+		Range: 6c0
+		RequiresCondition: !build-incomplete
+		DetectedSpeechNotification: PsychicDominatorDetected
+	Power:
+		Amount: -200
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	AffectedByPowerOutage:
+		Condition: power-outage
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		PauseOnCondition: lowpower || power-outage
+		RequiresCondition: !build-incomplete
+	WithSpriteBody@SUPERWEAPON:
+		Name: superweapon
+		Sequence: superweapon-idle
+		RequiresCondition: !build-incomplete
+	WithSuperweaponAnimation:
+		Body: superweapon
+		RequiresCondition: !build-incomplete
+		OpeningSound: spsyopen.wav
+	SupportPowerChargeBar:
+	YrPsychicDominatorPower:
+		TargetingCircleRadii: 21, 42, 63, 84, 106, 127, 148, 169, 190, 212
+		OrderName: PsychicDominator
+		Icon: psychicdominator
+		ChargeInterval: 15000
+		Name: Psychic Dominator
+		Description: Destroys buildings and permanently mind-controls enemy forces in the target zone.
+		EndChargeSpeechNotification: PsychicDominatorReady
+		SelectTargetSpeechNotification: SelectTarget
+		LaunchSound: spsydom.wav
+		ImpactSound: spsydom.wav
+		DamageWeapon: YrPsychicDominatorBlast
+		ControlRadius: 3c512
+		Deferment: 50
+		ValidRelationships: Enemy, Neutral
+		ImmuneTargetTypes: Building, Aircraft, PsychicImmune
+		AllowMultiple: false
+		DisplayTimerRelationships: Ally, Neutral, Enemy
+		Cursor: psychic-dominator
+		FirstEffectImage: yr-superfx
+		FirstEffectSequence: dominator-cloud
+		SecondEffectImage: yr-superfx
+		SecondEffectSequence: dominator-blast
+		EffectPalette: effect
+		PauseOnCondition: lowpower || power-outage
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG
+		Pieces: 5, 14

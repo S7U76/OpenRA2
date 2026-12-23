@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: Hoping to hide from your onslaught, Yuri has retreated to his ancestral home in Transylvania. We can not allow him any respite or he will only rally his forces and return again to threaten us all. Eliminate Yuri now and forever! \n \n Objective 1: Destroy Yuri's Fortress.
+	RA2CampaignEngine:
+		CampaignSide: Soviets
+		LoadScreenImage: ls800s07.shp
+		LoadScreenPalette: ls800s07.pal
+		LoadMessage: Operation: Head Games - Location: Transylvania
+		LoadBriefing: Objective 1: Destroy Yuri's Fortress.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

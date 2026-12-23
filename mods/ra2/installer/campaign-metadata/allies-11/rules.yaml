@@ -1,0 +1,78 @@
+World:
+	MissionData:
+		Briefing: Einstein has found the perfect place for his Chronosphere. Unfortunately this location is very close to Soviet-controlled Cuba. Build the Chronosphere and clear the area of Soviet nuclear missiles. We are nearly ready for our final attack on Moscow. \n \n Objective 1: Build a Chronosphere. \n \n Objective 2: Neutralize the Soviet Nuclear threat on Cuba.
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800a11.shp
+		LoadScreenPalette: ldscrna.pal
+		LoadMessage: Operation: Fallout - Location: Florida Keys
+		LoadBriefing: Objective 1: Build a Chronosphere. \n Objective 2: Neutralize the Soviet Nuclear threat on Cuba.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: General
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 100
+			Gems: 200
+
+gagap:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaweap:
+	Armor:
+		Type: Concrete
+
+cruise:
+	Health:
+		HP: 600
+
+cleg:
+	Buildable:
+		Prerequisites: ~disabled
+
+tany:
+	Buildable:
+		Prerequisites: ~disabled
+
+yuri:
+	Buildable:
+		Prerequisites: ~disabled
+
+zep:
+	Buildable:
+		Prerequisites: ~disabled
+
+nairon:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaweat:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacsph:
+	Armor:
+		Type: Concrete
+
+engineer:
+	Buildable:
+		Prerequisites: ~disabled
+
+dog:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+harv:
+	Buildable:
+		Prerequisites: ~disabled
+
+nacnst:
+	Buildable:
+		Prerequisites: ~disabled

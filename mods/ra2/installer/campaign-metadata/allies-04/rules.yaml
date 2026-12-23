@@ -1,0 +1,222 @@
+World:
+	MissionData:
+		Briefing: Soviet forces continue to rampage across America. Our agents have discovered a large Psychic Amplifier in Chicago. If activated, this device will allow the Soviets to mind control all of North America. \n \n Objective 1: Force a shore landing and establish a base. \n \n Objective 2: Destroy the Psychic Amplifier before it comes online.
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800a04.shp
+		LoadScreenPalette: ldscrna.pal
+		LoadMessage: Operation: Last Chance - Location: Chicago
+		LoadBriefing: Objective 1: Force a shore landing and establish a base. \n Objective 2: Destroy the Psychic Amplifier before it comes online.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: 2nd Lieutenant
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 100
+			Gems: 200
+
+gtgcan:
+	Health:
+		HP: 1200
+	Armor:
+		Type: Wood
+	Buildable:
+		Prerequisites: ~disabled
+
+gadept:
+	Buildable:
+		Prerequisites: ~disabled
+
+cop:
+	Health:
+		HP: 20
+
+engineer:
+	Buildable:
+		Prerequisites: ~disabled
+
+dog:
+	Buildable:
+		Prerequisites: ~disabled
+
+aegis:
+	Buildable:
+		Prerequisites: ~disabled
+
+amcv:
+	Buildable:
+		Prerequisites: ~disabled
+
+apoc:
+	Buildable:
+		Prerequisites: ~disabled
+
+atesla:
+	Buildable:
+		Prerequisites: ~disabled
+
+carrier:
+	Buildable:
+		Prerequisites: ~disabled
+
+ccomand:
+	Buildable:
+		Prerequisites: ~disabled
+
+civan:
+	Buildable:
+		Prerequisites: ~disabled
+
+cleg:
+	Buildable:
+		Prerequisites: ~disabled
+
+deso:
+	Buildable:
+		Prerequisites: ~disabled
+
+dlph:
+	Buildable:
+		Prerequisites: ~disabled
+
+dred:
+	Buildable:
+		Prerequisites: ~disabled
+
+dtruck:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacsph:
+	Buildable:
+		Prerequisites: ~disabled
+
+gagap:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaorep:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaspysat:
+	Buildable:
+		Prerequisites: ~disabled
+
+gatech:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaweat:
+	Buildable:
+		Prerequisites: ~disabled
+
+ghost:
+	Buildable:
+		Prerequisites: ~disabled
+
+harv:
+	Buildable:
+		Prerequisites: ~disabled
+
+hyd:
+	Buildable:
+		Prerequisites: ~disabled
+
+ivan:
+	Buildable:
+		Prerequisites: ~disabled
+
+mgtk:
+	Buildable:
+		Prerequisites: ~disabled
+
+naclon:
+	Buildable:
+		Prerequisites: ~disabled
+
+nacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+nadept:
+	Buildable:
+		Prerequisites: ~disabled
+
+nairon:
+	Buildable:
+		Prerequisites: ~disabled
+
+namisl:
+	Buildable:
+		Prerequisites: ~disabled
+
+nanrct:
+	Buildable:
+		Prerequisites: ~disabled
+
+napsis:
+	Buildable:
+		Prerequisites: ~disabled
+
+natech:
+	Buildable:
+		Prerequisites: ~disabled
+
+ptroop:
+	Buildable:
+		Prerequisites: ~disabled
+
+shad:
+	Buildable:
+		Prerequisites: ~disabled
+
+smcv:
+	Buildable:
+		Prerequisites: ~disabled
+
+spy:
+	Buildable:
+		Prerequisites: ~disabled
+
+sqd:
+	Buildable:
+		Prerequisites: ~disabled
+
+sref:
+	Buildable:
+		Prerequisites: ~disabled
+
+tany:
+	Buildable:
+		Prerequisites: ~disabled
+
+terror:
+	Buildable:
+		Prerequisites: ~disabled
+
+tesla:
+	Buildable:
+		Prerequisites: ~disabled
+
+ttnk:
+	Buildable:
+		Prerequisites: ~disabled
+
+yuri:
+	Buildable:
+		Prerequisites: ~disabled
+
+yuripr:
+	Buildable:
+		Prerequisites: ~disabled
+
+zep:
+	Buildable:
+		Prerequisites: ~disabled

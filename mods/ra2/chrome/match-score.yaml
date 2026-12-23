@@ -1,0 +1,650 @@
+Container@RA2_MATCH_SCORE:
+	Logic: RA2MatchScoreLogic
+	Width: WINDOW_RIGHT
+	Height: WINDOW_BOTTOM
+	Children:
+		ColorBlock@BLACKOUT:
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+			Color: 000000
+		Container@SCORE_ROOT:
+			X: (WINDOW_RIGHT - 800) / 2
+			Y: (WINDOW_BOTTOM - 600) / 2
+			Width: 800
+			Height: 600
+			Children:
+				RA2ShpImage@SCORE_BG:
+					X: 0
+					Y: 0
+					Width: 632
+					Height: 568
+					ShpName: mpascrnl.shp
+					PalName: mpascrn.pal
+				RA2ScoreBox@HEADER_BOX:
+					X: 22
+					Y: 22
+					Width: 588
+					Height: 70
+					FillColor: 080204E2
+					BorderColor: 8B1E24
+					BorderWidth: 1
+				Label@RESULT_HEADER:
+					X: 34
+					Y: 30
+					Width: 372
+					Height: 24
+					Font: YRMenu
+					Align: Left
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				Label@ELAPSED_TIME_LABEL:
+					X: 410
+					Y: 32
+					Width: 188
+					Height: 20
+					Font: RA2Skirmish
+					Align: Right
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				Label@MAP_NAME_LABEL:
+					X: 34
+					Y: 60
+					Width: 372
+					Height: 20
+					Font: RA2Skirmish
+					Align: Left
+					TextColor: E8E8E8
+					Contrast: false
+					Shadow: false
+				Label@MATCH_META_LABEL:
+					X: 410
+					Y: 60
+					Width: 188
+					Height: 20
+					Font: RA2Skirmish
+					Align: Right
+					TextColor: C8C8C8
+					Contrast: false
+					Shadow: false
+				Container@MAIN_CONTENT:
+					X: 22
+					Y: 104
+					Width: 588
+					Height: 444
+					Children:
+						RA2ScoreBox@CONTENT_BOX:
+							X: 0
+							Y: 0
+							Width: 588
+							Height: 444
+							FillColor: 080204C8
+							BorderColor: 8B1E24
+							BorderWidth: 1
+						Container@TABLE_AREA:
+							X: 0
+							Y: 0
+							Width: 588
+							Height: 444
+							Children:
+								Container@BREAKDOWN_SUBBAR:
+									X: 8
+									Y: 6
+									Width: 572
+									Height: 26
+									Visible: false
+									Children:
+										RA2ScoreBox@SUB_BUILT_BG:
+											X: 0
+											Y: 0
+											Width: 112
+											Height: 24
+											FillColor: 260609E0
+											BorderColor: 8B1E24
+											BorderWidth: 1
+										Button@SUB_BUILT:
+											X: 0
+											Y: 0
+											Width: 112
+											Height: 24
+											Text: Built
+											Font: RA2Skirmish
+											TextColor: FFFF00
+											Contrast: false
+											Shadow: false
+											VisualHeight: 0
+											Background: ra2-battle-blank
+										RA2ScoreBox@SUB_KILLS_BG:
+											X: 118
+											Y: 0
+											Width: 112
+											Height: 24
+											FillColor: 260609E0
+											BorderColor: 8B1E24
+											BorderWidth: 1
+										Button@SUB_KILLS:
+											X: 118
+											Y: 0
+											Width: 112
+											Height: 24
+											Text: Kills
+											Font: RA2Skirmish
+											TextColor: D4C488
+											Contrast: false
+											Shadow: false
+											VisualHeight: 0
+											Background: ra2-battle-blank
+										RA2ScoreBox@SUB_LOSSES_BG:
+											X: 236
+											Y: 0
+											Width: 112
+											Height: 24
+											FillColor: 260609E0
+											BorderColor: 8B1E24
+											BorderWidth: 1
+										Button@SUB_LOSSES:
+											X: 236
+											Y: 0
+											Width: 112
+											Height: 24
+											Text: Losses
+											Font: RA2Skirmish
+											TextColor: D4C488
+											Contrast: false
+											Shadow: false
+											VisualHeight: 0
+											Background: ra2-battle-blank
+								Container@COLUMN_HEADERS:
+									X: 8
+									Y: 6
+									Width: 572
+									Height: 24
+									Children:
+										RA2ScoreBox@COL_HEADER_BG:
+											X: 0
+											Y: 0
+											Width: 572
+											Height: 24
+											FillColor: 34080CE0
+											BorderColor: 8B1E24
+											BorderWidth: 1
+										Label@COL_PLAYER:
+											X: 8
+											Y: 3
+											Width: 220
+											Height: 18
+											Text: Player
+											Font: RA2Skirmish
+											Align: Left
+											TextColor: FFFF00
+											Contrast: false
+											Shadow: false
+										Label@COL_HEADER_0:
+											X: 230
+											Y: 3
+											Width: 72
+											Height: 18
+											Font: RA2Skirmish
+											Align: Right
+											TextColor: FFFF00
+											Contrast: false
+											Shadow: false
+										Label@COL_HEADER_1:
+											X: 304
+											Y: 3
+											Width: 72
+											Height: 18
+											Font: RA2Skirmish
+											Align: Right
+											TextColor: FFFF00
+											Contrast: false
+											Shadow: false
+										Label@COL_HEADER_2:
+											X: 378
+											Y: 3
+											Width: 72
+											Height: 18
+											Font: RA2Skirmish
+											Align: Right
+											TextColor: FFFF00
+											Contrast: false
+											Shadow: false
+										Label@COL_HEADER_3:
+											X: 452
+											Y: 3
+											Width: 92
+											Height: 18
+											Font: RA2Skirmish
+											Align: Right
+											TextColor: FFFF00
+											Contrast: false
+											Shadow: false
+										Label@COL_HEADER_4:
+											X: 478
+											Y: 3
+											Width: 66
+											Height: 18
+											Font: RA2Skirmish
+											Align: Right
+											TextColor: FFFF00
+											Contrast: false
+											Shadow: false
+											Visible: false
+								RA2BattleScrollPanel@SCORE_LIST:
+									X: 8
+									Y: 32
+									Width: 572
+									Height: 404
+									Background: ra2-battle-blank
+									ScrollBarBackground: ra2-battle-frame
+									ScrollbarWidth: 20
+									BorderWidth: 0
+									TopBottomSpacing: 2
+									ItemSpacing: 2
+									Button: ra2-battle-thumb
+									ButtonDepth: 0
+									Decorations: ra2-battle-blank
+									Children:
+										Container@TEAM_HEADER_TEMPLATE:
+											X: 0
+											Y: 0
+											Width: 548
+											Height: 24
+											Children:
+												RA2ScoreBox@TEAM_BG:
+													X: 0
+													Y: 0
+													Width: 548
+													Height: 24
+													FillColor: 440C12E8
+													BorderColor: A8242C
+													BorderWidth: 1
+												Label@TEAM_NAME:
+													X: 8
+													Y: 3
+													Width: 220
+													Height: 18
+													Font: RA2Skirmish
+													Align: Left
+													TextColor: FFFF00
+													Contrast: false
+													Shadow: false
+												Label@TEAM_VAL_0:
+													X: 230
+													Y: 3
+													Width: 72
+													Height: 18
+													Font: RA2Skirmish
+													Align: Right
+													TextColor: FFFF00
+													Contrast: false
+													Shadow: false
+												Label@TEAM_VAL_1:
+													X: 304
+													Y: 3
+													Width: 72
+													Height: 18
+													Font: RA2Skirmish
+													Align: Right
+													TextColor: FFFF00
+													Contrast: false
+													Shadow: false
+												Label@TEAM_VAL_2:
+													X: 378
+													Y: 3
+													Width: 72
+													Height: 18
+													Font: RA2Skirmish
+													Align: Right
+													TextColor: FFFF00
+													Contrast: false
+													Shadow: false
+												Label@TEAM_VAL_3:
+													X: 452
+													Y: 3
+													Width: 92
+													Height: 18
+													Font: RA2Skirmish
+													Align: Right
+													TextColor: FFFF00
+													Contrast: false
+													Shadow: false
+												Label@TEAM_VAL_4:
+													X: 478
+													Y: 3
+													Width: 66
+													Height: 18
+													Font: RA2Skirmish
+													Align: Right
+													TextColor: FFFF00
+													Contrast: false
+													Shadow: false
+										Container@PLAYER_ROW_TEMPLATE:
+											X: 0
+											Y: 0
+											Width: 548
+											Height: 28
+											Children:
+												RA2ScoreBox@ROW_BG:
+													X: 0
+													Y: 0
+													Width: 548
+													Height: 28
+													FillColor: 0C04068C
+													BorderColor: 6E181E5A
+													BorderWidth: 1
+												Image@FLAG:
+													X: 6
+													Y: 3
+													Width: 45
+													Height: 21
+													ImageCollection: flags
+													ImageName: america
+												Label@PLAYER_NAME:
+													X: 56
+													Y: 5
+													Width: 172
+													Height: 18
+													Font: RA2Skirmish
+													Align: Left
+													TextColor: FFFFFF
+													Contrast: true
+													Shadow: false
+												Label@VAL_0:
+													X: 230
+													Y: 5
+													Width: 72
+													Height: 18
+													Font: RA2Skirmish
+													Align: Right
+													TextColor: FFFFFF
+													Contrast: false
+													Shadow: false
+												Label@VAL_1:
+													X: 304
+													Y: 5
+													Width: 72
+													Height: 18
+													Font: RA2Skirmish
+													Align: Right
+													TextColor: FFFFFF
+													Contrast: false
+													Shadow: false
+												Label@VAL_2:
+													X: 378
+													Y: 5
+													Width: 72
+													Height: 18
+													Font: RA2Skirmish
+													Align: Right
+													TextColor: FFFFFF
+													Contrast: false
+													Shadow: false
+												Label@VAL_3:
+													X: 452
+													Y: 5
+													Width: 92
+													Height: 18
+													Font: RA2Skirmish
+													Align: Right
+													TextColor: FFFF00
+													Contrast: false
+													Shadow: false
+												Label@VAL_4:
+													X: 478
+													Y: 5
+													Width: 66
+													Height: 18
+													Font: RA2Skirmish
+													Align: Right
+													TextColor: FFFF00
+													Contrast: false
+													Shadow: false
+						Container@GRAPHS_AREA:
+							X: 8
+							Y: 8
+							Width: 572
+							Height: 428
+							Visible: false
+							Children:
+								RA2ScoreGraph@INCOME_GRAPH:
+									X: 0
+									Y: 0
+									Width: 572
+									Height: 184
+									Title: INCOME (Credits / Min)
+									TitleFont: RA2Skirmish
+									AxisFont: Tiny
+								RA2ScoreGraph@ARMY_GRAPH:
+									X: 0
+									Y: 194
+									Width: 572
+									Height: 184
+									Title: ARMY VALUE
+									TitleFont: RA2Skirmish
+									AxisFont: Tiny
+								Container@GRAPH_LEGEND:
+									X: 0
+									Y: 386
+									Width: 572
+									Height: 40
+				RA2ShpImage@SCORE_BOTTOM_TRIM:
+					X: 0
+					Y: 568
+					Width: 632
+					Height: 32
+					ShpName: lwscrnl.shp
+					PalName: shell.pal
+				Label@SCORE_STATUS_LABEL:
+					X: 14
+					Y: 572
+					Width: 604
+					Height: 24
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				Image@SCORE_SIDEBAR_TOP:
+					X: 632
+					Y: 0
+					Width: 168
+					Height: 199
+					ImageCollection: ra2-menu-panel
+					ImageName: top
+				Image@SCORE_SLOT_0:
+					X: 632
+					Y: 199
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_1:
+					X: 632
+					Y: 241
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_2:
+					X: 632
+					Y: 283
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_3:
+					X: 632
+					Y: 325
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_4:
+					X: 632
+					Y: 367
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_5:
+					X: 632
+					Y: 409
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_6:
+					X: 632
+					Y: 451
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_7:
+					X: 632
+					Y: 493
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_8:
+					X: 632
+					Y: 535
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SIDEBAR_BOTTOM:
+					X: 632
+					Y: 577
+					Width: 168
+					Height: 23
+					ImageCollection: ra2-menu-panel
+					ImageName: bottom
+				Label@SCORE_SIDEBAR_TITLE:
+					X: 644
+					Y: 6
+					Width: 144
+					Height: 28
+					Text: Skirmish Score
+					Font: YRMenu
+					Align: Center
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				Button@TAB_OVERVIEW:
+					X: 632
+					Y: 199
+					Width: 168
+					Height: 42
+					Text: Overview
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@TAB_BREAKDOWN:
+					X: 632
+					Y: 241
+					Width: 168
+					Height: 42
+					Text: Breakdown
+					Font: YRMenu
+					TextColor: D4C488
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@TAB_COMBAT:
+					X: 632
+					Y: 283
+					Width: 168
+					Height: 42
+					Text: Combat
+					Font: YRMenu
+					TextColor: D4C488
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@TAB_ECONOMY:
+					X: 632
+					Y: 325
+					Width: 168
+					Height: 42
+					Text: Economy
+					Font: YRMenu
+					TextColor: D4C488
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@TAB_GRAPHS:
+					X: 632
+					Y: 367
+					Width: 168
+					Height: 42
+					Text: Graphs
+					Font: YRMenu
+					TextColor: D4C488
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@RETURN_MAP_BUTTON:
+					X: 632
+					Y: 451
+					Width: 168
+					Height: 42
+					Text: Return to Map
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+					Key: escape
+				Button@REMATCH_BUTTON:
+					X: 632
+					Y: 493
+					Width: 168
+					Height: 42
+					Text: Rematch
+					Font: YRMenu
+					TextColor: FFFF00
+					TextColorDisabled: 700000
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@CONTINUE_BUTTON:
+					X: 632
+					Y: 535
+					Width: 168
+					Height: 42
+					Text: Continue
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+					Key: return

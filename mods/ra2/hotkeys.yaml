@@ -1,0 +1,235 @@
+ProductionTypeBuilding: Q
+	Description: Building Tab
+	Types: Production
+
+ProductionTypeDefense: W
+	Description: Defense Tab
+	Types: Production
+
+ProductionTypeInfantry: E
+	Description: Infantry Tab
+	Types: Production
+
+ProductionTypeVehicle: R
+	Description: Vehicle Tab
+	Types: Production
+
+ProductionTypeAircraft: U
+	Description: Aircraft Tab
+	Types: Production
+
+ProductionTypeNaval: I
+	Description: Naval Tab 
+	Types: Production
+
+DeleteBeacon: Delete
+	Description: Delete Beacon
+	Types: World
+	Contexts: Player
+
+OptionsMenu: Escape
+	Description: Options menu
+	Types: Menu
+	Contexts: Player, Spectator
+
+DiplomacyMenu: UNKNOWN
+	Description: Open Players menu
+	Types: Menu
+	Contexts: Player
+
+PlanningMode: Z
+	Description: Planning mode
+	Types: Unit
+	Contexts: Player
+
+NextUnit: N
+	Description: Select and center on next unit
+	Types: World
+	Contexts: Player
+
+FollowUnit: F
+	Description: Follow first selected unit
+	Types: Viewport
+	Contexts: Player
+
+CaptureBattlefield: C Ctrl
+	Description: Take battlefield screenshot
+	Types: World
+	Contexts: Player
+
+Cheer: C
+	Description: Cheer
+	Types: Unit
+	Contexts: Player
+
+Taunt1: F5
+	Description: Taunt 1
+	Types: Chat
+	Contexts: Player
+
+Taunt2: F6
+	Description: Taunt 2
+	Types: Chat
+	Contexts: Player
+
+Taunt3: F7
+	Description: Taunt 3
+	Types: Chat
+	Contexts: Player
+
+Taunt4: F8
+	Description: Taunt 4
+	Types: Chat
+	Contexts: Player
+
+Taunt5: F9
+	Description: Taunt 5
+	Types: Chat
+	Contexts: Player
+
+Taunt6: F10
+	Description: Taunt 6
+	Types: Chat
+	Contexts: Player
+
+Taunt7: F11
+	Description: Taunt 7
+	Types: Chat
+	Contexts: Player
+
+Taunt8: F12
+	Description: Taunt 8
+	Types: Chat
+	Contexts: Player
+
+SidebarUp: Up
+	Description: Scroll sidebar up
+	Types: Production
+	Contexts: Player
+
+SidebarDown: Down
+	Description: Scroll sidebar down
+	Types: Production
+	Contexts: Player
+
+SidebarPageUp: Left
+	Description: Previous sidebar page
+	Types: Production
+	Contexts: Player
+
+SidebarPageDown: Right
+	Description: Next sidebar page
+	Types: Production
+	Contexts: Player
+
+RightSidebarUp: PageUp
+	Description: Scroll right sidebar up
+	Types: Production
+	Contexts: Player
+
+RightSidebarDown: PageDown
+	Description: Scroll right sidebar down
+	Types: Production
+	Contexts: Player
+
+LeftSidebarUp: Home
+	Description: Scroll left sidebar up
+	Types: Production
+	Contexts: Player
+
+LeftSidebarDown: End
+	Description: Scroll left sidebar down
+	Types: Production
+	Contexts: Player
+
+# Native keyboard.ini [Hotkey] overrides. UNKNOWN frees conflicting shared defaults.
+ToSelection: KP_5
+SelectAllUnits: UNKNOWN
+SelectUnitsByType: T
+CycleHarvesters: UNKNOWN
+Sell: L
+Repair: K
+Scatter: X
+Deploy: D
+Guard: G
+MapScrollUp:
+	Contexts: Spectator, Editor
+MapScrollDown:
+	Contexts: Spectator, Editor
+MapScrollLeft:
+	Contexts: Spectator, Editor
+MapScrollRight:
+	Contexts: Spectator, Editor
+MapBookmarkSave01:
+	Contexts: Spectator, Editor
+MapBookmarkSave02:
+	Contexts: Spectator, Editor
+MapBookmarkSave03:
+	Contexts: Spectator, Editor
+MapBookmarkSave04:
+	Contexts: Spectator, Editor
+MapBookmarkRestore01:
+	Contexts: Spectator, Editor
+MapBookmarkRestore02:
+	Contexts: Spectator, Editor
+MapBookmarkRestore03:
+	Contexts: Spectator, Editor
+MapBookmarkRestore04:
+	Contexts: Spectator, Editor
+
+RA2SetView1: F1 Ctrl
+	Description: Record battlefield view 1
+	Types: Viewport
+	Contexts: Player
+
+RA2View1: F1
+	Description: Restore battlefield view 1
+	Types: Viewport
+	Contexts: Player
+
+RA2SetView2: F2 Ctrl
+	Description: Record battlefield view 2
+	Types: Viewport
+	Contexts: Player
+
+RA2View2: F2
+	Description: Restore battlefield view 2
+	Types: Viewport
+	Contexts: Player
+
+RA2SetView3: F3 Ctrl
+	Description: Record battlefield view 3
+	Types: Viewport
+	Contexts: Player
+
+RA2View3: F3
+	Description: Restore battlefield view 3
+	Types: Viewport
+	Contexts: Player
+
+RA2SetView4: F4 Ctrl
+	Description: Record battlefield view 4
+	Types: Viewport
+	Contexts: Player
+
+RA2View4: F4
+	Description: Restore battlefield view 4
+	Types: Viewport
+	Contexts: Player
+
+Production01: UNKNOWN
+Production02: UNKNOWN
+Production03: UNKNOWN
+Production04: UNKNOWN
+Production05: UNKNOWN
+Production06: UNKNOWN
+Production07: UNKNOWN
+Production08: UNKNOWN
+Production09: UNKNOWN
+Production10: UNKNOWN
+Production11: UNKNOWN
+Production12: UNKNOWN
+Production13: UNKNOWN
+Production14: UNKNOWN
+Production15: UNKNOWN
+Production16: UNKNOWN

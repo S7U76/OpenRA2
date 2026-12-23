@@ -1,0 +1,429 @@
+Metadata:
+	Title: Red Alert 2
+	Description: The Soviet Union is back!\nThis time to conquer the United States...
+	Version: {DEV_VERSION}
+	Author: Sami Saad (S7U76)
+
+ModCredits:
+	ModTabTitle: Red Alert 2
+	ModCreditsFile: ra2|CREDITS # TODO rename to AUTHORS as stated in the .cs files when OpenRA#17460 is available
+
+PackageFormats: Mix, AudioBag, Mpr
+
+Packages:
+	~^SupportDir|Content/ra2: ra2content
+	~ra2content|yr-voices: ra2yrvoices
+	# Load installed YR additions first; the original RA2 bank below keeps priority.
+	~ra2yrvoices|audio.bag
+	~ra2content|audio.bag
+	^EngineDir
+	$ra2: ra2
+	~^SupportDir|Content/ReleaseArt/current: ra2art
+	^EngineDir|mods/common: common
+	~ra2.mix
+	~language.mix
+	~movies01.mix
+	~movies02.mix
+	~multi.mix
+	~audio.mix
+	~cache.mix
+	~cameo.mix
+	~conquer.mix: conquer
+	~generic.mix
+	~isogen.mix
+	~isosnow.mix
+	~isotemp.mix
+	~isourb.mix
+	~load.mix
+	~local.mix
+	~neutral.mix
+	~sidec01.mix: alliedsidebar
+	~sidec02.mix: sovietsidebar
+	~sno.mix
+	~snow.mix
+	~tem.mix
+	~temperat.mix
+	~theme.mix
+	~urb.mix
+	~urban.mix
+	~audio.bag
+	~ra2|bits
+	~ra2art|bits
+	~ra2|bits/cameos
+	~ra2art|bits/cameos
+	~ra2|bits/structures
+	~ra2art|bits/structures
+	~ra2|bits/animations
+	~ra2art|bits/animations
+	~ra2|bits/projectiles
+	~ra2art|bits/projectiles
+	~ra2|uibits
+	~ra2art|uibits
+	~ra2|audio
+	~ra2art|audio
+	~ra2art|audio/ra2-taunts.zip: ra2taunts
+
+MapFolders:
+	ra2|maps: System
+	~^SupportDir|Content/ReleaseArt/current/maps: System
+	~^SupportDir|maps/ra2/{DEV_VERSION}: User
+
+Missions:
+	ra2|missions.yaml
+
+Rules:
+	ra2|rules/proxy-actors.yaml
+	ra2|rules/misc.yaml
+	ra2|rules/ai.yaml
+	ra2|rules/player.yaml
+	ra2|rules/world.yaml
+	ra2|rules/palettes.yaml
+	ra2|rules/defaults.yaml
+	ra2|rules/allied-infantry.yaml
+	ra2|rules/soviet-infantry.yaml
+	ra2|rules/civilians.yaml
+	ra2|rules/bridges.yaml
+	ra2|rules/animals.yaml
+	ra2|rules/allied-structures.yaml
+	ra2|rules/soviet-structures.yaml
+	ra2|rules/civilian-structures.yaml
+	ra2|rules/tech-structures.yaml
+	ra2|rules/allied-vehicles.yaml
+	ra2|rules/soviet-vehicles.yaml
+	ra2|rules/civilian-vehicles.yaml
+	ra2|rules/allied-naval.yaml
+	ra2|rules/soviet-naval.yaml
+	ra2|rules/aircraft.yaml
+	ra2|rules/civilian-props.yaml
+	ra2|rules/trees.yaml
+	ra2|rules/civilian-naval.yaml
+
+Sequences:
+	ra2|sequences/aircraft.yaml
+	ra2|sequences/allied-infantry.yaml
+	ra2|sequences/allied-structures.yaml
+	ra2|sequences/animals.yaml
+	ra2|sequences/bridges.yaml
+	ra2|sequences/civilians.yaml
+	ra2|sequences/civilian-props.yaml
+	ra2|sequences/civilian-structures.yaml
+	ra2|sequences/defaults.yaml
+	ra2|sequences/misc.yaml
+	ra2|sequences/soviet-infantry.yaml
+	ra2|sequences/soviet-structures.yaml
+	ra2|sequences/tech-structures.yaml
+	ra2|sequences/trees.yaml
+	ra2|sequences/vehicles.yaml
+
+ModelSequences:
+	ra2|sequences/voxels.yaml
+
+Cursors:
+	ra2|cursors.yaml
+
+Chrome:
+	ra2|chrome.yaml
+
+Assemblies:
+	^BinDir|OpenRA.Mods.Common.dll
+	^BinDir|OpenRA.Mods.Cnc.dll
+	^BinDir|OpenRA.Mods.RA2.dll
+
+ChromeLayout:
+	common|chrome/assetbrowser.yaml
+	ra2|chrome/ingame-player.yaml
+	ra2|chrome/ingame-menu.yaml
+	ra2|chrome/mainmenu.yaml
+	common|chrome/mainmenu-prompts.yaml
+	common|chrome/ingame-infoobjectives.yaml
+	common|chrome/ingame-infostats.yaml
+	common|chrome/musicplayer.yaml
+	common|chrome/tooltips.yaml
+	ra2|chrome/ingame-world.yaml
+	ra2|chrome/ingame-observer.yaml
+	common|chrome/ingame-chat.yaml
+	common|chrome/ingame-transients.yaml
+	common|chrome/ingame-fmvplayer.yaml
+	common|chrome/ingame-menu.yaml
+	common|chrome/ingame-info.yaml
+	common|chrome/ingame-info-lobby-options.yaml
+	common|chrome/ingame-infoscripterror.yaml
+	common|chrome/ingame-infobriefing.yaml
+	common|chrome/ingame-debug.yaml
+	common|chrome/ingame-perf.yaml
+	common|chrome/ingame-infochat.yaml
+	common|chrome/settings.yaml
+	ra2|chrome/mainmenu-settings.yaml
+	common|chrome/settings-display.yaml
+	common|chrome/settings-audio.yaml
+	common|chrome/settings-input.yaml
+	common|chrome/settings-hotkeys.yaml
+	common|chrome/settings-advanced.yaml
+	common|chrome/credits.yaml
+	ra2|chrome/lobby.yaml
+	common|chrome/lobby-players.yaml
+	common|chrome/lobby-options.yaml
+	common|chrome/lobby-music.yaml
+	common|chrome/lobby-mappreview.yaml
+	common|chrome/lobby-servers.yaml
+	common|chrome/lobby-kickdialogs.yaml
+	ra2|chrome/multiplayer-browser.yaml
+	common|chrome/multiplayer-browserpanels.yaml
+	common|chrome/multiplayer-createserver.yaml
+	common|chrome/multiplayer-directconnect.yaml
+	common|chrome/map-chooser.yaml
+	ra2|chrome/customize-battle.yaml
+	ra2|chrome/connection.yaml
+	common|chrome/replaybrowser.yaml
+	ra2|chrome/campaign.yaml
+	ra2|chrome/match-score.yaml
+	ra2|chrome/modmanager.yaml
+	common|chrome/confirmation-dialogs.yaml
+	ra2|chrome/color-picker.yaml
+	common|chrome/dropdowns.yaml
+	common|chrome/editor.yaml
+	common|chrome/playerprofile.yaml
+	common|chrome/gamesave-browser.yaml
+	common|chrome/gamesave-loading.yaml
+	common|chrome/ingame-debuginfo.yaml
+	common|chrome/text-notifications.yaml
+
+Weapons:
+	ra2|weapons/bullets.yaml
+	ra2|weapons/defaults.yaml
+	ra2|weapons/explosions.yaml
+	ra2|weapons/flaks.yaml
+	ra2|weapons/melee.yaml
+	ra2|weapons/mgs.yaml
+	ra2|weapons/misc.yaml
+	ra2|weapons/missiles.yaml
+	ra2|weapons/zaps.yaml
+
+Voices:
+	ra2|audio/voices.yaml
+
+Notifications:
+	ra2|audio/notifications.yaml
+
+TileSets:
+	ra2|tilesets/temperat.yaml
+	ra2|tilesets/snow.yaml
+	ra2|tilesets/urban.yaml
+
+WorldViewportSizes:
+	LimitMatchZoomOutToNativeScale: true
+
+MapGrid:
+	Type: RectangularIsometric
+	TileSize: 60,30
+	EnableDepthBuffer: true
+	SubCellsOffsets: 0,0,0, -256,128,0, 0,-128,0, 256,128,0
+	DefaultSubCell: 2
+	MaximumTerrainHeight: 16
+
+Music:
+	ra2|audio/music.yaml
+
+Translations:
+	common|languages/en.ftl
+	common|languages/rules/en.ftl
+	ra2|languages/rules/en.ftl
+
+Hotkeys:
+	common|hotkeys/game.yaml
+	common|hotkeys/observer.yaml
+	common|hotkeys/production-common.yaml
+	common|hotkeys/supportpowers.yaml
+	common|hotkeys/viewport.yaml
+	common|hotkeys/chat.yaml
+	common|hotkeys/editor.yaml
+	common|hotkeys/control-groups.yaml
+	ra2|hotkeys.yaml
+
+LoadScreen: RA2LoadScreen
+
+ServerTraits:
+	LobbyCommands
+	PlayerPinger
+	MasterServerPinger
+	LobbySettingsNotification
+
+ChromeMetrics:
+	common|metrics.yaml
+	ra2|metrics.yaml
+
+Fonts:
+	RA2Skirmish:
+		Font: game.fnt
+		Size: 16
+		Ascender: 12
+	YRMenuSpawn:
+		Font: ra2art|uibits/yr-menu.fnt
+		Size: 10
+		Ascender: 8
+	YRMenu:
+		Font: ra2art|uibits/yr-menu.fnt
+		Size: 16
+		Ascender: 12
+	Regular:
+		Font: common|FreeSans.ttf
+		Size: 14
+		Ascender: 11
+	Bold:
+		Font: common|FreeSansBold.ttf
+		Size: 14
+		Ascender: 11
+	Title:
+		Font: common|FreeSansBold.ttf
+		Size: 32
+		Ascender: 24
+	BigBold:
+		Font: common|FreeSansBold.ttf
+		Size: 24
+		Ascender: 18
+	MediumBold:
+		Font: common|FreeSansBold.ttf
+		Size: 18
+		Ascender: 14
+	Small:
+		Font: common|FreeSans.ttf
+		Size: 12
+		Ascender: 9
+	Tiny:
+		Font: common|FreeSans.ttf
+		Size: 10
+		Ascender: 8
+	TinyBold:
+		Font: common|FreeSansBold.ttf
+		Size: 10
+		Ascender: 8
+	Micro:
+		Font: common|FreeSans.ttf
+		Size: 9
+		Ascender: 7
+	MicroBold:
+		Font: common|FreeSansBold.ttf
+		Size: 9
+		Ascender: 7
+	Nano:
+		Font: common|FreeSans.ttf
+		Size: 8
+		Ascender: 6
+	NanoBold:
+		Font: common|FreeSansBold.ttf
+		Size: 8
+		Ascender: 6
+	Pico:
+		Font: common|FreeSans.ttf
+		Size: 7
+		Ascender: 5
+	PicoBold:
+		Font: common|FreeSansBold.ttf
+		Size: 7
+		Ascender: 5
+	Femto:
+		Font: common|FreeSans.ttf
+		Size: 6
+		Ascender: 4
+	FemtoBold:
+		Font: common|FreeSansBold.ttf
+		Size: 6
+		Ascender: 4
+
+DefaultOrderGenerator: RA2UnitOrderGenerator
+
+SupportsMapsFrom: ra2
+
+SoundFormats: Aud, Wav
+
+SpriteFormats: ShpTS, TmpTS, ShpTD, PngSheet, Dds, Pcx
+
+VideoFormats: Vqa, Bik
+
+TerrainFormat: DefaultTerrain
+
+SpriteSequenceFormat: RA2HdSpriteSequence
+	TilesetExtensions:
+		TEMPERATE: .tem
+		SNOW: .sno
+		URBAN: .urb
+	TilesetCodes:
+		GENERIC: g
+		SNOW: a
+		TEMPERATE: t
+		URBAN: u
+	TilesetSuffixes:
+		SNOW: a
+
+ModelSequenceFormat: VoxelModelSequence
+
+AssetBrowser:
+	SpriteExtensions: .shp, .tem, .urb, .sno, .png, .dds
+	ModelExtensions: .vxl
+	AudioExtensions: .aud, .wav
+	VideoExtensions: .vqa, .bik
+
+GameSpeeds:
+	DefaultSpeed: default
+	Speeds:
+		slowest:
+			Name: options-game-speed.slowest
+			Timestep: 50
+			OrderLatency: 3
+		slower:
+			Name: options-game-speed.slower
+			Timestep: 40
+			OrderLatency: 3
+		default:
+			Name: options-game-speed.normal
+			Timestep: 35
+			OrderLatency: 4
+		fast:
+			Name: options-game-speed.fast
+			Timestep: 30
+			OrderLatency: 4
+		faster:
+			Name: options-game-speed.faster
+			Timestep: 20
+			OrderLatency: 6
+		fastest:
+			Name: options-game-speed.fastest
+			Timestep: 16
+			OrderLatency: 6
+
+ModContent:
+	InstallPromptMessage: Import your official Red Alert 2 and Yuri's Revenge installation.\nRun OpenRA.AssetGenerator --import-game to extract and generate assets locally.
+	HeaderMessage: Import your official Red Alert 2 and Yuri's Revenge installation.\nAll original EA assets are extracted and generated locally.
+	Packages:
+		ContentPackage@art:
+			Title: Locally Generated Assets
+			Identifier: release-art
+			TestFiles: ^SupportDir|Content/ReleaseArt/current/.verified
+			Required: true
+		ContentPackage@base:
+			Title: Base Game Files
+			Identifier: base
+			TestFiles: ^SupportDir|Content/ra2/ra2.mix, ^SupportDir|Content/ra2/language.mix
+			Sources: ra2, origin, tfd, steam
+			Required: true
+		ContentPackage@voices:
+			Title: Yuri's Revenge Unit Voices
+			Identifier: unit-voices
+			TestFiles: ^SupportDir|Content/ra2/yr-voices/audio.bag, ^SupportDir|Content/ra2/yr-voices/audio.idx
+			Sources: yr-steam, yr-origin
+		ContentPackage@music:
+			Title: Game Music
+			Identifier: music
+			TestFiles: ^SupportDir|Content/ra2/theme.mix
+			Sources: ra2, origin, tfd, steam
+		ContentPackage@movies:
+			Title: Campaign Movies
+			Identifier: movies
+			TestFiles: ^SupportDir|Content/ra2/movies01.mix, ^SupportDir|Content/ra2/movies02.mix
+			Sources: ra2, origin, tfd, steam
+	Sources:
+		ra2|installer/ra2.yaml
+		ra2|installer/origin.yaml
+		ra2|installer/firstdecade.yaml
+		ra2|installer/steam.yaml
+		ra2|installer/yr-voices.yaml

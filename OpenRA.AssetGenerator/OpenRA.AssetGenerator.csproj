@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>OpenRA.AssetGenerator</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../engine/OpenRA.Game/OpenRA.Game.csproj" />
+    <ProjectReference Include="../engine/OpenRA.Mods.Common/OpenRA.Mods.Common.csproj" />
+    <ProjectReference Include="../engine/OpenRA.Mods.Cnc/OpenRA.Mods.Cnc.csproj" />
+    <ProjectReference Include="../OpenRA.Mods.RA2/OpenRA.Mods.RA2.csproj" />
+    <!-- rix0rrr.BeaconLib 1.0.2 mistakenly declares build-time NuGet.CommandLine 4.4.1 as a dependency; it has no runtime assemblies. -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-3885-8gqc-3wpf" />
+  </ItemGroup>
+</Project>

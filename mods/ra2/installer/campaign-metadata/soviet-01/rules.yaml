@@ -1,0 +1,328 @@
+World:
+	MissionData:
+		Briefing: It is your good fortune to be in the vanguard of the Soviet assault on the United States. Lead your troops through Washington and destroy the most hated symbol of American military power, the Pentagon. \n \n Objective 1: Destroy the Pentagon.
+	RA2CampaignEngine:
+		CampaignSide: Soviets
+		LoadScreenImage: ls800s01.shp
+		LoadScreenPalette: ldscrns.pal
+		LoadMessage: Operation: Red Dawn - Location: Washington DC
+		LoadBriefing: Objective 1: Destroy the Pentagon.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Efreitor (Corporal)
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 100
+			Gems: 200
+
+engineer:
+	Buildable:
+		Prerequisites: ~disabled
+
+dog:
+	Buildable:
+		Prerequisites: ~disabled
+
+nawall:
+	Buildable:
+		Prerequisites: ~disabled
+
+gawall:
+	Buildable:
+		Prerequisites: ~disabled
+
+cawa2a:
+	Health:
+		HP: 180
+
+cawa2b:
+	Health:
+		HP: 180
+
+cawa2c:
+	Health:
+		HP: 180
+
+cawa2d:
+	Health:
+		HP: 180
+
+flakt:
+	Buildable:
+		Prerequisites: ~disabled
+
+naweap:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaweap:
+	Buildable:
+		Prerequisites: ~disabled
+
+nayard:
+	Buildable:
+		Prerequisites: ~disabled
+
+harv:
+	Health:
+		HP: 1000
+	Armor:
+		Type: Medium
+	Buildable:
+		Prerequisites: ~disabled
+
+e2:
+	Health:
+		HP: 100
+	Armor:
+		Type: None
+
+aegis:
+	Buildable:
+		Prerequisites: ~disabled
+
+amcv:
+	Buildable:
+		Prerequisites: ~disabled
+
+amradr:
+	Buildable:
+		Prerequisites: ~disabled
+
+apoc:
+	Buildable:
+		Prerequisites: ~disabled
+
+atesla:
+	Buildable:
+		Prerequisites: ~disabled
+
+beag:
+	Buildable:
+		Prerequisites: ~disabled
+
+carrier:
+	Buildable:
+		Prerequisites: ~disabled
+
+ccomand:
+	Buildable:
+		Prerequisites: ~disabled
+
+civan:
+	Buildable:
+		Prerequisites: ~disabled
+
+cleg:
+	Buildable:
+		Prerequisites: ~disabled
+
+deso:
+	Buildable:
+		Prerequisites: ~disabled
+
+dest:
+	Buildable:
+		Prerequisites: ~disabled
+
+dlph:
+	Buildable:
+		Prerequisites: ~disabled
+
+dred:
+	Buildable:
+		Prerequisites: ~disabled
+
+dron:
+	Buildable:
+		Prerequisites: ~disabled
+
+dtruck:
+	Buildable:
+		Prerequisites: ~disabled
+
+fv:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaairc:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacsph:
+	Buildable:
+		Prerequisites: ~disabled
+
+gadept:
+	Buildable:
+		Prerequisites: ~disabled
+
+gagap:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaorep:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaspysat:
+	Buildable:
+		Prerequisites: ~disabled
+
+gatech:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaweat:
+	Buildable:
+		Prerequisites: ~disabled
+
+gayard:
+	Buildable:
+		Prerequisites: ~disabled
+
+ghost:
+	Buildable:
+		Prerequisites: ~disabled
+
+gtgcan:
+	Buildable:
+		Prerequisites: ~disabled
+
+htk:
+	Buildable:
+		Prerequisites: ~disabled
+
+hyd:
+	Buildable:
+		Prerequisites: ~disabled
+
+ivan:
+	Buildable:
+		Prerequisites: ~disabled
+
+jumpjet:
+	Buildable:
+		Prerequisites: ~disabled
+
+lcrf:
+	Buildable:
+		Prerequisites: ~disabled
+
+mgtk:
+	Buildable:
+		Prerequisites: ~disabled
+
+naclon:
+	Buildable:
+		Prerequisites: ~disabled
+
+nacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+nadept:
+	Buildable:
+		Prerequisites: ~disabled
+
+naflak:
+	Buildable:
+		Prerequisites: ~disabled
+
+nairon:
+	Buildable:
+		Prerequisites: ~disabled
+
+namisl:
+	Buildable:
+		Prerequisites: ~disabled
+
+nanrct:
+	Buildable:
+		Prerequisites: ~disabled
+
+napsis:
+	Buildable:
+		Prerequisites: ~disabled
+
+naradr:
+	Buildable:
+		Prerequisites: ~disabled
+
+nasam:
+	Buildable:
+		Prerequisites: ~disabled
+
+natech:
+	Buildable:
+		Prerequisites: ~disabled
+
+orca:
+	Buildable:
+		Prerequisites: ~disabled
+
+ptroop:
+	Buildable:
+		Prerequisites: ~disabled
+
+shad:
+	Buildable:
+		Prerequisites: ~disabled
+
+shk:
+	Buildable:
+		Prerequisites: ~disabled
+
+smcv:
+	Buildable:
+		Prerequisites: ~disabled
+
+spy:
+	Buildable:
+		Prerequisites: ~disabled
+
+sqd:
+	Buildable:
+		Prerequisites: ~disabled
+
+sref:
+	Buildable:
+		Prerequisites: ~disabled
+
+tany:
+	Buildable:
+		Prerequisites: ~disabled
+
+terror:
+	Buildable:
+		Prerequisites: ~disabled
+
+tesla:
+	Buildable:
+		Prerequisites: ~disabled
+
+ttnk:
+	Buildable:
+		Prerequisites: ~disabled
+
+v3:
+	Buildable:
+		Prerequisites: ~disabled
+
+yuri:
+	Buildable:
+		Prerequisites: ~disabled
+
+yuripr:
+	Buildable:
+		Prerequisites: ~disabled
+
+zep:
+	Buildable:
+		Prerequisites: ~disabled

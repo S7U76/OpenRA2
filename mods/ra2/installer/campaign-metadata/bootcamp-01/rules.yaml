@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: Welcome to Allied Boot Camp, Commander. Before taking command of front-line forces, complete this field exercise to master unit selection, movement, base construction, power management, and combat orders.\n\nObjective 1: Follow EVA's instructions to build your base and train forces.\n\nObjective 2: Eliminate the practice targets and opposing forces in the training zone.
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800b01.shp
+		LoadScreenPalette: ldscrna.pal
+		LoadMessage: Boot Camp 01: Basic Training - Fort Bradley
+		LoadBriefing: Objective 1: Complete basic base construction and troop training.\nObjective 2: Clear the training course targets.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Corporal
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 100
+			Gems: 200

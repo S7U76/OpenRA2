@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: Having failed to clone the world leaders, Yuri plans to capture the real ones. Defend them at the Houses of Parliament in London, England...then deal with Yuri. \n \n Objective 1: Defend Parliament from assault. \n Objective 2: Destroy Yuri's Base.
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800a06.shp
+		LoadScreenPalette: ls800a06.pal
+		LoadMessage: Operation: Trick or Treaty - Location: London, England
+		LoadBriefing: Objective 1: Defend Parliament from assault. \n Objective 2: Destroy Yuri's Base.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

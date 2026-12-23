@@ -1,0 +1,275 @@
+^ExistsInWorld:
+	RA2CampaignActorTracker:
+	RA2CampaignDifficulty:
+	RA2CampaignUnitUpgrades:
+
+^CampaignParachutable:
+	Parachutable:
+		FallRate: 26
+		KilledOnImpassableTerrain: true
+		GroundCorpseSequence:
+		GroundCorpsePalette:
+		WaterCorpseSequence:
+		WaterCorpsePalette:
+		ParachutingCondition: parachute
+	WithParachute:
+		RequiresCondition: parachute
+		Image: parach
+		OpeningSequence: open
+		Sequence: idle
+		ClosingSequence: close
+	ExternalCondition@PARACHUTE:
+		Condition: parachute
+
+tany:
+	Inherits@PARA: ^CampaignParachutable
+
+ghost:
+	Inherits@PARA: ^CampaignParachutable
+
+engineer:
+	Inherits@PARA: ^CampaignParachutable
+
+deso:
+	Inherits@PARA: ^CampaignParachutable
+
+dog:
+	Inherits@PARA: ^CampaignParachutable
+
+snipe:
+	Inherits@PARA: ^CampaignParachutable
+
+spy:
+	Inherits@PARA: ^CampaignParachutable
+
+yuri:
+	Inherits@PARA: ^CampaignParachutable
+
+crate.campaign:
+	Inherits: ^Crate
+	RenderSprites:
+		Image: crate
+	Crate:
+		Duration: 0
+	RA2CampaignCrateAction:
+		SoloCrateMoney: 5000
+		CrateRadius: 3c0
+		InvulnerabilityDuration: 450
+
+ctech:
+	Inherits: civ3
+	Tooltip:
+		Name: Technician
+	Health:
+		HP: 50
+	Mobile:
+		Speed: 60
+	RevealsShroud:
+		Range: 2c0
+	RenderSprites:
+		Image: civ3
+
+mayan:
+	Inherits: camex01
+	Inherits@AUTOTARGET: ^AutoTargetGround
+	Tooltip:
+		Name: Mayan Prism Pyramid
+	Health:
+		HP: 2000
+	Armor:
+		Type: Concrete
+	RevealsShroud:
+		Range: 12c0
+	RenderSprites:
+		Image: camex01
+	Armament:
+		Weapon: MayanPrism
+		LocalOffset: 0,0,3200
+	AttackOmni:
+		Voice: Attack
+
+napsya:
+	Inherits: ^Building
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: Psychic Amplifier
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	Power:
+		Amount: -100
+	RevealsShroud:
+		Range: 6c0
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	IsometricSelectable:
+		Height: 150
+	-Capturable:
+
+napsyb:
+	Inherits: ^Building
+	Inherits@shape: ^2x2Shape
+	Tooltip:
+		Name: Psychic Beacon
+	Health:
+		HP: 750
+	Armor:
+		Type: Wood
+	Power:
+		Amount: -100
+	RevealsShroud:
+		Range: 10c0
+	Building:
+		Dimensions: 2,2
+		Footprint: xx xx
+	IsometricSelectable:
+		Height: 120
+
+snonitlamp:
+	Inherits: galite
+	Tooltip:
+		Name: Invisible Snow Night Lamp
+	Health:
+		HP: 6000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: galite
+
+vlad:
+	Inherits: dred
+	-Buildable:
+	Valued:
+		Cost: 2500
+	Tooltip:
+		Name: Vladimir's Dreadnought
+	Health:
+		HP: 1500
+	Mobile:
+		Speed: 120
+	RevealsShroud:
+		Range: 8c0
+	WithRa2VoxelUnit@loaded:
+		Body: vlad
+	WithRa2VoxelUnit@empty:
+		Body: vladwo
+
+v3rocket:
+	Inherits: ^Aircraft
+	Valued:
+		Cost: 50
+	Tooltip:
+		Name: V3 Rocket
+	Health:
+		HP: 50
+	HitShape:
+	Armor:
+		Type: Light
+	RevealsShroud:
+		Range: 1c0
+		Type: CenterPosition
+	Aircraft:
+		CruiseAltitude: 3072
+		TurnSpeed: 20
+		Speed: 225
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: v3rocket
+		ShowShadow: false
+		UseActorPitchRoll: true
+
+casin01e:
+	Inherits: ^StreetSign
+	-AppearsOnRadar:
+	Tooltip:
+		Name: RA2 Stop!
+	Health:
+		HP: 5
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: sign01
+
+casin01s:
+	Inherits: casin01e
+
+casin01w:
+	Inherits: casin01e
+
+casin01n:
+	Inherits: casin01e
+
+Player:
+	-ConquestVictoryConditions:
+	MissionObjectives:
+		EarlyGameOver: true
+		GameOverDelay: 3000
+		WinNotification: MissionAccomplished
+		LoseNotification: MissionFailed
+		LeaveNotification: Leave
+	Shroud:
+		FogCheckboxVisible: False
+		FogCheckboxLocked: True
+		FogCheckboxEnabled: False
+		ExploredMapCheckboxVisible: False
+		ExploredMapCheckboxLocked: True
+		ExploredMapCheckboxEnabled: False
+	PlayerResources:
+		DefaultCashDropdownVisible: False
+		DefaultCashDropdownLocked: True
+		DefaultCash: 0
+	LobbyPrerequisiteCheckbox@SUPERWEAPONS:
+		Enabled: True
+		Locked: True
+		Visible: False
+	LobbyPrerequisiteCheckbox@GLOBALFACTUNDEPLOY:
+		Enabled: True
+		Locked: True
+		Visible: False
+	DeveloperMode:
+		CheckboxEnabled: false
+		CheckboxLocked: true
+		CheckboxVisible: false
+	ModularBot@CampaignAI:
+		Name: Campaign AI
+		Type: campaign
+
+World:
+	CrateSpawner:
+		CheckboxEnabled: False
+		CheckboxLocked: True
+		CheckboxVisible: False
+	-SpawnStartingUnits:
+	-RA2SpawnStartingUnits:
+	-MapStartingLocations:
+	ObjectivesPanel:
+		PanelName: MISSION_OBJECTIVES
+	MapBuildRadius:
+		AllyBuildRadiusCheckboxVisible: False
+		AllyBuildRadiusCheckboxLocked: True
+		AllyBuildRadiusCheckboxEnabled: False
+		BuildRadiusCheckboxVisible: False
+		BuildRadiusCheckboxLocked: True
+		BuildRadiusCheckboxEnabled: True
+	MapOptions:
+		ShortGameCheckboxVisible: False
+		ShortGameCheckboxLocked: True
+		ShortGameCheckboxEnabled: False
+		TechLevelDropdownVisible: False
+		TechLevelDropdownLocked: True
+	TimeLimitManager:
+		TimeLimitDropdownVisible: False
+	ScriptLobbyDropdown@difficulty:
+		ID: difficulty
+		Label: Difficulty
+		Description: The difficulty of the mission
+		Values:
+			easy: Easy
+			normal: Normal
+			hard: Hard
+		Default: normal
+	RA2CampaignEngine:
+	LuaScript:
+		Scripts: mission.lua

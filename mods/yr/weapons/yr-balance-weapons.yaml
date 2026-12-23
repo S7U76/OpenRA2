@@ -1,0 +1,362 @@
+# Official Yuri's Revenge 1.001 (rulesmd.ini + expandmd01.mix) weapon & warhead balance overrides.
+# Isolated strictly to mods/yr; mods/ra2 stays pure RA2 1.006 (rules.ini).
+
+# --- IonWH (Weather Storm): Concrete 3% -> 2% ---
+LightningStorm:
+	Warhead@2Dam: Ra2AreaDamage
+		Versus:
+			Concrete: 2
+
+# --- SA Warhead: Plate 70% -> 80% ---
+M1Carbine:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Plate: 80
+
+M60:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Plate: 80
+
+vulcan:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Plate: 80
+
+# BlackHawkCannon: SA Plate 70% -> 80% + QuadShell AA=yes
+BlackHawkCannon:
+	ValidTargets: Ground, Water, Air
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Plate: 80
+
+# --- SSA Warhead: Plate 70% -> 100%, ProneDamage 50% -> 80% ---
+para:
+	Warhead@1Dam: SpreadDamage
+		Damage: 25
+		Versus:
+			Plate: 100
+		DamageTypes: Prone80Percent, TriggerProne, BulletDeath
+
+paraE:
+	ReloadDelay: 15
+	Range: 6c0
+
+CRM60:
+	Warhead@1Dam: SpreadDamage
+		Damage: 25
+		Versus:
+			Plate: 100
+		DamageTypes: Prone80Percent, TriggerProne, BulletDeath
+
+20mm:
+	Warhead@1Dam: RocketeerSSA
+		Versus:
+			Plate: 100
+		DamageTypes: Prone80Percent, TriggerProne, BulletDeath
+
+BlackHawkCannonE:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Plate: 100
+		DamageTypes: Prone80Percent, TriggerProne, BulletDeath
+
+# --- AP Warhead: Plate 25% -> 15% + Elite Tank buffs ---
+105mm:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Plate: 15
+
+105mmE:
+	ReloadDelay: 50
+	Warhead@1Dam: SpreadDamage
+		Damage: 65
+
+120mm:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Plate: 15
+
+120mmE:
+	ReloadDelay: 65
+	Warhead@1Dam: SpreadDamage
+		Damage: 90
+
+# --- ARTYHE Warhead: Steel 80% -> 100% ---
+155mm:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Steel: 100
+
+HornetBombE:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Steel: 100
+
+# --- HARVWH Warhead: Drone 200% -> 400% ---
+20mmrapid:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Drone: 400
+
+# --- HE Warhead: Flak 90% -> 100%, Plate 80% -> 100%, Medium 35% -> 70% ---
+MammothTusk:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Flak: 100
+			Plate: 100
+			Medium: 70
+
+HoverMissile:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Flak: 100
+			Plate: 100
+			Medium: 70
+
+SquidPunch:
+	Warhead@1Dam: SpreadDamage
+		Damage: 100
+		Versus:
+			Flak: 100
+			Plate: 100
+			Medium: 70
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 100
+
+# --- FlakTWH / FlakWH / FlakGuyWH + Flak Track ground ROF 40 -> 25 ---
+FlakGuyGun:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Flak: 125
+			Plate: 100
+
+FlakGuyAAGun:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Medium: 80
+
+FlakTrackGun:
+	ReloadDelay: 25
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Flak: 125
+			Plate: 100
+
+FlakTrackGround:
+	ReloadDelay: 25
+
+FlakTrackAAGun:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Medium: 100
+
+# --- HollowPoint2 on DoublePistols + Tanya ROF 10 -> 5 + CRMP5 buff ---
+DoublePistols:
+	ReloadDelay: 5
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			None: 100
+			Light: 0
+			Medium: 0
+			Heavy: 0
+
+DoublePistolsE:
+	ReloadDelay: 10
+
+CRMP5:
+	ReloadDelay: 10
+	Range: 7c0
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			None: 200
+
+# --- Harrier & Black Eagle Burst -> 1 + ORCAAP PenetratesBunker=yes ---
+Maverick:
+	Burst: 1
+	Warhead@BunkerPen: YrBunkerPenetrate
+		Damage: 150
+		Spread: 0c410
+		DamageTypes: ExplosionDeath
+
+MaverickE:
+	Burst: 1
+	Warhead@BunkerPen: YrBunkerPenetrate
+		Damage: 300
+		Spread: 0c410
+		DamageTypes: ExplosionDeath
+
+Maverick2:
+	Burst: 1
+	Warhead@BunkerPen: YrBunkerPenetrate
+		Damage: 200
+		Spread: 0c410
+		DamageTypes: ExplosionDeath
+
+Maverick2E:
+	Burst: 1
+	Warhead@BunkerPen: YrBunkerPenetrate
+		Damage: 400
+		Spread: 0c410
+		DamageTypes: ExplosionDeath
+
+HornetBomb:
+	Warhead@BunkerPen: YrBunkerPenetrate
+		Damage: 40
+		Spread: 0c410
+		DamageTypes: ExplosionDeath
+
+Sapper:
+	Warhead@BunkerPen: YrBunkerPenetrate
+		Damage: 2500
+		Spread: 256
+		DamageTypes: ExplosionDeath
+
+YrTanyaC4:
+	Warhead@BunkerPen: YrBunkerPenetrate
+		Damage: 3000
+		Spread: 256
+		DamageTypes: ExplosionDeath
+
+DroneJump:
+	Warhead@BunkerPen: YrBunkerPenetrate
+		Damage: 200
+		Spread: 256
+		DamageTypes: BulletDeath
+
+# --- Base Defense ROF buffs (Tesla Coil 120/100 -> 80, Prism Tower 60 -> 45) ---
+CoilBolt:
+	ReloadDelay: 80
+
+OPCoilBolt:
+	ReloadDelay: 80
+
+PrismShot:
+	ReloadDelay: 45
+
+PrismSupport:
+	ReloadDelay: 45
+
+# --- Crazy Ivan [CombatDamage] IvanDamage 400 -> 450 ---
+IvanBombDetonation:
+	Warhead@1Dam: Ra2AreaDamage
+		Damage: 450
+
+IvanDeath:
+	Warhead@1Dam: SpreadDamage
+		Damage: 450
+
+# --- ChronoBeam: Rocket 100% -> 0%, CRNeutronRifle Damage 10 -> 5 ---
+NeutronRifle:
+	Warhead@Damage: SpreadDamage
+		Versus:
+			Rocket: 0
+
+CRNeutronRifle:
+	Warhead@Damage: SpreadDamage
+		Damage: 5
+
+# --- Mechanical (RepairBullet): cannot repair buildings (Wood/Steel/Concrete = 0%) ---
+RepairBullet:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Wood: 0
+			Steel: 0
+			Concrete: 0
+
+# --- OilExplosionWH (Barrels & Oil Derrick): Steel 90% -> 200%, Concrete 50% -> 200% ---
+LargeBarrelExplode:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Steel: 200
+			Concrete: 200
+
+# --- Yuri Prime SuperMindControl Range 30 -> 7 + PsiPulse AffectsAllies=no ---
+SuperMindControl:
+	Range: 7c0
+
+PsiWave:
+	Warhead@1Dam: Ra2AreaDamage
+		ValidRelationships: Neutral, Enemy
+
+# --- Dreadnought Missile Speed 20 -> 18 (51 -> 46) ---
+DredLauncher:
+	Projectile: DreadnoughtMissile
+		MaxSpeed: 46
+
+# --- 4 Official YR 1.001 IFV Passenger Weapons (Weapon14..17) ---
+CRPsychicJab:
+	Inherits: YrPsychicJab
+	Range: 6c512
+	ReloadDelay: 15
+	Warhead@1Dam: SpreadDamage
+		Damage: 25
+
+CRVirusGun:
+	Inherits: YrVirusGun
+	Range: 12c0
+	ReloadDelay: 80
+	Warhead@1Dam: SpreadDamage
+		Damage: 125
+
+CRSuperMindBlast:
+	Inherits: CRMindControl
+	ReloadDelay: 50
+	Range: 1c0
+	Warhead@Damage: Ra2AreaDamage
+		CellSpread: 3
+		PercentAtMax: 0.85
+		ArmorPercentages: 100, 100, 100, 50, 50, 50, 0, 0, 0, 0, 0
+		Damage: 250
+		ValidTargets: Ground, Water
+		ValidRelationships: Neutral, Enemy
+		Psychic: true
+		DamageTypes: PsychicDeath
+
+CRMissileLauncher:
+	Inherits: YrGuardianMissile
+	ReloadDelay: 40
+	Burst: 2
+	BurstDelays: 5
+	Range: 8c0
+	Warhead@1Dam: SpreadDamage
+		Damage: 30
+
+# --- Official YR 1.001 Civilian Garrison Occupy Weapons (SSAB Plate=80%) ---
+UCPara:
+	Inherits: ^MG
+	ReloadDelay: 15
+	Range: 6c0
+	Report: igiat2a.wav, igiat2b.wav, igiat2c.wav, igiat2d.wav
+	Warhead@1Dam: SpreadDamage
+		Damage: 30
+		Versus:
+			None: 100
+			Flak: 80
+			Plate: 80
+			Light: 50
+			Medium: 25
+			Heavy: 25
+			Wood: 75
+			Steel: 30
+			Concrete: 20
+			Drone: 100
+			Rocket: 100
+		DamageTypes: Prone70Percent, TriggerProne, BulletDeath
+
+UCElitePara:
+	Inherits: UCPara
+	Warhead@1Dam: SpreadDamage
+		Damage: 40
+
+UCM1Carbine:
+	Inherits: UCPara
+	ReloadDelay: 20
+	Report: iconatta.wav, iconattb.wav, iconattc.wav, iconattd.wav, iconatte.wav
+	Warhead@1Dam: SpreadDamage
+		Damage: 20
+
+UCEliteM1Carbine:
+	Inherits: UCM1Carbine
+	Warhead@1Dam: SpreadDamage
+		Damage: 30

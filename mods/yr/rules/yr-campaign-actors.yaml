@@ -1,0 +1,1684 @@
+^InvisibleLightPost:
+	Inherits: ^ExistsInWorld
+	AlwaysVisible:
+	Interactable:
+	Building:
+		Footprint: _
+		Dimensions: 1,1
+	MapEditorData:
+		Categories: Decoration
+
+# Auto-generated Yuri's Revenge civilian, landmark, tech, and campaign actors from rulesmd.ini + artmd.ini.
+
+ambu:
+	Inherits: car
+	Tooltip:
+		Name: Ambulance
+	Health:
+		HP: 100
+	Mobile:
+		Speed: 112
+	RenderVoxels:
+		Image: ambu
+
+arnd:
+	Inherits: e2
+	-Buildable:
+	Tooltip:
+		Name: Arnnie Frankenfurter
+	Health:
+		HP: 200
+	RenderSprites:
+		Image: arnd
+
+bcab:
+	Inherits: car
+	Tooltip:
+		Name: Black Cab
+	Health:
+		HP: 100
+	Mobile:
+		Speed: 112
+	RenderVoxels:
+		Image: bcab
+
+cabarr01:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Hedgehog
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: cabarr01
+
+cabarr02:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Hedgehog
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: cabarr02
+
+cabunk03:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x2Shape
+	Tooltip:
+		Name: Bunker
+	Building:
+		Dimensions: 2,2
+		Footprint: xx xx
+	Health:
+		HP: 2000
+	Armor:
+		Type: Steel
+	RenderSprites:
+		Image: cabunk03
+
+cabunk04:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x2Shape
+	Tooltip:
+		Name: Bunker
+	Building:
+		Dimensions: 2,2
+		Footprint: xx xx
+	Health:
+		HP: 2000
+	Armor:
+		Type: Steel
+	RenderSprites:
+		Image: cabunk04
+
+caeast01:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x2Shape
+	Tooltip:
+		Name: Moai
+	Building:
+		Dimensions: 2,2
+		Footprint: xx xx
+	Health:
+		HP: 3000
+	Armor:
+		Type: Steel
+	Capturable:
+		Types: building
+	Power:
+		Amount: -100
+	RenderSprites:
+		Image: caeast01
+
+caeast02:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x2Shape
+	Tooltip:
+		Name: Yuri Statue
+	Building:
+		Dimensions: 2,2
+		Footprint: xx xx
+	Health:
+		HP: 3000
+	Armor:
+		Type: Steel
+	Power:
+		Amount: -100
+	RenderSprites:
+		Image: caeast02
+
+caegyp01:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: Pyramid
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: caegyp01
+
+caegyp02:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: Pyramid
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: caegyp02
+
+caegyp03:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x2Shape
+	Tooltip:
+		Name: Sphinx
+	Building:
+		Dimensions: 4,2
+		Footprint: xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: caegyp03
+
+caegyp04:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: Pyramid
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cabunk01
+
+caegyp05:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: Pyramid
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cabunk01
+
+caegyp06:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: Pyramid
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cabunk01
+
+cala01:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cala01
+
+cala03:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x1Shape
+	Tooltip:
+		Name: Hollywood Sign
+	Building:
+		Dimensions: 3,1
+		Footprint: xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cala03
+
+cala04:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: Hollywood Bowl
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cala04
+
+cala05:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: LAX
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cala05
+
+cala06:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x3Shape
+	Tooltip:
+		Name: LAX Control Tower
+	Building:
+		Dimensions: 2,3
+		Footprint: xx xx xx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cabunk01
+
+cala07:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Movie Theater
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cala07
+
+cala08:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x2Shape
+	Tooltip:
+		Name: Car Dealership
+	Building:
+		Dimensions: 4,2
+		Footprint: xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: cala08
+
+cala09:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Convenience Store
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cala09
+
+cala10:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^1x3Shape
+	Tooltip:
+		Name: Billboard
+	Building:
+		Dimensions: 1,3
+		Footprint: x x x
+	Health:
+		HP: 200
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cala10
+
+cala11:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x4Shape
+	Tooltip:
+		Name: Hollywood Bowl
+	Building:
+		Dimensions: 3,4
+		Footprint: xxx xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cabunk01
+
+cala12:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x4Shape
+	Tooltip:
+		Name: Hollywood Bowl
+	Building:
+		Dimensions: 3,4
+		Footprint: xxx xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cabunk01
+
+cala13:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x1Shape
+	Tooltip:
+		Name: Hollywood Sign
+	Building:
+		Dimensions: 3,1
+		Footprint: xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cabunk01
+
+cala14:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Mini Mall
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: cala14
+
+cala15:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Mini Mall
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: cala15
+
+calit01e:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Light
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 50
+	Armor:
+		Type: Steel
+	RenderSprites:
+		Image: calit01e
+
+calond01:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 2,3
+		Footprint: xx xx xx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: calond01
+
+calond03:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 2,3
+		Footprint: xx xx xx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: calond03
+
+calond04:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^6x4Shape
+	Tooltip:
+		Name: British Parliament
+	Building:
+		Dimensions: 6,4
+		Footprint: xxxxxx xxxxxx xxxxxx xxxxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: calond04
+
+calond05:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Big Ben
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: calond05
+
+calond06:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: Tower of London
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: calond06
+
+calunr01:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x2Shape
+	Tooltip:
+		Name: Lunar Lander
+	Building:
+		Dimensions: 2,2
+		Footprint: xx xx
+	Health:
+		HP: 1
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: calunr01
+
+calunr02:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: US Flag
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 1
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: calunr02
+
+camach:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Tech Machine Shop
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 800
+	Armor:
+		Type: Concrete
+	Capturable:
+		Types: building
+	RenderSprites:
+		Image: camach
+
+caml:
+	Inherits: civ1
+	Tooltip:
+		Name: Camel
+	Health:
+		HP: 200
+	Mobile:
+		Speed: 84
+	RenderSprites:
+		Image: caml
+
+camorr01:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: camorr01
+
+camorr02:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: camorr02
+
+camorr03:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: camorr03
+
+camorr04:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cabunk01
+
+camorr05:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: camorr05
+
+camorr06:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Rick's Place
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: camorr06
+
+camorr07:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cabunk01
+
+camorr08:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cabunk01
+
+camorr09:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cabunk01
+
+camorr10:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x2Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 2,2
+		Footprint: xx xx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: cabunk01
+
+camsc12a:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Practice Target
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 100
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: camsc12a
+
+capark04:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Park Bench
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 1
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: capark04
+
+capark05:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Park Bench
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 1
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: capark05
+
+capark06:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Park Bench
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 1
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: capark06
+
+capol01s:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Telephone Pole
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 20
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: capol01s
+
+casanf01:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 2,3
+		Footprint: xx xx xx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf01
+
+casanf02:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf02
+
+casanf03:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 2,3
+		Footprint: xx xx xx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf03
+
+casanf04:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x5Shape
+	Tooltip:
+		Name: Golden Gate Bridge
+	Building:
+		Dimensions: 3,5
+		Footprint: xxx xxx xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf04
+
+casanf05:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^6x4Shape
+	Tooltip:
+		Name: Alcatraz
+	Building:
+		Dimensions: 6,4
+		Footprint: xxxxxx xxxxxx xxxxxx xxxxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf05
+
+casanf06:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x2Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,2
+		Footprint: xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf06
+
+casanf07:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x2Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,2
+		Footprint: xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf07
+
+casanf08:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf08
+
+casanf09:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x5Shape
+	Tooltip:
+		Name: Golden Gate Bridge
+	Building:
+		Dimensions: 3,5
+		Footprint: xxx xxx xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf09
+
+casanf10:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x5Shape
+	Tooltip:
+		Name: Golden Gate Bridge
+	Building:
+		Dimensions: 3,5
+		Footprint: xxx xxx xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf10
+
+casanf11:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x5Shape
+	Tooltip:
+		Name: Golden Gate Bridge
+	Building:
+		Dimensions: 3,5
+		Footprint: xxx xxx xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf11
+
+casanf12:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x5Shape
+	Tooltip:
+		Name: Golden Gate Bridge
+	Building:
+		Dimensions: 3,5
+		Footprint: xxx xxx xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf12
+
+casanf13:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x5Shape
+	Tooltip:
+		Name: Golden Gate Bridge
+	Building:
+		Dimensions: 3,5
+		Footprint: xxx xxx xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf13
+
+casanf14:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x5Shape
+	Tooltip:
+		Name: Golden Gate Bridge
+	Building:
+		Dimensions: 3,5
+		Footprint: xxx xxx xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf14
+
+casanf15:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Alcatraz Water Tower
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf15
+
+casanf16:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Light House
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf16
+
+casanf17:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf17
+
+casanf18:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x5Shape
+	Tooltip:
+		Name: Building
+	Building:
+		Dimensions: 2,5
+		Footprint: xx xx xx xx xx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casanf18
+
+caseat01:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x2Shape
+	Tooltip:
+		Name: Seattle Space Needle
+	Building:
+		Dimensions: 2,2
+		Footprint: xx xx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: caseat01
+
+caseat02:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: MassiveSoft Campus
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: caseat02
+
+casin03e:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Construction Sign
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 5
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: casin03e
+
+casin03s:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Construction Sign
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 5
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: casin03s
+
+caslab:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Tech Secret Lab
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Steel
+	Capturable:
+		Types: building
+	RenderSprites:
+		Image: caslab
+
+casydn02:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: McRoo Burger
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casydn02
+
+casydn03:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^6x4Shape
+	Tooltip:
+		Name: Sydney Opera House
+	Building:
+		Dimensions: 6,4
+		Footprint: xxxxxx xxxxxx xxxxxx xxxxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: casydn03
+
+catime01:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x3Shape
+	Tooltip:
+		Name: Time Machine
+	Building:
+		Dimensions: 4,3
+		Footprint: xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Steel
+	RenderSprites:
+		Image: catime01
+
+catime02:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x3Shape
+	Tooltip:
+		Name: Time Machine
+	Building:
+		Dimensions: 4,3
+		Footprint: xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Steel
+	RenderSprites:
+		Image: catime02
+
+catran01:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x2Shape
+	Tooltip:
+		Name: Crypt
+	Building:
+		Dimensions: 2,2
+		Footprint: xx xx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: catran01
+
+catran02:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^2x2Shape
+	Tooltip:
+		Name: Crypt
+	Building:
+		Dimensions: 2,2
+		Footprint: xx xx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: catran02
+
+catran03:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: Yuri's Fortress
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: catran03
+
+caurb01:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Telephone Booth
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 5
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: caurb01
+
+caurb02:
+	Inherits: ^CivBuilding
+	Tooltip:
+		Name: Fire Hydrant
+	Building:
+		Dimensions: 1,1
+		Footprint: x
+	Health:
+		HP: 5
+	Armor:
+		Type: Concrete
+	RenderSprites:
+		Image: caurb02
+
+city01:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Connelly Court Apts.
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: city01
+
+city02:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x3Shape
+	Tooltip:
+		Name: Lightner's Luxury Suites
+	Building:
+		Dimensions: 4,3
+		Footprint: xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Steel
+	RenderSprites:
+		Image: city02
+
+city03:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Office Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Steel
+	RenderSprites:
+		Image: city03
+
+city04:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: Westwood Stock Exchange
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Steel
+	RenderSprites:
+		Image: city04
+
+civp:
+	Inherits: car
+	Tooltip:
+		Name: Passenger Plane
+	Health:
+		HP: 100
+	Mobile:
+		Speed: 112
+	RenderVoxels:
+		Image: civp
+
+clnt:
+	Inherits: e2
+	-Buildable:
+	Tooltip:
+		Name: Flint Westwood
+	Health:
+		HP: 200
+	RenderSprites:
+		Image: clnt
+
+ddbx:
+	Inherits: car
+	Tooltip:
+		Name: Bus
+	Health:
+		HP: 100
+	Mobile:
+		Speed: 112
+	RenderVoxels:
+		Image: ddbx
+
+dnoa:
+	Inherits: civ1
+	-ScaredyCat:
+	-ProximityCaptor:
+	Tooltip:
+		Name: T-Rex
+	Selectable:
+		Bounds: 1086, 1206, 0, -386
+	Health:
+		HP: 300
+	ChangesHealth:
+		Step: 5
+		Delay: 100
+		StartIfBelow: 100
+	Armor:
+		Type: Plate
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
+	Armament@infantry:
+		Weapon: TRexInfBite
+	Armament@vehicle:
+		Weapon: TRexBite
+	Mobile:
+		Speed: 112
+	RenderSprites:
+		Image: dnoa
+
+dnob:
+	Inherits: civ1
+	-ScaredyCat:
+	-ProximityCaptor:
+	Tooltip:
+		Name: Brachiosaurus
+	Selectable:
+		Bounds: 1086, 1206, 0, -386
+	Health:
+		HP: 200
+	Armor:
+		Type: Light
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
+	Mobile:
+		Speed: 112
+	RenderSprites:
+		Image: dnob
+
+doly:
+	Inherits: car
+	Tooltip:
+		Name: Camera Dolly
+	Health:
+		HP: 100
+	Mobile:
+		Speed: 112
+	RenderVoxels:
+		Image: doly
+
+ftrk:
+	Inherits: car
+	Tooltip:
+		Name: Fire Truck
+	Health:
+		HP: 100
+	Mobile:
+		Speed: 112
+	RenderVoxels:
+		Image: ftrk
+
+jeep:
+	Inherits: car
+	Tooltip:
+		Name: Truck
+	Health:
+		HP: 100
+	Mobile:
+		Speed: 112
+	RenderVoxels:
+		Image: jeep
+
+lunr:
+	Inherits: jumpjet
+	-Buildable:
+	-RocketeerNativeTargets:
+	Tooltip:
+		Name: Cosmonaut
+	Health:
+		HP: 125
+	RenderSprites:
+		Image: lunr
+
+snodaylamp:
+	Inherits: ^InvisibleLightPost
+	Tooltip:
+		Name: InvisibleSnowDayLamp
+
+snoduslamp:
+	Inherits: ^InvisibleLightPost
+	Tooltip:
+		Name: InvisibleSnowDuskLamp
+
+stln:
+	Inherits: e2
+	-Buildable:
+	Tooltip:
+		Name: Sammy Stallion
+	Health:
+		HP: 200
+	RenderSprites:
+		Image: stln
+
+temdaylamp:
+	Inherits: ^InvisibleLightPost
+	Tooltip:
+		Name: InvisibleTemperateDayLamp
+
+temduslamp:
+	Inherits: ^InvisibleLightPost
+	Tooltip:
+		Name: InvisibleTemperateDuskLamp
+
+temmorlamp:
+	Inherits: ^InvisibleLightPost
+	Tooltip:
+		Name: InvisibleTemperateMorningLamp
+
+temnitlamp:
+	Inherits: ^InvisibleLightPost
+	Tooltip:
+		Name: InvisibleTemperateNightLamp
+
+yacomd:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^4x4Shape
+	Tooltip:
+		Name: Yuri´s Command Center
+	Building:
+		Dimensions: 4,4
+		Footprint: xxxx xxxx xxxx xxxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	Capturable:
+		Types: building
+	RenderSprites:
+		Image: yacomd
+
+yapppt:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Psychic Dominator
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: yapppt
+
+yarock:
+	Inherits: ^CivBuilding
+	Inherits@shape: ^3x3Shape
+	Tooltip:
+		Name: Unknown Building
+	Building:
+		Dimensions: 3,3
+		Footprint: xxx xxx xxx
+	Health:
+		HP: 700
+	Armor:
+		Type: Wood
+	RenderSprites:
+		Image: yarock
+
+ycab:
+	Inherits: car
+	Tooltip:
+		Name: Yellow Cab
+	Health:
+		HP: 100
+	Mobile:
+		Speed: 112
+	RenderVoxels:
+		Image: ycab
+
+
+# Map-local objective & scenery clones defined inside YR campaign .map files
+capowr:
+	Inherits: gapowr
+	-Buildable:
+	Tooltip:
+		Name: Tech Power Plant
+	Health:
+		HP: 800
+	Armor:
+		Type: Concrete
+	RevealsShroud:
+		Range: 6c0
+	Power:
+		Amount: 200
+	Capturable:
+		Types: building
+	RenderSprites:
+		Image: gapowr
+capowr01:
+	Inherits: capowr
+capowr02:
+	Inherits: capowr
+capowr03:
+	Inherits: capowr
+capowr04:
+	Inherits: capowr
+capowr05:
+	Inherits: capowr
+capowr06:
+	Inherits: capowr
+capowr07:
+	Inherits: capowr
+capowr08:
+	Inherits: capowr
+capowraa:
+	Inherits: capowr
+capowrab:
+	Inherits: capowr
+capowrac:
+	Inherits: capowr
+capowrad:
+	Inherits: capowr
+capowrta:
+	Inherits: capowr
+capowrtb:
+	Inherits: capowr
+capowrtc:
+	Inherits: capowr
+capowrtd:
+	Inherits: capowr
+capowrte:
+	Inherits: capowr
+capowrtf:
+	Inherits: capowr
+gapowra:
+	Inherits: gapowr
+	-Buildable:
+	RenderSprites:
+		Image: gapowr
+gapowrb:
+	Inherits: gapowra
+gapowrc:
+	Inherits: gapowra
+gapowrd:
+	Inherits: gapowra
+gapowre:
+	Inherits: gapowra
+gapowrf:
+	Inherits: gapowra
+carus08a:
+	Inherits: carus08
+	RenderSprites:
+		Image: carus08
+carus09a:
+	Inherits: carus09
+	RenderSprites:
+		Image: carus09
+carus10a:
+	Inherits: carus10
+	RenderSprites:
+		Image: carus10
+carus11a:
+	Inherits: carus11
+	RenderSprites:
+		Image: carus11
+dnoaa:
+	Inherits: dnoa
+	RenderSprites:
+		Image: dnoa
+cblc:
+	Inherits: bus
+	Tooltip:
+		Name: Cable Car
+	Health:
+		HP: 120
+	RenderSprites:
+		Image: bus
+	RenderVoxels:
+		Image: bus
+rmnv:
+	Inherits: pres
+	Tooltip:
+		Name: Premier Romanov
+	Health:
+		HP: 200
+	RenderSprites:
+		Image: pres
+eins:
+	Inherits: civ3
+	Tooltip:
+		Name: Professor Einstein
+	Health:
+		HP: 200
+	RenderSprites:
+		Image: civ3
+mumy:
+	Inherits: brute
+	-Buildable:
+	Tooltip:
+		Name: Mummy
+	Health:
+		HP: 250
+	RenderSprites:
+		Image: brute

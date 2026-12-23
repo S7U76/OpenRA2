@@ -1,0 +1,2541 @@
+# Theater sequence mappings for DESERT, LUNAR, and NEWURBAN tilesets in Yuri's Revenge.
+# Auto-generated and verified against installed YR MIX archives.
+
+gacnst:
+	make:
+		TilesetFilenames:
+			DESERT: gdcnstmk.shp
+			LUNAR: glcnstmk.shp
+			NEWURBAN: gucnstmk.shp
+gapowr:
+	make:
+		TilesetFilenames:
+			DESERT: gdpowrmk.shp
+			LUNAR: glpowrmk.shp
+			NEWURBAN: gupowrmk.shp
+gapile:
+	make:
+		TilesetFilenames:
+			DESERT: gdpilemk.shp
+			LUNAR: glpilemk.shp
+			NEWURBAN: gupilemk.shp
+garefn:
+	make:
+		TilesetFilenames:
+			DESERT: gdrefnmk.shp
+			LUNAR: glrefnmk.shp
+			NEWURBAN: gurefnmk.shp
+gaairc:
+	make:
+		TilesetFilenames:
+			DESERT: gdaircmk.shp
+			LUNAR: glaircmk.shp
+			NEWURBAN: guaircmk.shp
+gaweap:
+	make:
+		TilesetFilenames:
+			DESERT: gdweapmk.shp
+			LUNAR: glweapmk.shp
+			NEWURBAN: guweapmk.shp
+gayard:
+	make:
+		TilesetFilenames:
+			DESERT: gdyardmk.shp
+			LUNAR: glyardmk.shp
+			NEWURBAN: guyardmk.shp
+gadept:
+	make:
+		TilesetFilenames:
+			DESERT: gddeptmk.shp
+			LUNAR: gldeptmk.shp
+			NEWURBAN: gudeptmk.shp
+gatech:
+	make:
+		TilesetFilenames:
+			DESERT: gdtechmk.shp
+			LUNAR: gltechmk.shp
+			NEWURBAN: gutechmk.shp
+gaorep:
+	make:
+		TilesetFilenames:
+			DESERT: gdorepmk.shp
+			LUNAR: glorepmk.shp
+			NEWURBAN: guorepmk.shp
+gawall:
+	Defaults:
+		TilesetFilenames:
+			DESERT: gdwall.shp
+			LUNAR: glwall.shp
+			NEWURBAN: guwall.shp
+gapill:
+	make:
+		TilesetFilenames:
+			DESERT: gdpillmk.shp
+			LUNAR: glpillmk.shp
+			NEWURBAN: gupillmk.shp
+nasam:
+	make:
+		TilesetFilenames:
+			DESERT: ndsammk.shp
+			LUNAR: nlsammk.shp
+			NEWURBAN: nusammk.shp
+gtgcan:
+	make:
+		TilesetFilenames:
+			DESERT: gdgcanmk.shp
+			LUNAR: glgcanmk.shp
+			NEWURBAN: gugcanmk.shp
+gaspysat:
+	make:
+		TilesetFilenames:
+			DESERT: gdspstmk.shp
+			LUNAR: glspstmk.shp
+			NEWURBAN: guspstmk.shp
+gagap:
+	make:
+		TilesetFilenames:
+			DESERT: gdgapmk.shp
+			LUNAR: glgapmk.shp
+			NEWURBAN: gugapmk.shp
+gaweat:
+	make:
+		TilesetFilenames:
+			DESERT: gdwethmk.shp
+			LUNAR: glwethmk.shp
+			NEWURBAN: guwethmk.shp
+gacsph:
+	make:
+		TilesetFilenames:
+			DESERT: gdcsphmk.shp
+			LUNAR: glcsphmk.shp
+			NEWURBAN: gucsphmk.shp
+atesla:
+	make:
+		TilesetFilenames:
+			DESERT: gdprismk.shp
+			LUNAR: glprismk.shp
+			NEWURBAN: guprismk.shp
+lobrdb_a:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdb10.des
+			LUNAR: lobrdb10.lun
+			NEWURBAN: lobrdb10.ubn
+	idle2:
+		TilesetFilenames:
+			DESERT: lobrdb11.des
+			LUNAR: lobrdb11.lun
+			NEWURBAN: lobrdb11.ubn
+	idle3:
+		TilesetFilenames:
+			DESERT: lobrdb12.des
+			LUNAR: lobrdb12.lun
+			NEWURBAN: lobrdb12.ubn
+	idle4:
+		TilesetFilenames:
+			DESERT: lobrdb13.des
+			LUNAR: lobrdb13.lun
+			NEWURBAN: lobrdb13.ubn
+	adead:
+		TilesetFilenames:
+			DESERT: lobrdb15.des
+			LUNAR: lobrdb15.lun
+			NEWURBAN: lobrdb15.ubn
+	bdead:
+		TilesetFilenames:
+			DESERT: lobrdb14.des
+			LUNAR: lobrdb14.lun
+			NEWURBAN: lobrdb14.ubn
+	abdead:
+		TilesetFilenames:
+			DESERT: lobrdb16.des
+			LUNAR: lobrdb16.lun
+			NEWURBAN: lobrdb16.ubn
+lobrdb_a_d:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdb28.des
+			LUNAR: lobrdb28.lun
+			NEWURBAN: lobrdb28.ubn
+	aramp:
+		TilesetFilenames:
+			DESERT: lobrdb17.des
+			LUNAR: lobrdb17.lun
+			NEWURBAN: lobrdb17.ubn
+	bramp:
+		TilesetFilenames:
+			DESERT: lobrdb18.des
+			LUNAR: lobrdb18.lun
+			NEWURBAN: lobrdb18.ubn
+	abramp:
+		TilesetFilenames:
+			DESERT: lobrdb28.des
+			LUNAR: lobrdb28.lun
+			NEWURBAN: lobrdb28.ubn
+	editor:
+		TilesetFilenames:
+			DESERT: lobrdb10.des
+			LUNAR: lobrdb10.lun
+			NEWURBAN: lobrdb10.ubn
+lobrdb_b:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdb01.des
+			LUNAR: lobrdb01.lun
+			NEWURBAN: lobrdb01.ubn
+	idle2:
+		TilesetFilenames:
+			DESERT: lobrdb02.des
+			LUNAR: lobrdb02.lun
+			NEWURBAN: lobrdb02.ubn
+	idle3:
+		TilesetFilenames:
+			DESERT: lobrdb03.des
+			LUNAR: lobrdb03.lun
+			NEWURBAN: lobrdb03.ubn
+	idle4:
+		TilesetFilenames:
+			DESERT: lobrdb04.des
+			LUNAR: lobrdb04.lun
+			NEWURBAN: lobrdb04.ubn
+	adead:
+		TilesetFilenames:
+			DESERT: lobrdb05.des
+			LUNAR: lobrdb05.lun
+			NEWURBAN: lobrdb05.ubn
+	bdead:
+		TilesetFilenames:
+			DESERT: lobrdb06.des
+			LUNAR: lobrdb06.lun
+			NEWURBAN: lobrdb06.ubn
+	abdead:
+		TilesetFilenames:
+			DESERT: lobrdb07.des
+			LUNAR: lobrdb07.lun
+			NEWURBAN: lobrdb07.ubn
+lobrdb_b_d:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdb27.des
+			LUNAR: lobrdb27.lun
+			NEWURBAN: lobrdb27.ubn
+	aramp:
+		TilesetFilenames:
+			DESERT: lobrdb08.des
+			LUNAR: lobrdb08.lun
+			NEWURBAN: lobrdb08.ubn
+	bramp:
+		TilesetFilenames:
+			DESERT: lobrdb09.des
+			LUNAR: lobrdb09.lun
+			NEWURBAN: lobrdb09.ubn
+	abramp:
+		TilesetFilenames:
+			DESERT: lobrdb27.des
+			LUNAR: lobrdb27.lun
+			NEWURBAN: lobrdb27.ubn
+	editor:
+		TilesetFilenames:
+			DESERT: lobrdb01.des
+			LUNAR: lobrdb01.lun
+			NEWURBAN: lobrdb01.ubn
+lobrdb_r_se:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdb19.des
+			LUNAR: lobrdb19.lun
+			NEWURBAN: lobrdb19.ubn
+	damaged-idle:
+		TilesetFilenames:
+			DESERT: lobrdb20.des
+			LUNAR: lobrdb20.lun
+			NEWURBAN: lobrdb20.ubn
+lobrdb_r_nw:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdb21.des
+			LUNAR: lobrdb21.lun
+			NEWURBAN: lobrdb21.ubn
+	damaged-idle:
+		TilesetFilenames:
+			DESERT: lobrdb22.des
+			LUNAR: lobrdb22.lun
+			NEWURBAN: lobrdb22.ubn
+lobrdb_r_ne:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdb23.des
+			LUNAR: lobrdb23.lun
+			NEWURBAN: lobrdb23.ubn
+	damaged-idle:
+		TilesetFilenames:
+			DESERT: lobrdb24.des
+			LUNAR: lobrdb24.lun
+			NEWURBAN: lobrdb24.ubn
+lobrdb_r_sw:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdb25.des
+			LUNAR: lobrdb25.lun
+			NEWURBAN: lobrdb25.ubn
+	damaged-idle:
+		TilesetFilenames:
+			DESERT: lobrdb26.des
+			LUNAR: lobrdb26.lun
+			NEWURBAN: lobrdb26.ubn
+lobrdg_a:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdg10.des
+			LUNAR: lobrdg10.lun
+			NEWURBAN: lobrdg10.ubn
+	idle2:
+		TilesetFilenames:
+			DESERT: lobrdg11.des
+			LUNAR: lobrdg11.lun
+			NEWURBAN: lobrdg11.ubn
+	idle3:
+		TilesetFilenames:
+			DESERT: lobrdg12.des
+			LUNAR: lobrdg12.lun
+			NEWURBAN: lobrdg12.ubn
+	idle4:
+		TilesetFilenames:
+			DESERT: lobrdg13.des
+			LUNAR: lobrdg13.lun
+			NEWURBAN: lobrdg13.ubn
+	adead:
+		TilesetFilenames:
+			DESERT: lobrdg15.des
+			LUNAR: lobrdg15.lun
+			NEWURBAN: lobrdg15.ubn
+	bdead:
+		TilesetFilenames:
+			DESERT: lobrdg14.des
+			LUNAR: lobrdg14.lun
+			NEWURBAN: lobrdg14.ubn
+	abdead:
+		TilesetFilenames:
+			DESERT: lobrdg16.des
+			LUNAR: lobrdg16.lun
+			NEWURBAN: lobrdg16.ubn
+lobrdg_a_d:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdg28.des
+			LUNAR: lobrdg28.lun
+			NEWURBAN: lobrdg28.ubn
+	aramp:
+		TilesetFilenames:
+			DESERT: lobrdg17.des
+			LUNAR: lobrdg17.lun
+			NEWURBAN: lobrdg17.ubn
+	bramp:
+		TilesetFilenames:
+			DESERT: lobrdg18.des
+			LUNAR: lobrdg18.lun
+			NEWURBAN: lobrdg18.ubn
+	abramp:
+		TilesetFilenames:
+			DESERT: lobrdg28.des
+			LUNAR: lobrdg28.lun
+			NEWURBAN: lobrdg28.ubn
+	editor:
+		TilesetFilenames:
+			DESERT: lobrdg10.des
+			LUNAR: lobrdg10.lun
+			NEWURBAN: lobrdg10.ubn
+lobrdg_b:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdg01.des
+			LUNAR: lobrdg01.lun
+			NEWURBAN: lobrdg01.ubn
+	idle2:
+		TilesetFilenames:
+			DESERT: lobrdg02.des
+			LUNAR: lobrdg02.lun
+			NEWURBAN: lobrdg02.ubn
+	idle3:
+		TilesetFilenames:
+			DESERT: lobrdg03.des
+			LUNAR: lobrdg03.lun
+			NEWURBAN: lobrdg03.ubn
+	idle4:
+		TilesetFilenames:
+			DESERT: lobrdg04.des
+			LUNAR: lobrdg04.lun
+			NEWURBAN: lobrdg04.ubn
+	adead:
+		TilesetFilenames:
+			DESERT: lobrdg05.des
+			LUNAR: lobrdg05.lun
+			NEWURBAN: lobrdg05.ubn
+	bdead:
+		TilesetFilenames:
+			DESERT: lobrdg06.des
+			LUNAR: lobrdg06.lun
+			NEWURBAN: lobrdg06.ubn
+	abdead:
+		TilesetFilenames:
+			DESERT: lobrdg07.des
+			LUNAR: lobrdg07.lun
+			NEWURBAN: lobrdg07.ubn
+lobrdg_b_d:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdg27.des
+			LUNAR: lobrdg27.lun
+			NEWURBAN: lobrdg27.ubn
+	aramp:
+		TilesetFilenames:
+			DESERT: lobrdg08.des
+			LUNAR: lobrdg08.lun
+			NEWURBAN: lobrdg08.ubn
+	bramp:
+		TilesetFilenames:
+			DESERT: lobrdg09.des
+			LUNAR: lobrdg09.lun
+			NEWURBAN: lobrdg09.ubn
+	abramp:
+		TilesetFilenames:
+			DESERT: lobrdg27.des
+			LUNAR: lobrdg27.lun
+			NEWURBAN: lobrdg27.ubn
+	editor:
+		TilesetFilenames:
+			DESERT: lobrdg01.des
+			LUNAR: lobrdg01.lun
+			NEWURBAN: lobrdg01.ubn
+lobrdg_r_se:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdg19.des
+			LUNAR: lobrdg19.lun
+			NEWURBAN: lobrdg19.ubn
+	damaged-idle:
+		TilesetFilenames:
+			DESERT: lobrdg20.des
+			LUNAR: lobrdg20.lun
+			NEWURBAN: lobrdg20.ubn
+lobrdg_r_nw:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdg21.des
+			LUNAR: lobrdg21.lun
+			NEWURBAN: lobrdg21.ubn
+	damaged-idle:
+		TilesetFilenames:
+			DESERT: lobrdg22.des
+			LUNAR: lobrdg22.lun
+			NEWURBAN: lobrdg22.ubn
+lobrdg_r_ne:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdg23.des
+			LUNAR: lobrdg23.lun
+			NEWURBAN: lobrdg23.ubn
+	damaged-idle:
+		TilesetFilenames:
+			DESERT: lobrdg24.des
+			LUNAR: lobrdg24.lun
+			NEWURBAN: lobrdg24.ubn
+lobrdg_r_sw:
+	idle:
+		TilesetFilenames:
+			DESERT: lobrdg25.des
+			LUNAR: lobrdg25.lun
+			NEWURBAN: lobrdg25.ubn
+	damaged-idle:
+		TilesetFilenames:
+			DESERT: lobrdg26.des
+			LUNAR: lobrdg26.lun
+			NEWURBAN: lobrdg26.ubn
+bridge1:
+	idle:
+		TilesetFilenames:
+			DESERT: bridge.des
+			LUNAR: bridge.lun
+			NEWURBAN: bridge.ubn
+bridge2:
+	idle:
+		TilesetFilenames:
+			DESERT: bridge.des
+			LUNAR: bridge.lun
+			NEWURBAN: bridge.ubn
+bridgb1:
+	idle:
+		TilesetFilenames:
+			DESERT: bridgb.des
+			LUNAR: bridgb.lun
+			NEWURBAN: bridgb.ubn
+bridgb2:
+	idle:
+		TilesetFilenames:
+			DESERT: bridgb.des
+			LUNAR: bridgb.lun
+			NEWURBAN: bridgb.ubn
+hdstn01:
+	idle:
+		TilesetFilenames:
+			DESERT: hdstn01.des
+			LUNAR: hdstn01.lun
+			NEWURBAN: hdstn01.ubn
+lt_gen01:
+	idle:
+		TilesetFilenames:
+			DESERT: lt_gen01.des
+			LUNAR: lt_gen01.lun
+			NEWURBAN: lt_gen01.ubn
+lt_gen02:
+	idle:
+		TilesetFilenames:
+			DESERT: lt_gen02.des
+			LUNAR: lt_gen02.lun
+			NEWURBAN: lt_gen02.ubn
+lt_gen03:
+	idle:
+		TilesetFilenames:
+			DESERT: lt_gen03.des
+			LUNAR: lt_gen03.lun
+			NEWURBAN: lt_gen03.ubn
+lt_gen04:
+	idle:
+		TilesetFilenames:
+			DESERT: lt_gen04.des
+			LUNAR: lt_gen04.lun
+			NEWURBAN: lt_gen04.ubn
+lt_sgn01:
+	idle:
+		TilesetFilenames:
+			DESERT: lt_sgn01.des
+			LUNAR: lt_sgn01.lun
+			NEWURBAN: lt_sgn01.ubn
+lt_sgn02:
+	idle:
+		TilesetFilenames:
+			DESERT: lt_sgn02.des
+			LUNAR: lt_sgn02.lun
+			NEWURBAN: lt_sgn02.ubn
+lt_sgn03:
+	idle:
+		TilesetFilenames:
+			DESERT: lt_sgn03.des
+			LUNAR: lt_sgn03.lun
+			NEWURBAN: lt_sgn03.ubn
+lt_sgn04:
+	idle:
+		TilesetFilenames:
+			DESERT: lt_sgn04.des
+			LUNAR: lt_sgn04.lun
+			NEWURBAN: lt_sgn04.ubn
+lt_eur01:
+	idle:
+		TilesetFilenames:
+			DESERT: lt_eur01.des
+			LUNAR: lt_eur01.lun
+			NEWURBAN: lt_eur01.ubn
+lt_eur02:
+	idle:
+		TilesetFilenames:
+			DESERT: lt_eur02.des
+			LUNAR: lt_eur02.lun
+			NEWURBAN: lt_eur02.ubn
+pole01:
+	idle:
+		TilesetFilenames:
+			DESERT: pole01.des
+			LUNAR: pole01.lun
+			NEWURBAN: pole01.ubn
+pole02:
+	idle:
+		TilesetFilenames:
+			DESERT: pole02.des
+			LUNAR: pole02.lun
+			NEWURBAN: pole02.ubn
+sign01:
+	idle:
+		TilesetFilenames:
+			DESERT: sign01.des
+			LUNAR: sign01.lun
+			NEWURBAN: sign01.ubn
+sign02:
+	idle:
+		TilesetFilenames:
+			DESERT: sign02.des
+			LUNAR: sign02.lun
+			NEWURBAN: sign02.ubn
+sign03:
+	idle:
+		TilesetFilenames:
+			DESERT: sign03.des
+			LUNAR: sign03.lun
+			NEWURBAN: sign03.ubn
+sign04:
+	idle:
+		TilesetFilenames:
+			DESERT: sign04.des
+			LUNAR: sign04.lun
+			NEWURBAN: sign04.ubn
+sign05:
+	idle:
+		TilesetFilenames:
+			DESERT: sign05.des
+			LUNAR: sign05.lun
+			NEWURBAN: sign05.ubn
+sign06:
+	idle:
+		TilesetFilenames:
+			DESERT: sign06.des
+			LUNAR: sign06.lun
+			NEWURBAN: sign06.ubn
+trff01:
+	idle:
+		TilesetFilenames:
+			DESERT: trff01.des
+			LUNAR: trff01.lun
+			NEWURBAN: trff01.ubn
+camsc01:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmsc01.shp
+			LUNAR: clmsc01.shp
+			NEWURBAN: cumsc01.shp
+camsc02:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmsc02.shp
+			LUNAR: clmsc02.shp
+			NEWURBAN: cumsc02.shp
+camsc03:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmsc03.shp
+			LUNAR: clmsc03.shp
+			NEWURBAN: cumsc03.shp
+camsc04:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmsc04.shp
+			LUNAR: clmsc04.shp
+			NEWURBAN: cumsc04.shp
+camsc05:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmsc05.shp
+			LUNAR: clmsc05.shp
+			NEWURBAN: cumsc05.shp
+camsc06:
+	idle-fire:
+		TilesetFilenames:
+			DESERT: cdmsc06a.shp
+			LUNAR: clmsc06a.shp
+			NEWURBAN: cumsc06a.shp
+	idle:
+		TilesetFilenames:
+			DESERT: cdmsc06.shp
+			LUNAR: clmsc06.shp
+			NEWURBAN: cumsc06.shp
+camsc11:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmsc11.shp
+			LUNAR: clmsc11.shp
+			NEWURBAN: cumsc11.shp
+camsc12:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmsc12.shp
+			LUNAR: clmsc12.shp
+			NEWURBAN: cumsc12.shp
+camsc13:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmsc13.shp
+			LUNAR: clmsc13.shp
+			NEWURBAN: cumsc13.shp
+trff02:
+	idle:
+		TilesetFilenames:
+			DESERT: trff02.des
+			LUNAR: trff02.lun
+			NEWURBAN: trff02.ubn
+trff03:
+	idle:
+		TilesetFilenames:
+			DESERT: trff03.des
+			LUNAR: trff03.lun
+			NEWURBAN: trff03.ubn
+trff04:
+	idle:
+		TilesetFilenames:
+			DESERT: trff04.des
+			LUNAR: trff04.lun
+			NEWURBAN: trff04.ubn
+camisc01:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmisc01.shp
+			LUNAR: clmisc01.shp
+			NEWURBAN: cumisc01.shp
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmisc01.shp
+			LUNAR: clmisc01.shp
+			NEWURBAN: cumisc01.shp
+camisc02:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmisc02.shp
+			LUNAR: clmisc02.shp
+			NEWURBAN: cumisc02.shp
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmisc02.shp
+			LUNAR: clmisc02.shp
+			NEWURBAN: cumisc02.shp
+camisc03:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmisc03.shp
+			LUNAR: clmisc03.shp
+			NEWURBAN: cumisc03.shp
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmisc03.shp
+			LUNAR: clmisc03.shp
+			NEWURBAN: cumisc03.shp
+camisc04:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmisc04.shp
+			LUNAR: clmisc04.shp
+			NEWURBAN: cumisc04.shp
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmisc04.shp
+			LUNAR: clmisc04.shp
+			NEWURBAN: cumisc04.shp
+camisc05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmisc05.shp
+			LUNAR: clmisc05.shp
+			NEWURBAN: cumisc05.shp
+camisc06:
+	idle:
+		TilesetFilenames:
+			DESERT: cdmisc06.shp
+			LUNAR: clmisc06.shp
+			NEWURBAN: cumisc06.shp
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmisc06.shp
+			LUNAR: clmisc06.shp
+			NEWURBAN: cumisc06.shp
+caeuro05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdeuro05.shp
+			LUNAR: cleuro05.shp
+			NEWURBAN: cueuro05.shp
+capark01:
+	idle:
+		TilesetFilenames:
+			DESERT: cdpark01.shp
+			LUNAR: clpark01.shp
+			NEWURBAN: cupark01.shp
+capark02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpark02.shp
+			LUNAR: clpark02.shp
+			NEWURBAN: cupark02.shp
+capark03:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpark03.shp
+			LUNAR: clpark03.shp
+			NEWURBAN: cupark03.shp
+gagate_a:
+	Defaults:
+		TilesetFilenames:
+			DESERT: gdgate_a.shp
+			LUNAR: glgate_a.shp
+			NEWURBAN: gugate_a.shp
+	make:
+		TilesetFilenames:
+			DESERT: gdgate_a.shp
+			LUNAR: glgate_a.shp
+			NEWURBAN: gugate_a.shp
+cafncb:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdfncb.shp
+			LUNAR: clfncb.shp
+			NEWURBAN: cufncb.shp
+cafncw:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdfncw.shp
+			LUNAR: clfncw.shp
+			NEWURBAN: cufncw.shp
+gasand:
+	Defaults:
+		TilesetFilenames:
+			DESERT: gdsand.shp
+			LUNAR: glsand.shp
+			NEWURBAN: gusand.shp
+cafncp:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdfncp.shp
+			LUNAR: clfncp.shp
+			NEWURBAN: cufncp.shp
+cakrmw:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdkrmw.shp
+			LUNAR: clkrmw.shp
+			NEWURBAN: cukrmw.shp
+cawash03:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash03.shp
+			LUNAR: clwash03.shp
+			NEWURBAN: cuwash03.shp
+cawash04:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash04.shp
+			LUNAR: clwash04.shp
+			NEWURBAN: cuwash04.shp
+cawash05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash05.shp
+			LUNAR: clwash05.shp
+			NEWURBAN: cuwash05.shp
+cawash07:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash07.shp
+			LUNAR: clwash07.shp
+			NEWURBAN: cuwash07.shp
+cawash08:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash08.shp
+			LUNAR: clwash08.shp
+			NEWURBAN: cuwash08.shp
+cawash09:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash09.shp
+			LUNAR: clwash09.shp
+			NEWURBAN: cuwash09.shp
+cawash10:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash10.shp
+			LUNAR: clwash10.shp
+			NEWURBAN: cuwash10.shp
+cawash11:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash11.shp
+			LUNAR: clwash11.shp
+			NEWURBAN: cuwash11.shp
+cawash13:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash13.shp
+			LUNAR: clwash13.shp
+			NEWURBAN: cuwash13.shp
+cawash16:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash16.shp
+			LUNAR: clwash16.shp
+			NEWURBAN: cuwash16.shp
+cawash17:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash17.shp
+			LUNAR: clwash17.shp
+			NEWURBAN: cuwash17.shp
+cawash18:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash18.shp
+			LUNAR: clwash18.shp
+			NEWURBAN: cuwash18.shp
+	idle-water:
+		TilesetFilenames:
+			DESERT: cdwsh18a.shp
+			LUNAR: clwsh18a.shp
+			NEWURBAN: cuwsh18a.shp
+cawash19:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwash19.shp
+			LUNAR: clwash19.shp
+			NEWURBAN: cuwash19.shp
+	idle-flag:
+		TilesetFilenames:
+			DESERT: cdwa19_a.shp
+			LUNAR: clwa19_a.shp
+			NEWURBAN: cuwa19_a.shp
+	damaged-idle-flag:
+		TilesetFilenames:
+			DESERT: cdwa19_a.shp
+			LUNAR: clwa19_a.shp
+			NEWURBAN: cuwa19_a.shp
+canewy01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy01.shp
+			LUNAR: clnewy01.shp
+			NEWURBAN: cunewy01.shp
+canewy05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy05.shp
+			LUNAR: clnewy05.shp
+			NEWURBAN: cunewy05.shp
+canewy06:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy06.shp
+			LUNAR: clnewy06.shp
+			NEWURBAN: cunewy06.shp
+canewy07:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy07.shp
+			LUNAR: clnewy07.shp
+			NEWURBAN: cunewy07.shp
+canewy08:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy08.shp
+			LUNAR: clnewy08.shp
+			NEWURBAN: cunewy08.shp
+canewy10:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy10.shp
+			LUNAR: clnewy10.shp
+			NEWURBAN: cunewy10.shp
+canewy11:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy11.shp
+			LUNAR: clnewy11.shp
+			NEWURBAN: cunewy11.shp
+canewy12:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy12.shp
+			LUNAR: clnewy12.shp
+			NEWURBAN: cunewy12.shp
+canewy13:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy13.shp
+			LUNAR: clnewy13.shp
+			NEWURBAN: cunewy13.shp
+canewy14:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy14.shp
+			LUNAR: clnewy14.shp
+			NEWURBAN: cunewy14.shp
+canewy15:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy15.shp
+			LUNAR: clnewy15.shp
+			NEWURBAN: cunewy15.shp
+canewy16:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy16.shp
+			LUNAR: clnewy16.shp
+			NEWURBAN: cunewy16.shp
+canewy17:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy17.shp
+			LUNAR: clnewy17.shp
+			NEWURBAN: cunewy17.shp
+canewy18:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy18.shp
+			LUNAR: clnewy18.shp
+			NEWURBAN: cunewy18.shp
+canewy20:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy20.shp
+			LUNAR: clnewy20.shp
+			NEWURBAN: cunewy20.shp
+canewy21:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnewy21.shp
+			LUNAR: clnewy21.shp
+			NEWURBAN: cunewy21.shp
+caarmy01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdarmy01.shp
+			LUNAR: clarmy01.shp
+			NEWURBAN: cuarmy01.shp
+caarmy02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdarmy02.shp
+			LUNAR: clarmy02.shp
+			NEWURBAN: cuarmy02.shp
+caarmy03:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdarmy03.shp
+			LUNAR: clarmy03.shp
+			NEWURBAN: cuarmy03.shp
+caarmy04:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdarmy04.shp
+			LUNAR: clarmy04.shp
+			NEWURBAN: cuarmy04.shp
+cawa2a:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwa2a.shp
+			LUNAR: clwa2a.shp
+			NEWURBAN: cuwa2a.shp
+cawa2b:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwa2b.shp
+			LUNAR: clwa2b.shp
+			NEWURBAN: cuwa2b.shp
+cawa2c:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwa2c.shp
+			LUNAR: clwa2c.shp
+			NEWURBAN: cuwa2c.shp
+cawa2d:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdwa2d.shp
+			LUNAR: clwa2d.shp
+			NEWURBAN: cuwa2d.shp
+cafarm01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdfarm01.shp
+			LUNAR: clfarm01.shp
+			NEWURBAN: cufarm01.shp
+cafarm02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdfarm02.shp
+			LUNAR: clfarm02.shp
+			NEWURBAN: cufarm02.shp
+cafarm06:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdfarm06.shp
+			LUNAR: clfarm06.shp
+			NEWURBAN: cufarm06.shp
+cafrma:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdfrma.shp
+			LUNAR: clfrma.shp
+			NEWURBAN: cufrma.shp
+cafrmb:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdfrmb.shp
+			LUNAR: clfrmb.shp
+			NEWURBAN: cufrmb.shp
+cabarn02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdbarn02.shp
+			LUNAR: clbarn02.shp
+			NEWURBAN: cubarn02.shp
+causfgl:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdusfgl.shp
+			LUNAR: clusfgl.shp
+			NEWURBAN: cuusfgl.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdusfgl_a.shp
+			LUNAR: clusfgl_a.shp
+			NEWURBAN: cuusfgl_a.shp
+carufgl:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrufgl.shp
+			LUNAR: clrufgl.shp
+			NEWURBAN: curufgl.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdrufgl_a.shp
+			LUNAR: clrufgl_a.shp
+			NEWURBAN: curufgl_a.shp
+cairfgl:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdirfgl.shp
+			LUNAR: clirfgl.shp
+			NEWURBAN: cuirfgl.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdirfgl_a.shp
+			LUNAR: clirfgl_a.shp
+			NEWURBAN: cuirfgl_a.shp
+caskfgl:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdskfgl.shp
+			LUNAR: clskfgl.shp
+			NEWURBAN: cuskfgl.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdskfgl_a.shp
+			LUNAR: clskfgl_a.shp
+			NEWURBAN: cuskfgl_a.shp
+calbfgl:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdlbfgl.shp
+			LUNAR: cllbfgl.shp
+			NEWURBAN: culbfgl.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdlbfgl_a.shp
+			LUNAR: cllbfgl_a.shp
+			NEWURBAN: culbfgl_a.shp
+cafrfgl:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdfrfgl.shp
+			LUNAR: clfrfgl.shp
+			NEWURBAN: cufrfgl.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdfrfgl_a.shp
+			LUNAR: clfrfgl_a.shp
+			NEWURBAN: cufrfgl_a.shp
+cagefgl:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdgefgl.shp
+			LUNAR: clgefgl.shp
+			NEWURBAN: cugefgl.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdgefgl_a.shp
+			LUNAR: clgefgl_a.shp
+			NEWURBAN: cugefgl_a.shp
+cacufgl:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdcufgl.shp
+			LUNAR: clcufgl.shp
+			NEWURBAN: cucufgl.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdcufgl_a.shp
+			LUNAR: clcufgl_a.shp
+			NEWURBAN: cucufgl_a.shp
+caukfgl:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdukfgl.shp
+			LUNAR: clukfgl.shp
+			NEWURBAN: cuukfgl.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdukfgl_a.shp
+			LUNAR: clukfgl_a.shp
+			NEWURBAN: cuukfgl_a.shp
+camsc07:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmsc07.shp
+			LUNAR: clmsc07.shp
+			NEWURBAN: cumsc07.shp
+camsc08:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmsc08.shp
+			LUNAR: clmsc08.shp
+			NEWURBAN: cumsc08.shp
+camsc09:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmsc09.shp
+			LUNAR: clmsc09.shp
+			NEWURBAN: cumsc09.shp
+camsc10:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmsc10.shp
+			LUNAR: clmsc10.shp
+			NEWURBAN: cumsc10.shp
+camiam01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmiam01.shp
+			LUNAR: clmiam01.shp
+			NEWURBAN: cumiam01.shp
+camiam02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmiam02.shp
+			LUNAR: clmiam02.shp
+			NEWURBAN: cumiam02.shp
+camiam03:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmiam03.shp
+			LUNAR: clmiam03.shp
+			NEWURBAN: cumiam03.shp
+camiam04:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmiam04.shp
+			LUNAR: clmiam04.shp
+			NEWURBAN: cumiam04.shp
+camiam05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmiam05.shp
+			LUNAR: clmiam05.shp
+			NEWURBAN: cumiam05.shp
+camiam06:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmiam06.shp
+			LUNAR: clmiam06.shp
+			NEWURBAN: cumiam06.shp
+camiam07:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmiam07.shp
+			LUNAR: clmiam07.shp
+			NEWURBAN: cumiam07.shp
+camiam08:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmiam08.shp
+			LUNAR: clmiam08.shp
+			NEWURBAN: cumiam08.shp
+castrt01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstrt01.shp
+			LUNAR: clstrt01.shp
+			NEWURBAN: custrt01.shp
+castrt05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstrt05.shp
+			LUNAR: clstrt05.shp
+			NEWURBAN: custrt05.shp
+camex01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmex01.shp
+			LUNAR: clmex01.shp
+			NEWURBAN: cumex01.shp
+camex02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmex02.shp
+			LUNAR: clmex02.shp
+			NEWURBAN: cumex02.shp
+camex03:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmex03.shp
+			LUNAR: clmex03.shp
+			NEWURBAN: cumex03.shp
+camex04:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmex04.shp
+			LUNAR: clmex04.shp
+			NEWURBAN: cumex04.shp
+camex05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmex05.shp
+			LUNAR: clmex05.shp
+			NEWURBAN: cumex05.shp
+castl01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstl01.shp
+			LUNAR: clstl01.shp
+			NEWURBAN: custl01.shp
+castl02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstl02.shp
+			LUNAR: clstl02.shp
+			NEWURBAN: custl02.shp
+castl03:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstl03.shp
+			LUNAR: clstl03.shp
+			NEWURBAN: custl03.shp
+castl05a:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstl05a.shp
+			LUNAR: clstl05a.shp
+			NEWURBAN: custl05a.shp
+castl05b:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstl05b.shp
+			LUNAR: clstl05b.shp
+			NEWURBAN: custl05b.shp
+castl05c:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstl05c.shp
+			LUNAR: clstl05c.shp
+			NEWURBAN: custl05c.shp
+castl05d:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstl05d.shp
+			LUNAR: clstl05d.shp
+			NEWURBAN: custl05d.shp
+castl05e:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstl05e.shp
+			LUNAR: clstl05e.shp
+			NEWURBAN: custl05e.shp
+castl05f:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstl05f.shp
+			LUNAR: clstl05f.shp
+			NEWURBAN: custl05f.shp
+castl05g:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstl05g.shp
+			LUNAR: clstl05g.shp
+			NEWURBAN: custl05g.shp
+castl05h:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdstl05h.shp
+			LUNAR: clstl05h.shp
+			NEWURBAN: custl05h.shp
+cacolo01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdcolo01.shp
+			LUNAR: clcolo01.shp
+			NEWURBAN: cucolo01.shp
+caind01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdind01.shp
+			LUNAR: clind01.shp
+			NEWURBAN: cuind01.shp
+calab:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdlab.shp
+			LUNAR: cllab.shp
+			NEWURBAN: culab.shp
+cagas01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdgas01.shp
+			LUNAR: clgas01.shp
+			NEWURBAN: cugas01.shp
+cahse01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdhse01.shp
+			LUNAR: clhse01.shp
+			NEWURBAN: cuhse01.shp
+cahse02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdhse02.shp
+			LUNAR: clhse02.shp
+			NEWURBAN: cuhse02.shp
+cahse03:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdhse03.shp
+			LUNAR: clhse03.shp
+			NEWURBAN: cuhse03.shp
+cahse04:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdhse04.shp
+			LUNAR: clhse04.shp
+			NEWURBAN: cuhse04.shp
+cahse05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdhse05.shp
+			LUNAR: clhse05.shp
+			NEWURBAN: cuhse05.shp
+cahse06:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdhse06.shp
+			LUNAR: clhse06.shp
+			NEWURBAN: cuhse06.shp
+cahse07:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdhse07.shp
+			LUNAR: clhse07.shp
+			NEWURBAN: cuhse07.shp
+cabunk01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdbunk01.shp
+			LUNAR: clbunk01.shp
+			NEWURBAN: cubunk01.shp
+cabunk02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdbunk02.shp
+			LUNAR: clbunk02.shp
+			NEWURBAN: cubunk02.shp
+carus02c:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus02c.shp
+			LUNAR: clrus02c.shp
+			NEWURBAN: curus02c.shp
+carus02d:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus02d.shp
+			LUNAR: clrus02d.shp
+			NEWURBAN: curus02d.shp
+carus02e:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus02e.shp
+			LUNAR: clrus02e.shp
+			NEWURBAN: curus02e.shp
+carus02f:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus02f.shp
+			LUNAR: clrus02f.shp
+			NEWURBAN: curus02f.shp
+carus02g:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus02g.shp
+			LUNAR: clrus02g.shp
+			NEWURBAN: curus02g.shp
+carus03:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus03.shp
+			LUNAR: clrus03.shp
+			NEWURBAN: curus03.shp
+carus04:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus04.shp
+			LUNAR: clrus04.shp
+			NEWURBAN: curus04.shp
+carus05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus05.shp
+			LUNAR: clrus05.shp
+			NEWURBAN: curus05.shp
+carus06:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus06.shp
+			LUNAR: clrus06.shp
+			NEWURBAN: curus06.shp
+carus07:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus07.shp
+			LUNAR: clrus07.shp
+			NEWURBAN: curus07.shp
+carus08:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus08.shp
+			LUNAR: clrus08.shp
+			NEWURBAN: curus08.shp
+carus09:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus09.shp
+			LUNAR: clrus09.shp
+			NEWURBAN: curus09.shp
+carus10:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus10.shp
+			LUNAR: clrus10.shp
+			NEWURBAN: curus10.shp
+carus11:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdrus11.shp
+			LUNAR: clrus11.shp
+			NEWURBAN: curus11.shp
+cachig01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdchig01.shp
+			LUNAR: clchig01.shp
+			NEWURBAN: cuchig01.shp
+cachig02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdchig02.shp
+			LUNAR: clchig02.shp
+			NEWURBAN: cuchig02.shp
+cachig03:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdchig03.shp
+			LUNAR: clchig03.shp
+			NEWURBAN: cuchig03.shp
+cachig05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdchig05.shp
+			LUNAR: clchig05.shp
+			NEWURBAN: cuchig05.shp
+catech01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdtech01.shp
+			LUNAR: cltech01.shp
+			NEWURBAN: cutech01.shp
+catexs01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdtexs01.shp
+			LUNAR: cltexs01.shp
+			NEWURBAN: cutexs01.shp
+catexs02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdtexs02.shp
+			LUNAR: cltexs02.shp
+			NEWURBAN: cutexs02.shp
+catexs03:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdtexs03.shp
+			LUNAR: cltexs03.shp
+			NEWURBAN: cutexs03.shp
+catexs04:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdtexs04.shp
+			LUNAR: cltexs04.shp
+			NEWURBAN: cutexs04.shp
+catexs05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdtexs05.shp
+			LUNAR: cltexs05.shp
+			NEWURBAN: cutexs05.shp
+catexs06:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdtexs06.shp
+			LUNAR: cltexs06.shp
+			NEWURBAN: cutexs06.shp
+catexs07:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdtexs07.shp
+			LUNAR: cltexs07.shp
+			NEWURBAN: cutexs07.shp
+catexs08:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdtexs08.shp
+			LUNAR: cltexs08.shp
+			NEWURBAN: cutexs08.shp
+canwy05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnwy05.shp
+			LUNAR: clnwy05.shp
+			NEWURBAN: cunwy05.shp
+canwy09:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnwy09.shp
+			LUNAR: clnwy09.shp
+			NEWURBAN: cunwy09.shp
+canwy22:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnwy22.shp
+			LUNAR: clnwy22.shp
+			NEWURBAN: cunwy22.shp
+canwy23:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnwy23.shp
+			LUNAR: clnwy23.shp
+			NEWURBAN: cunwy23.shp
+canwy24:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnwy24.shp
+			LUNAR: clnwy24.shp
+			NEWURBAN: cunwy24.shp
+canwy25:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnwy25.shp
+			LUNAR: clnwy25.shp
+			NEWURBAN: cunwy25.shp
+canwy26:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdnwy26.shp
+			LUNAR: clnwy26.shp
+			NEWURBAN: cunwy26.shp
+camov01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmov01.shp
+			LUNAR: clmov01.shp
+			NEWURBAN: cumov01.shp
+	idle-overlay:
+		TilesetFilenames:
+			DESERT: cdmov01_a.shp
+			LUNAR: clmov01_a.shp
+			NEWURBAN: cumov01_a.shp
+	damaged-idle-overlay:
+		TilesetFilenames:
+			DESERT: cdmov01_a.shp
+			LUNAR: clmov01_a.shp
+			NEWURBAN: cumov01_a.shp
+camov02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdmov02.shp
+			LUNAR: clmov02.shp
+			NEWURBAN: cumov02.shp
+	idle-overlay:
+		TilesetFilenames:
+			DESERT: cdmov02_a.shp
+			LUNAR: clmov02_a.shp
+			NEWURBAN: cumov02_a.shp
+	damaged-idle-overlay:
+		TilesetFilenames:
+			DESERT: cdmov02_a.shp
+			LUNAR: clmov02_a.shp
+			NEWURBAN: cumov02_a.shp
+capars02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpars02.shp
+			LUNAR: clpars02.shp
+			NEWURBAN: cupars02.shp
+capars04:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpars04.shp
+			LUNAR: clpars04.shp
+			NEWURBAN: cupars04.shp
+capars05:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpars05.shp
+			LUNAR: clpars05.shp
+			NEWURBAN: cupars05.shp
+capars06:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpars06.shp
+			LUNAR: clpars06.shp
+			NEWURBAN: cupars06.shp
+capars07:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpars07.shp
+			LUNAR: clpars07.shp
+			NEWURBAN: cupars07.shp
+capars08:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpars08.shp
+			LUNAR: clpars08.shp
+			NEWURBAN: cupars08.shp
+capars09:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpars09.shp
+			LUNAR: clpars09.shp
+			NEWURBAN: cupars09.shp
+capars10:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpars10.shp
+			LUNAR: clpars10.shp
+			NEWURBAN: cupars10.shp
+capars12:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpars12.shp
+			LUNAR: clpars12.shp
+			NEWURBAN: cupars12.shp
+capars13:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpars13.shp
+			LUNAR: clpars13.shp
+			NEWURBAN: cupars13.shp
+capars14:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdpars14.shp
+			LUNAR: clpars14.shp
+			NEWURBAN: cupars14.shp
+cats01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdts01.shp
+			LUNAR: clts01.shp
+			NEWURBAN: cuts01.shp
+cagard01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdgard01.shp
+			LUNAR: clgard01.shp
+			NEWURBAN: cugard01.shp
+	idle-flag:
+		TilesetFilenames:
+			DESERT: cdgrd1_a.shp
+			LUNAR: clgrd1_a.shp
+			NEWURBAN: cugrd1_a.shp
+caeur1:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdeur1.shp
+			LUNAR: cleur1.shp
+			NEWURBAN: cueur1.shp
+caeur2:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdeur2.shp
+			LUNAR: cleur2.shp
+			NEWURBAN: cueur2.shp
+caeur04:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdeur04.shp
+			LUNAR: cleur04.shp
+			NEWURBAN: cueur04.shp
+caprs03:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdprs03.shp
+			LUNAR: clprs03.shp
+			NEWURBAN: cuprs03.shp
+caswst01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdswst01.shp
+			LUNAR: clswst01.shp
+			NEWURBAN: cuswst01.shp
+crate:
+	Defaults:
+		TilesetFilenames:
+			DESERT: crate.des
+			LUNAR: crate.lun
+			NEWURBAN: crate.ubn
+	water:
+		TilesetFilenames:
+			DESERT: wcrate.des
+			LUNAR: wcrate.lun
+			NEWURBAN: wcrate.ubn
+resources:
+	tib01:
+		TilesetFilenames:
+			DESERT: tib01.des
+			LUNAR: tib01.lun
+			NEWURBAN: tib01.ubn
+	tib02:
+		TilesetFilenames:
+			DESERT: tib02.des
+			LUNAR: tib02.lun
+			NEWURBAN: tib02.ubn
+	tib03:
+		TilesetFilenames:
+			DESERT: tib03.des
+			LUNAR: tib03.lun
+			NEWURBAN: tib03.ubn
+	tib04:
+		TilesetFilenames:
+			DESERT: tib04.des
+			LUNAR: tib04.lun
+			NEWURBAN: tib04.ubn
+	tib05:
+		TilesetFilenames:
+			DESERT: tib05.des
+			LUNAR: tib05.lun
+			NEWURBAN: tib05.ubn
+	tib06:
+		TilesetFilenames:
+			DESERT: tib06.des
+			LUNAR: tib06.lun
+			NEWURBAN: tib06.ubn
+	tib07:
+		TilesetFilenames:
+			DESERT: tib07.des
+			LUNAR: tib07.lun
+			NEWURBAN: tib07.ubn
+	tib08:
+		TilesetFilenames:
+			DESERT: tib08.des
+			LUNAR: tib08.lun
+			NEWURBAN: tib08.ubn
+	tib09:
+		TilesetFilenames:
+			DESERT: tib09.des
+			LUNAR: tib09.lun
+			NEWURBAN: tib09.ubn
+	tib10:
+		TilesetFilenames:
+			DESERT: tib10.des
+			LUNAR: tib10.lun
+			NEWURBAN: tib10.ubn
+	tib11:
+		TilesetFilenames:
+			DESERT: tib11.des
+			LUNAR: tib11.lun
+			NEWURBAN: tib11.ubn
+	tib12:
+		TilesetFilenames:
+			DESERT: tib12.des
+			LUNAR: tib12.lun
+			NEWURBAN: tib12.ubn
+	tib13:
+		TilesetFilenames:
+			DESERT: tib13.des
+			LUNAR: tib13.lun
+			NEWURBAN: tib13.ubn
+	tib14:
+		TilesetFilenames:
+			DESERT: tib14.des
+			LUNAR: tib14.lun
+			NEWURBAN: tib14.ubn
+	tib15:
+		TilesetFilenames:
+			DESERT: tib15.des
+			LUNAR: tib15.lun
+			NEWURBAN: tib15.ubn
+	tib16:
+		TilesetFilenames:
+			DESERT: tib16.des
+			LUNAR: tib16.lun
+			NEWURBAN: tib16.ubn
+	tib17:
+		TilesetFilenames:
+			DESERT: tib17.des
+			LUNAR: tib17.lun
+			NEWURBAN: tib17.ubn
+	tib18:
+		TilesetFilenames:
+			DESERT: tib18.des
+			LUNAR: tib18.lun
+			NEWURBAN: tib18.ubn
+	tib19:
+		TilesetFilenames:
+			DESERT: tib19.des
+			LUNAR: tib19.lun
+			NEWURBAN: tib19.ubn
+	tib20:
+		TilesetFilenames:
+			DESERT: tib20.des
+			LUNAR: tib20.lun
+			NEWURBAN: tib20.ubn
+	gem01:
+		TilesetFilenames:
+			DESERT: gem01.des
+			LUNAR: gem01.lun
+			NEWURBAN: gem01.ubn
+	gem02:
+		TilesetFilenames:
+			DESERT: gem02.des
+			LUNAR: gem02.lun
+			NEWURBAN: gem02.ubn
+	gem03:
+		TilesetFilenames:
+			DESERT: gem03.des
+			LUNAR: gem03.lun
+			NEWURBAN: gem03.ubn
+	gem04:
+		TilesetFilenames:
+			DESERT: gem04.des
+			LUNAR: gem04.lun
+			NEWURBAN: gem04.ubn
+	gem05:
+		TilesetFilenames:
+			DESERT: gem05.des
+			LUNAR: gem05.lun
+			NEWURBAN: gem05.ubn
+	gem06:
+		TilesetFilenames:
+			DESERT: gem06.des
+			LUNAR: gem06.lun
+			NEWURBAN: gem06.ubn
+	gem07:
+		TilesetFilenames:
+			DESERT: gem07.des
+			LUNAR: gem07.lun
+			NEWURBAN: gem07.ubn
+	gem08:
+		TilesetFilenames:
+			DESERT: gem08.des
+			LUNAR: gem08.lun
+			NEWURBAN: gem08.ubn
+	gem09:
+		TilesetFilenames:
+			DESERT: gem09.des
+			LUNAR: gem09.lun
+			NEWURBAN: gem09.ubn
+	gem10:
+		TilesetFilenames:
+			DESERT: gem10.des
+			LUNAR: gem10.lun
+			NEWURBAN: gem10.ubn
+	gem11:
+		TilesetFilenames:
+			DESERT: gem11.des
+			LUNAR: gem11.lun
+			NEWURBAN: gem11.ubn
+	gem12:
+		TilesetFilenames:
+			DESERT: gem12.des
+			LUNAR: gem12.lun
+			NEWURBAN: gem12.ubn
+smallscorches:
+	sc1:
+		TilesetFilenames:
+			DESERT: burnt01.des
+			LUNAR: burnt01.lun
+			NEWURBAN: burnt01.ubn
+	sc2:
+		TilesetFilenames:
+			DESERT: burnt02.des
+			LUNAR: burnt02.lun
+			NEWURBAN: burnt02.ubn
+	sc3:
+		TilesetFilenames:
+			DESERT: burnt03.des
+			LUNAR: burnt03.lun
+			NEWURBAN: burnt03.ubn
+	sc4:
+		TilesetFilenames:
+			DESERT: burnt04.des
+			LUNAR: burnt04.lun
+			NEWURBAN: burnt04.ubn
+	sc5:
+		TilesetFilenames:
+			DESERT: burnt05.des
+			LUNAR: burnt05.lun
+			NEWURBAN: burnt05.ubn
+	sc6:
+		TilesetFilenames:
+			DESERT: burnt06.des
+			LUNAR: burnt06.lun
+			NEWURBAN: burnt06.ubn
+mediumscorches:
+	sc7:
+		TilesetFilenames:
+			DESERT: burnt07.des
+			LUNAR: burnt07.lun
+			NEWURBAN: burnt07.ubn
+	sc8:
+		TilesetFilenames:
+			DESERT: burnt08.des
+			LUNAR: burnt08.lun
+			NEWURBAN: burnt08.ubn
+	sc9:
+		TilesetFilenames:
+			DESERT: burnt09.des
+			LUNAR: burnt09.lun
+			NEWURBAN: burnt09.ubn
+	sc10:
+		TilesetFilenames:
+			DESERT: burnt10.des
+			LUNAR: burnt10.lun
+			NEWURBAN: burnt10.ubn
+largescorches:
+	sc11:
+		TilesetFilenames:
+			DESERT: burnt11.des
+			LUNAR: burnt11.lun
+			NEWURBAN: burnt11.ubn
+	sc12:
+		TilesetFilenames:
+			DESERT: burnt12.des
+			LUNAR: burnt12.lun
+			NEWURBAN: burnt12.ubn
+smallcraters:
+	cr1:
+		TilesetFilenames:
+			DESERT: crater01.des
+			LUNAR: crater01.lun
+			NEWURBAN: crater01.ubn
+	cr2:
+		TilesetFilenames:
+			DESERT: crater02.des
+			LUNAR: crater02.lun
+			NEWURBAN: crater02.ubn
+	cr3:
+		TilesetFilenames:
+			DESERT: crater03.des
+			LUNAR: crater03.lun
+			NEWURBAN: crater03.ubn
+	cr4:
+		TilesetFilenames:
+			DESERT: crater04.des
+			LUNAR: crater04.lun
+			NEWURBAN: crater04.ubn
+	cr5:
+		TilesetFilenames:
+			DESERT: crater05.des
+			LUNAR: crater05.lun
+			NEWURBAN: crater05.ubn
+	cr6:
+		TilesetFilenames:
+			DESERT: crater06.des
+			LUNAR: crater06.lun
+			NEWURBAN: crater06.ubn
+mediumcraters:
+	cr7:
+		TilesetFilenames:
+			DESERT: crater07.des
+			LUNAR: crater07.lun
+			NEWURBAN: crater07.ubn
+	cr8:
+		TilesetFilenames:
+			DESERT: crater08.des
+			LUNAR: crater08.lun
+			NEWURBAN: crater08.ubn
+	cr9:
+		TilesetFilenames:
+			DESERT: crater09.des
+			LUNAR: crater09.lun
+			NEWURBAN: crater09.ubn
+	cr10:
+		TilesetFilenames:
+			DESERT: crater10.des
+			LUNAR: crater10.lun
+			NEWURBAN: crater10.ubn
+largecraters:
+	cr11:
+		TilesetFilenames:
+			DESERT: crater11.des
+			LUNAR: crater11.lun
+			NEWURBAN: crater11.ubn
+	cr12:
+		TilesetFilenames:
+			DESERT: crater12.des
+			LUNAR: crater12.lun
+			NEWURBAN: crater12.ubn
+trock01:
+	idle:
+		TilesetFilenames:
+			DESERT: trock01.des
+			LUNAR: trock01.lun
+			NEWURBAN: trock01.ubn
+trock02:
+	idle:
+		TilesetFilenames:
+			DESERT: trock02.des
+			LUNAR: trock02.lun
+			NEWURBAN: trock02.ubn
+trock03:
+	idle:
+		TilesetFilenames:
+			DESERT: trock03.des
+			LUNAR: trock03.lun
+			NEWURBAN: trock03.ubn
+trock04:
+	idle:
+		TilesetFilenames:
+			DESERT: trock04.des
+			LUNAR: trock04.lun
+			NEWURBAN: trock04.ubn
+trock05:
+	idle:
+		TilesetFilenames:
+			DESERT: trock05.des
+			LUNAR: trock05.lun
+			NEWURBAN: trock05.ubn
+srock01:
+	idle:
+		TilesetFilenames:
+			DESERT: srock01.des
+			LUNAR: srock01.lun
+			NEWURBAN: srock01.ubn
+srock02:
+	idle:
+		TilesetFilenames:
+			DESERT: srock02.des
+			LUNAR: srock02.lun
+			NEWURBAN: srock02.ubn
+srock03:
+	idle:
+		TilesetFilenames:
+			DESERT: srock03.des
+			LUNAR: srock03.lun
+			NEWURBAN: srock03.ubn
+srock04:
+	idle:
+		TilesetFilenames:
+			DESERT: srock04.des
+			LUNAR: srock04.lun
+			NEWURBAN: srock04.ubn
+srock05:
+	idle:
+		TilesetFilenames:
+			DESERT: srock05.des
+			LUNAR: srock05.lun
+			NEWURBAN: srock05.ubn
+nacnst:
+	make:
+		TilesetFilenames:
+			DESERT: ndcnstmk.shp
+			LUNAR: nlcnstmk.shp
+			NEWURBAN: nucnstmk.shp
+napowr:
+	make:
+		TilesetFilenames:
+			DESERT: ndpowrmk.shp
+			LUNAR: nlpowrmk.shp
+			NEWURBAN: nupowrmk.shp
+nahand:
+	make:
+		TilesetFilenames:
+			DESERT: ndhandmk.shp
+			LUNAR: nlhandmk.shp
+			NEWURBAN: nuhandmk.shp
+narefn:
+	make:
+		TilesetFilenames:
+			DESERT: ndrefnmk.shp
+			LUNAR: nlrefnmk.shp
+			NEWURBAN: nurefnmk.shp
+naradr:
+	make:
+		TilesetFilenames:
+			DESERT: ndradrmk.shp
+			LUNAR: nlradrmk.shp
+			NEWURBAN: nuradrmk.shp
+naweap:
+	make:
+		TilesetFilenames:
+			DESERT: ndweapmk.shp
+			LUNAR: nlweapmk.shp
+			NEWURBAN: nuweapmk.shp
+nayard:
+	make:
+		TilesetFilenames:
+			DESERT: ndyardmk.shp
+			LUNAR: nlyardmk.shp
+			NEWURBAN: nuyardmk.shp
+nadept:
+	make:
+		TilesetFilenames:
+			DESERT: nddeptmk.shp
+			LUNAR: nldeptmk.shp
+			NEWURBAN: nudeptmk.shp
+nanrct:
+	make:
+		TilesetFilenames:
+			DESERT: ndnrctmk.shp
+			LUNAR: nlnrctmk.shp
+			NEWURBAN: nunrctmk.shp
+natech:
+	make:
+		TilesetFilenames:
+			DESERT: ndtechmk.shp
+			LUNAR: nltechmk.shp
+			NEWURBAN: nutechmk.shp
+naclon:
+	make:
+		TilesetFilenames:
+			DESERT: ndclonmk.shp
+			LUNAR: nlclonmk.shp
+			NEWURBAN: nuclonmk.shp
+napsis:
+	make:
+		TilesetFilenames:
+			DESERT: ndpsismk.shp
+			LUNAR: nlpsismk.shp
+			NEWURBAN: nupsismk.shp
+napsya:
+	Defaults:
+		TilesetFilenames:
+			DESERT: ndpsya.shp
+			LUNAR: nlpsya.shp
+			NEWURBAN: nupsya.shp
+namisl:
+	make:
+		TilesetFilenames:
+			DESERT: ndmislmk.shp
+			LUNAR: nlmislmk.shp
+			NEWURBAN: numislmk.shp
+nairon:
+	make:
+		TilesetFilenames:
+			DESERT: ndironmk.shp
+			LUNAR: nlironmk.shp
+			NEWURBAN: nuironmk.shp
+nawall:
+	Defaults:
+		TilesetFilenames:
+			DESERT: ndwall.shp
+			LUNAR: nlwall.shp
+			NEWURBAN: nuwall.shp
+nalasr:
+	make:
+		TilesetFilenames:
+			DESERT: ndlasrmk.shp
+			LUNAR: nllasrmk.shp
+			NEWURBAN: nulasrmk.shp
+tesla:
+	make:
+		TilesetFilenames:
+			DESERT: ndtslamk.shp
+			LUNAR: nltslamk.shp
+			NEWURBAN: nutslamk.shp
+naflak:
+	make:
+		TilesetFilenames:
+			DESERT: ndflakmk.shp
+			LUNAR: nlflakmk.shp
+			NEWURBAN: nuflakmk.shp
+caoild:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdoild.shp
+			LUNAR: cloild.shp
+			NEWURBAN: cuoild.shp
+	idle-pump:
+		TilesetFilenames:
+			DESERT: cdoild_a.shp
+			LUNAR: cloild_a.shp
+			NEWURBAN: cuoild_a.shp
+	damaged-idle-pump:
+		TilesetFilenames:
+			DESERT: cdoild_a.shp
+			LUNAR: cloild_a.shp
+			NEWURBAN: cuoild_a.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdoild_f.shp
+			LUNAR: cloild_f.shp
+			NEWURBAN: cuoild_f.shp
+caairp:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdairp.shp
+			LUNAR: clairp.shp
+			NEWURBAN: cuairp.shp
+	idle-overlay:
+		TilesetFilenames:
+			DESERT: cdairp_a.shp
+			LUNAR: clairp_a.shp
+			NEWURBAN: cuairp_a.shp
+	damaged-idle-overlay:
+		TilesetFilenames:
+			DESERT: cdairp_a.shp
+			LUNAR: clairp_a.shp
+			NEWURBAN: cuairp_a.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdairp_f.shp
+			LUNAR: clairp_f.shp
+			NEWURBAN: cuairp_f.shp
+cahosp:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdhosp.shp
+			LUNAR: clhosp.shp
+			NEWURBAN: cuhosp.shp
+	idle-overlay:
+		TilesetFilenames:
+			DESERT: cdhosp_a.shp
+			LUNAR: clhosp_a.shp
+			NEWURBAN: cuhosp_a.shp
+	damaged-idle-overlay:
+		TilesetFilenames:
+			DESERT: cdhosp_a.shp
+			LUNAR: clhosp_a.shp
+			NEWURBAN: cuhosp_a.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdhosp_f.shp
+			LUNAR: clhosp_f.shp
+			NEWURBAN: cuhosp_f.shp
+caoutp:
+	Defaults:
+		TilesetFilenames:
+			DESERT: cdoutp.shp
+			LUNAR: cloutp.shp
+			NEWURBAN: cuoutp.shp
+	idle:
+		TilesetFilenames:
+			DESERT: cdoutp_d.shp
+			LUNAR: cloutp_d.shp
+			NEWURBAN: cuoutp_d.shp
+	damaged-idle:
+		TilesetFilenames:
+			DESERT: cdoutp_d.shp
+			LUNAR: cloutp_d.shp
+			NEWURBAN: cuoutp_d.shp
+	active-crane:
+		TilesetFilenames:
+			DESERT: cdoutp_a.shp
+			LUNAR: cloutp_a.shp
+			NEWURBAN: cuoutp_a.shp
+	damaged-active-crane:
+		TilesetFilenames:
+			DESERT: cdoutp_a.shp
+			LUNAR: cloutp_a.shp
+			NEWURBAN: cuoutp_a.shp
+	bib:
+		TilesetFilenames:
+			DESERT: cdoutpbb.shp
+			LUNAR: cloutpbb.shp
+			NEWURBAN: cuoutpbb.shp
+	damaged-bib:
+		TilesetFilenames:
+			DESERT: cdoutpbb.shp
+			LUNAR: cloutpbb.shp
+			NEWURBAN: cuoutpbb.shp
+	flag:
+		TilesetFilenames:
+			DESERT: cdoutp_f.shp
+			LUNAR: cloutp_f.shp
+			NEWURBAN: cuoutp_f.shp
+tibtre01:
+	Defaults:
+		TilesetFilenames:
+			DESERT: tibtre01.des
+			LUNAR: tibtre01.lun
+			NEWURBAN: tibtre01.ubn
+tibtre02:
+	Defaults:
+		TilesetFilenames:
+			DESERT: tibtre02.des
+			LUNAR: tibtre02.lun
+			NEWURBAN: tibtre02.ubn
+tibtre03:
+	Defaults:
+		TilesetFilenames:
+			DESERT: tibtre03.des
+			LUNAR: tibtre03.lun
+			NEWURBAN: tibtre03.ubn
+tree01:
+	idle:
+		TilesetFilenames:
+			DESERT: tree01.des
+			LUNAR: tree01.lun
+			NEWURBAN: tree01.ubn
+tree02:
+	idle:
+		TilesetFilenames:
+			DESERT: tree02.des
+			LUNAR: tree02.lun
+			NEWURBAN: tree02.ubn
+tree03:
+	idle:
+		TilesetFilenames:
+			DESERT: tree03.des
+			LUNAR: tree03.lun
+			NEWURBAN: tree03.ubn
+tree04:
+	idle:
+		TilesetFilenames:
+			DESERT: tree04.des
+			LUNAR: tree04.lun
+			NEWURBAN: tree04.ubn
+tree05:
+	idle:
+		TilesetFilenames:
+			DESERT: tree05.des
+			LUNAR: tree05.lun
+			NEWURBAN: tree05.ubn
+tree06:
+	idle:
+		TilesetFilenames:
+			DESERT: tree06.des
+			LUNAR: tree06.lun
+			NEWURBAN: tree06.ubn
+tree07:
+	idle:
+		TilesetFilenames:
+			DESERT: tree07.des
+			LUNAR: tree07.lun
+			NEWURBAN: tree07.ubn
+tree08:
+	idle:
+		TilesetFilenames:
+			DESERT: tree08.des
+			LUNAR: tree08.lun
+			NEWURBAN: tree08.ubn
+tree09:
+	idle:
+		TilesetFilenames:
+			DESERT: tree09.des
+			LUNAR: tree09.lun
+			NEWURBAN: tree09.ubn
+tree10:
+	idle:
+		TilesetFilenames:
+			DESERT: tree10.des
+			LUNAR: tree10.lun
+			NEWURBAN: tree10.ubn
+tree11:
+	idle:
+		TilesetFilenames:
+			DESERT: tree11.des
+			LUNAR: tree11.lun
+			NEWURBAN: tree11.ubn
+tree12:
+	idle:
+		TilesetFilenames:
+			DESERT: tree12.des
+			LUNAR: tree12.lun
+			NEWURBAN: tree12.ubn
+tree13:
+	idle:
+		TilesetFilenames:
+			DESERT: tree13.des
+			LUNAR: tree13.lun
+			NEWURBAN: tree13.ubn
+tree14:
+	idle:
+		TilesetFilenames:
+			DESERT: tree14.des
+			LUNAR: tree14.lun
+			NEWURBAN: tree14.ubn
+tree15:
+	idle:
+		TilesetFilenames:
+			DESERT: tree15.des
+			LUNAR: tree15.lun
+			NEWURBAN: tree15.ubn
+tree16:
+	idle:
+		TilesetFilenames:
+			DESERT: tree16.des
+			LUNAR: tree16.lun
+			NEWURBAN: tree16.ubn
+tree17:
+	idle:
+		TilesetFilenames:
+			DESERT: tree17.des
+			LUNAR: tree17.lun
+			NEWURBAN: tree17.ubn
+tree18:
+	idle:
+		TilesetFilenames:
+			DESERT: tree18.des
+			LUNAR: tree18.lun
+			NEWURBAN: tree18.ubn
+tree19:
+	idle:
+		TilesetFilenames:
+			DESERT: tree19.des
+			LUNAR: tree19.lun
+			NEWURBAN: tree19.ubn
+tree20:
+	idle:
+		TilesetFilenames:
+			DESERT: tree20.des
+			LUNAR: tree20.lun
+			NEWURBAN: tree20.ubn
+tree21:
+	idle:
+		TilesetFilenames:
+			DESERT: tree21.des
+			LUNAR: tree21.lun
+			NEWURBAN: tree21.ubn
+tree22:
+	idle:
+		TilesetFilenames:
+			DESERT: tree22.des
+			LUNAR: tree22.lun
+			NEWURBAN: tree22.ubn
+tree23:
+	idle:
+		TilesetFilenames:
+			DESERT: tree23.des
+			LUNAR: tree23.lun
+			NEWURBAN: tree23.ubn
+tree24:
+	idle:
+		TilesetFilenames:
+			DESERT: tree24.des
+			LUNAR: tree24.lun
+			NEWURBAN: tree24.ubn
+tree25:
+	idle:
+		TilesetFilenames:
+			DESERT: tree25.des
+			LUNAR: tree25.lun
+			NEWURBAN: tree25.ubn
+tree26:
+	idle:
+		TilesetFilenames:
+			DESERT: tree26.des
+			LUNAR: tree26.lun
+			NEWURBAN: tree26.ubn
+tree27:
+	idle:
+		TilesetFilenames:
+			DESERT: tree27.des
+			LUNAR: tree27.lun
+			NEWURBAN: tree27.ubn
+tree28:
+	idle:
+		TilesetFilenames:
+			DESERT: tree28.des
+			LUNAR: tree28.lun
+			NEWURBAN: tree28.ubn

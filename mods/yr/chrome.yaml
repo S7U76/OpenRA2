@@ -1,0 +1,1328 @@
+# Yuri faction chrome definitions (auto-mirrored to Yuri atlases)
+
+flags:
+	Regions:
+		yuri: 90, 0, 45, 21
+		random-yuri: 90, 105, 45, 21
+
+ra2-skirmish-flags:
+	Regions:
+		yuri: 480, 626, 47, 23
+
+sidebar-yuri:
+	Image: chrome.png
+	Regions:
+		background-top: 0, 512, 234, 275
+		background-iconrow: 0, 787, 234, 50
+		background-bottom: 0, 837, 234, 66
+		background-supportoverlay: 250, 532, 64, 48
+		background-commandbar: 559, 790, 459, 31
+
+# These coordinates point to an empty area of the chrome.png file to make the background of these buttons empty
+
+sidebar-button-yuri:
+	Image: chrome.png
+	PanelRegion: 955, 512, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+sidebar-button-yuri-hover:
+	Image: chrome.png
+	PanelRegion: 955, 512, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+sidebar-button-yuri-pressed:
+	Image: chrome.png
+	PanelRegion: 955, 512, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+sidebar-button-yuri-highlighted:
+	Image: chrome.png
+	PanelRegion: 955, 512, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+sidebar-button-yuri-highlighted-hover:
+	Image: chrome.png
+	PanelRegion: 955, 512, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+sidebar-button-yuri-highlighted-pressed:
+	Image: chrome.png
+	PanelRegion: 955, 512, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+sidebar-button-yuri-highlighted-disabled:
+	Image: chrome.png
+	PanelRegion: 955, 512, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+sidebar-button-yuri-disabled:
+	Image: chrome.png
+	PanelRegion: 955, 512, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+beacon-button-yuri:
+	Image: chrome.png
+	PanelRegion: 665, 527, 0, 0, 41, 34, 0, 0
+	PanelSides: Center
+
+beacon-button-yuri-hover:
+	Image: chrome.png
+	PanelRegion: 665, 561, 0, 0, 41, 34, 0, 0
+	PanelSides: Center
+
+beacon-button-yuri-pressed:
+	Image: chrome.png
+	PanelRegion: 665, 595, 0, 0, 41, 34, 0, 0
+	PanelSides: Center
+
+beacon-button-yuri-highlighted:
+	Image: chrome.png
+	PanelRegion: 665, 629, 0, 0, 41, 34, 0, 0
+	PanelSides: Center
+
+beacon-button-yuri-highlighted-hover:
+	Image: chrome.png
+	PanelRegion: 665, 663, 0, 0, 41, 34, 0, 0
+	PanelSides: Center
+
+beacon-button-yuri-highlighted-pressed:
+	Image: chrome.png
+	PanelRegion: 665, 697, 0, 0, 41, 34, 0, 0
+	PanelSides: Center
+
+beacon-button-yuri-disabled:
+	Image: chrome.png
+	PanelRegion: 665, 731, 0, 0, 41, 34, 0, 0
+	PanelSides: Center
+
+beacon-button-yuri-highlighted-disabled:
+	Image: chrome.png
+	PanelRegion: 665, 731, 0, 0, 41, 34, 0, 0
+	PanelSides: Center
+
+aircrafts-button-yuri:
+	Image: chrome.png
+	PanelRegion: 460, 532, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+aircrafts-button-yuri-hover:
+	Image: chrome.png
+	PanelRegion: 460, 564, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+aircrafts-button-yuri-pressed:
+	Image: chrome.png
+	PanelRegion: 460, 596, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+aircrafts-button-yuri-highlighted:
+	Image: chrome.png
+	PanelRegion: 460, 628, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+aircrafts-button-yuri-highlighted-hover:
+	Image: chrome.png
+	PanelRegion: 460, 660, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+aircrafts-button-yuri-highlighted-pressed:
+	Image: chrome.png
+	PanelRegion: 460, 692, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+aircrafts-button-yuri-highlighted-disabled:
+	Image: chrome.png
+	PanelRegion: 460, 724, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+aircrafts-button-yuri-disabled:
+	Image: chrome.png
+	PanelRegion: 460, 724, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+ships-button-yuri:
+	Image: chrome.png
+	PanelRegion: 490, 532, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+ships-button-yuri-hover:
+	Image: chrome.png
+	PanelRegion: 490, 564, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+ships-button-yuri-pressed:
+	Image: chrome.png
+	PanelRegion: 490, 596, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+ships-button-yuri-highlighted:
+	Image: chrome.png
+	PanelRegion: 490, 628, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+ships-button-yuri-highlighted-hover:
+	Image: chrome.png
+	PanelRegion: 490, 660, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+ships-button-yuri-highlighted-pressed:
+	Image: chrome.png
+	PanelRegion: 490, 692, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+ships-button-yuri-highlighted-disabled:
+	Image: chrome.png
+	PanelRegion: 490, 724, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+ships-button-yuri-disabled:
+	Image: chrome.png
+	PanelRegion: 490, 724, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+power-icons-yuri:
+	Image: chrome.png
+	Regions:
+		power-normal: 326, 812, 19, 19
+		power-critical: 307, 812, 19, 19
+
+cash-icons-yuri:
+	Image: chrome.png
+	Regions:
+		cash-normal: 326, 793, 19, 19
+		cash-critical: 307, 793, 19, 19
+
+diplomacy-button-yuri:
+	Image: chrome.png
+	PanelRegion: 550, 847, 0, 0, 69, 23, 0, 0
+	PanelSides: Center
+
+diplomacy-button-yuri-hover:
+	Image: chrome.png
+	PanelRegion: 550, 870, 0, 0, 69, 23, 0, 0
+	PanelSides: Center
+
+diplomacy-button-yuri-pressed:
+	Image: chrome.png
+	PanelRegion: 550, 893, 0, 0, 69, 23, 0, 0
+	PanelSides: Center
+
+diplomacy-button-yuri-highlighted:
+	Image: chrome.png
+	PanelRegion: 550, 916, 0, 0, 69, 23, 0, 0
+	PanelSides: Center
+
+diplomacy-button-yuri-highlighted-hover:
+	Image: chrome.png
+	PanelRegion: 550, 939, 0, 0, 69, 23, 0, 0
+	PanelSides: Center
+
+diplomacy-button-yuri-highlighted-pressed:
+	Image: chrome.png
+	PanelRegion: 550, 962, 0, 0, 69, 23, 0, 0
+	PanelSides: Center
+
+diplomacy-button-yuri-highlighted-disabled:
+	Image: chrome.png
+	PanelRegion: 550, 985, 0, 0, 69, 23, 0, 0
+	PanelSides: Center
+
+diplomacy-button-yuri-disabled:
+	Image: chrome.png
+	PanelRegion: 550, 985, 0, 0, 69, 23, 0, 0
+	PanelSides: Center
+
+stats-button-yuri:
+	Image: chrome.png
+	PanelRegion: 985, 0, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+stats-button-yuri-hover:
+	Image: chrome.png
+	PanelRegion: 985, 545, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+stats-button-yuri-pressed:
+	Image: chrome.png
+	PanelRegion: 985, 578, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+stats-button-yuri-highlighted:
+	Image: chrome.png
+	PanelRegion: 985, 611, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+stats-button-yuri-highlighted-hover:
+	Image: chrome.png
+	PanelRegion: 985, 644, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+stats-button-yuri-highlighted-pressed:
+	Image: chrome.png
+	PanelRegion: 985, 677, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+stats-button-yuri-highlighted-disabled:
+	Image: chrome.png
+	PanelRegion: 985, 710, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+stats-button-yuri-disabled:
+	Image: chrome.png
+	PanelRegion: 985, 710, 0, 0, 30, 32, 0, 0
+	PanelSides: Center
+
+# These coordinates point to an empty area of the chrome.png file to make the glyph of these buttons not appear
+
+production-icons-yuri:
+	Image: chrome.png
+	Regions:
+		building: 5250, 622, 19, 19
+		building-disabled: 5269, 622, 19, 19
+		building-alert: 5288, 622, 19, 19
+		support: 5250, 641, 19, 19
+		support-disabled: 5269, 641, 19, 19
+		support-alert: 5288, 641, 19, 19
+		infantry: 5250, 660, 19, 19
+		infantry-disabled: 5269, 660, 19, 19
+		infantry-alert: 5288, 660, 19, 19
+		vehicle: 5250, 679, 19, 19
+		vehicle-disabled: 5269, 679, 19, 19
+		vehicle-alert: 5288, 679, 19, 19
+		aircraft: 5250, 698, 19, 19
+		aircraft-disabled: 5269, 698, 19, 19
+		aircraft-alert: 5288, 698, 19, 19
+		ship: 5250, 717, 19, 19
+		ship-disabled: 5269, 717, 19, 19
+		ship-alert: 5288, 717, 19, 19
+
+command-icons-yuri:
+	Image: chrome.png
+	Regions:
+		attack-move: 783, 847, 33, 26
+		attack-move-disabled: 783, 873, 33, 26
+		attack-move-active: 783, 899, 33, 26
+		attack-move-hover: 783, 925, 33, 26
+		attack-move-active-hover: 783, 951, 33, 26
+		force-move: 816, 847, 26, 26
+		force-move-disabled: 816, 873, 26, 26
+		force-move-active: 816, 899, 26, 26
+		force-move-hover: 816, 925, 26, 26
+		force-move-active-hover: 816, 951, 26, 26
+		force-attack: 842, 847, 26, 26
+		force-attack-disabled: 842, 873, 26, 26
+		force-attack-active: 842, 899, 26, 26
+		force-attack-hover: 842, 925, 26, 26
+		force-attack-active-hover: 842, 951, 26, 26
+		guard: 868, 847, 29, 26
+		guard-disabled: 868, 873, 29, 26
+		guard-active: 868, 899, 29, 26
+		guard-hover: 868, 925, 29, 26
+		guard-active-hover: 868, 951, 29, 26
+		deploy: 897, 847, 27, 26
+		deploy-disabled: 897, 873, 27, 26
+		deploy-active: 897, 899, 27, 26
+		deploy-hover: 897, 925, 27, 26
+		deploy-active-hover: 897, 951, 27, 26
+		scatter: 924, 847, 29, 26
+		scatter-disabled: 924, 873, 29, 26
+		scatter-active: 924, 899, 29, 26
+		scatter-hover: 924, 925, 29, 26
+		scatter-active-hover: 924, 951, 29, 26
+		stop: 953, 847, 22, 26
+		stop-disabled: 953, 873, 22, 26
+		stop-active: 953, 899, 22, 26
+		stop-hover: 953, 925, 22, 26
+		stop-active-hover: 953, 951, 22, 26
+		queue-orders: 975, 847, 35, 26
+		queue-orders-disabled: 975, 873, 35, 26
+		queue-orders-active: 975, 899, 35, 26
+		queue-orders-hover: 975, 925, 35, 26
+		queue-orders-active-hover: 975, 951, 35, 26
+
+command-icons-yuri-highlighted:
+	Inherits: command-icons-yuri
+	Regions:
+		attack-move: 783, 899, 33, 26
+		attack-move-hover: 783, 951, 33, 26
+		force-move: 816, 899, 26, 26
+		force-move-hover: 816, 951, 26, 26
+		force-attack: 842, 899, 26, 26
+		force-attack-hover: 842, 951, 26, 26
+		guard: 868, 899, 29, 26
+		guard-hover: 868, 951, 29, 26
+		deploy: 897, 899, 27, 26
+		deploy-hover: 897, 951, 27, 26
+		scatter: 924, 899, 29, 26
+		scatter-hover: 924, 951, 29, 26
+		stop: 953, 899, 22, 26
+		stop-hover: 953, 951, 22, 26
+		queue-active: 975, 899, 35, 26
+		queue-active-hover: 975, 951, 35, 26
+
+stance-icons-yuri:
+	Image: chrome.png
+	Regions:
+		attack-anything: 769, 527, 25, 21
+		attack-anything-disabled: 769, 548, 25, 21
+		attack-anything-hover: 769, 590, 25, 21
+		return-fire: 794, 527, 20, 21
+		return-fire-disabled: 794, 548, 20, 21
+		return-fire-hover: 794, 590, 20, 21
+		defend: 816, 527, 22, 21
+		defend-disabled: 816, 548, 22, 21
+		defend-hover: 816, 590, 22, 21
+		hold-fire: 836, 527, 25, 21
+		hold-fire-disabled: 836, 548, 25, 21
+		hold-fire-hover: 836, 590, 25, 21
+
+stance-icons-yuri-highlighted:
+	Inherits: stance-icons-yuri
+	Regions:
+		attack-anything: 769, 569, 25, 21
+		attack-anything-hover: 769, 611, 25, 21
+		return-fire: 794, 569, 20, 21
+		return-fire-hover: 794, 611, 20, 21
+		defend: 816, 569, 22, 21
+		defend-hover: 816, 611, 22, 21
+		hold-fire: 836, 569, 25, 21
+		hold-fire-hover: 836, 611, 25, 21
+
+# -----------------------------------------------------------------------------------
+# GENERIC
+# -----------------------------------------------------------------------------------
+
+sidebar2-yuri:
+	Image: sidebar-yuri.png
+	Regions:
+		background-top: 0, 0, 168, 227
+		observer-top: 0, 0, 168, 165
+		background-iconrow: 0, 227, 168, 50
+		background-bottom: 0, 277, 168, 26
+		background-bottom-extra: 0, 303, 168, 63
+
+radar-yuri:
+	Image: sidebar-yuri.png
+	Regions:
+		insignia: 0, 366, 168, 110
+
+buildings-button-yuri:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 172, 0, 0, 0, 34, 28, 0, 0
+	PanelSides: Center
+
+buildings-button-yuri-hover:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 172, 0, 0, 0, 34, 28, 0, 0
+	PanelSides: Center
+
+buildings-button-yuri-pressed:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 280, 0, 0, 0, 34, 28, 0, 0
+	PanelSides: Center
+
+buildings-button-yuri-highlighted:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 208, 0, 0, 0, 34, 28, 0, 0
+	PanelSides: Center
+
+buildings-button-yuri-highlighted-hover:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 208, 0, 0, 0, 34, 28, 0, 0
+	PanelSides: Center
+
+buildings-button-yuri-highlighted-pressed:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 208, 0, 0, 0, 34, 28, 0, 0
+	PanelSides: Center
+
+buildings-button-yuri-disabled:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 244, 0, 0, 0, 34, 28, 0, 0
+	PanelSides: Center
+
+buildings-button-yuri-highlighted-disabled:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 244, 0, 0, 0, 34, 28, 0, 0
+	PanelSides: Center
+
+support-button-yuri:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 172, 30, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+support-button-yuri-hover:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 172, 30, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+support-button-yuri-pressed:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 280, 30, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+support-button-yuri-highlighted:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 208, 30, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+support-button-yuri-highlighted-hover:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 208, 30, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+support-button-yuri-highlighted-pressed:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 208, 30, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+support-button-yuri-disabled:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 244, 30, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+support-button-yuri-highlighted-disabled:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 244, 30, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+infantry-button-yuri:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 172, 60, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+infantry-button-yuri-hover:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 172, 60, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+infantry-button-yuri-pressed:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 280, 60, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+infantry-button-yuri-highlighted:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 208, 60, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+infantry-button-yuri-highlighted-hover:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 208, 60, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+infantry-button-yuri-highlighted-pressed:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 208, 60, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+infantry-button-yuri-disabled:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 244, 60, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+infantry-button-yuri-highlighted-disabled:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 244, 60, 0, 0, 32, 28, 0, 0
+	PanelSides: Center
+
+vehicles-button-yuri:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 172, 90, 0, 0, 35, 28, 0, 0
+	PanelSides: Center
+
+vehicles-button-yuri-hover:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 172, 90, 0, 0, 35, 28, 0, 0
+	PanelSides: Center
+
+vehicles-button-yuri-pressed:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 280, 90, 0, 0, 35, 28, 0, 0
+	PanelSides: Center
+
+vehicles-button-yuri-highlighted:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 208, 90, 0, 0, 35, 28, 0, 0
+	PanelSides: Center
+
+vehicles-button-yuri-highlighted-hover:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 208, 90, 0, 0, 35, 28, 0, 0
+	PanelSides: Center
+
+vehicles-button-yuri-highlighted-pressed:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 208, 90, 0, 0, 35, 28, 0, 0
+	PanelSides: Center
+
+vehicles-button-yuri-disabled:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 244, 90, 0, 0, 35, 28, 0, 0
+	PanelSides: Center
+
+vehicles-button-yuri-highlighted-disabled:
+	Image: ra2-production-tabs-yuri.png
+	PanelRegion: 244, 90, 0, 0, 35, 28, 0, 0
+	PanelSides: Center
+
+repair-button-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 124, 0, 0, 65, 32, 0, 0
+	PanelSides: Center
+
+repair-button-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 124, 0, 0, 65, 32, 0, 0
+	PanelSides: Center
+
+repair-button-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 242, 124, 0, 0, 65, 32, 0, 0
+	PanelSides: Center
+
+repair-button-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 242, 124, 0, 0, 65, 32, 0, 0
+	PanelSides: Center
+
+repair-button-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 242, 124, 0, 0, 65, 32, 0, 0
+	PanelSides: Center
+
+repair-button-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 242, 124, 0, 0, 65, 32, 0, 0
+	PanelSides: Center
+
+repair-button-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 124, 0, 0, 65, 32, 0, 0
+	PanelSides: Center
+
+repair-button-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 124, 0, 0, 65, 32, 0, 0
+	PanelSides: Center
+
+sell-button-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 158, 0, 0, 64, 32, 0, 0
+	PanelSides: Center
+
+sell-button-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 158, 0, 0, 64, 32, 0, 0
+	PanelSides: Center
+
+sell-button-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 242, 158, 0, 0, 64, 32, 0, 0
+	PanelSides: Center
+
+sell-button-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 242, 158, 0, 0, 64, 32, 0, 0
+	PanelSides: Center
+
+sell-button-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 242, 158, 0, 0, 64, 32, 0, 0
+	PanelSides: Center
+
+sell-button-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 242, 158, 0, 0, 64, 32, 0, 0
+	PanelSides: Center
+
+sell-button-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 158, 0, 0, 64, 32, 0, 0
+	PanelSides: Center
+
+sell-button-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 158, 0, 0, 64, 32, 0, 0
+	PanelSides: Center
+
+scrollup-buttons-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 192, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrollup-buttons-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 220, 192, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrollup-buttons-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 220, 192, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrollup-buttons-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 192, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrollup-buttons-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 220, 192, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrollup-buttons-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 220, 192, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrollup-buttons-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 268, 192, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrollup-buttons-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 268, 192, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrolldown-buttons-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 221, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrolldown-buttons-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 220, 221, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrolldown-buttons-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 220, 221, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrolldown-buttons-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 221, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrolldown-buttons-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 220, 221, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrolldown-buttons-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 220, 221, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrolldown-buttons-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 268, 221, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+scrolldown-buttons-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 268, 221, 0, 0, 46, 27, 0, 0
+	PanelSides: Center
+
+options-button-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 300, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+options-button-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 300, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+options-button-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 250, 300, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+options-button-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 250, 300, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+options-button-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 250, 300, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+options-button-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 250, 300, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+options-button-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 300, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+options-button-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 300, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+debug-button-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 325, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+debug-button-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 325, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+debug-button-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 250, 325, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+debug-button-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 250, 325, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+debug-button-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 250, 325, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+debug-button-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 250, 325, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+debug-button-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 325, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+debug-button-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 325, 0, 0, 75, 23, 0, 0
+	PanelSides: Center
+
+power-meter-yuri:
+	Image: power-meter-yuri.png
+	Regions:
+		power-meter-none: 0, 0, 17, 2
+		power-meter-available: 17, 0, 17, 2
+		power-meter-danger: 34, 0, 17, 2
+		power-meter-disabled: 51, 0, 17, 2
+		power-meter-reserve: 68, 0, 17, 2
+
+ra2bar-yuri:
+	Image: sidebar-yuri.png
+	Regions:
+		strip: 172, 418, 32, 32
+		cap: 206, 418, 28, 32
+		rcap: 296, 418, 28, 32
+
+ra2bar-body-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 326, 418, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn0-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn0-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn0-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn0-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn0-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn0-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn0-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn0-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 172, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn1-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 226, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn1-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 226, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn1-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 226, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn1-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 226, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn1-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 226, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn1-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 226, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn1-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 226, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn1-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 226, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn2-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 280, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn2-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 280, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn2-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 280, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn2-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 280, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn2-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 280, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn2-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 280, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn2-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 280, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn2-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 280, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn3-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 334, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn3-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 334, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn3-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 334, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn3-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 334, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn3-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 334, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn3-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 334, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn3-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 334, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn3-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 334, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn4-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 388, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn4-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 388, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn4-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 388, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn4-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 388, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn4-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 388, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn4-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 388, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn4-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 388, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn4-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 388, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn5-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 442, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn5-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 442, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn5-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 442, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn5-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 442, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn5-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 442, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn5-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 442, 384, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn5-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 442, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn5-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 442, 350, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn6-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 380, 420, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn6-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 434, 420, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn6-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 434, 420, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn6-yuri-highlighted:
+	Image: sidebar-yuri.png
+	PanelRegion: 434, 420, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn6-yuri-highlighted-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 434, 420, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn6-yuri-highlighted-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 434, 420, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn6-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 380, 454, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-btn6-yuri-highlighted-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 380, 454, 0, 0, 52, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-thumb-open-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 206, 418, 0, 0, 28, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-thumb-open-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 236, 418, 0, 0, 28, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-thumb-open-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 236, 418, 0, 0, 28, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-thumb-open-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 266, 418, 0, 0, 28, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-thumb-closed-yuri:
+	Image: sidebar-yuri.png
+	PanelRegion: 266, 418, 0, 0, 28, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-thumb-closed-yuri-hover:
+	Image: sidebar-yuri.png
+	PanelRegion: 236, 418, 0, 0, 28, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-thumb-closed-yuri-pressed:
+	Image: sidebar-yuri.png
+	PanelRegion: 236, 418, 0, 0, 28, 32, 0, 0
+	PanelSides: Center
+
+ra2bar-thumb-closed-yuri-disabled:
+	Image: sidebar-yuri.png
+	PanelRegion: 266, 418, 0, 0, 28, 32, 0, 0
+	PanelSides: Center
+
+ra2-ingame-yuri:
+	Image: ra2-ingame-yuri.png
+	Regions:
+		large: 0, 0, 856, 736
+		medium: 1024, 0, 632, 568
+		small: 1024, 568, 472, 448
+		bottom: 568, 736, 168, 26
+		addon: 736, 736, 168, 63
+		dialog: 1500, 568, 451, 326
+
+ra2-ingame-dialog-yuri:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 1500, 568, 0, 0, 451, 326, 0, 0
+	PanelSides: Center
+
+ra2-ingame-body-yuri:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 400, 736, 0, 0, 168, 50, 0, 0
+	PanelSides: Center
+
+ra2-ingame-options-yuri:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 0, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-options-yuri-hover:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 0, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-options-yuri-pressed:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 72, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-options-yuri-disabled:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 0, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-options-yuri-highlighted:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 72, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-options-yuri-highlighted-hover:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 72, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-options-yuri-highlighted-pressed:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 72, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-options-yuri-highlighted-disabled:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 0, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-players-yuri:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 144, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-players-yuri-hover:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 144, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-players-yuri-pressed:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 216, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-players-yuri-disabled:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 144, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-players-yuri-highlighted:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 216, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-players-yuri-highlighted-hover:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 216, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-players-yuri-highlighted-pressed:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 216, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-players-yuri-highlighted-disabled:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 144, 736, 0, 0, 72, 18, 0, 0
+	PanelSides: Center
+
+ra2-ingame-button-yuri:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 0, 800, 12, 2, 1, 21, 12, 2
+	PanelSides: All
+
+ra2-ingame-button-yuri-hover:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 50, 800, 12, 2, 1, 21, 12, 2
+	PanelSides: All
+
+ra2-ingame-button-yuri-pressed:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 25, 800, 12, 2, 1, 21, 12, 2
+	PanelSides: All
+
+ra2-ingame-button-yuri-disabled:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 0, 800, 12, 2, 1, 21, 12, 2
+	PanelSides: All
+
+ra2-ingame-button-yuri-highlighted:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 50, 800, 12, 2, 1, 21, 12, 2
+	PanelSides: All
+
+ra2-ingame-button-yuri-highlighted-hover:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 50, 800, 12, 2, 1, 21, 12, 2
+	PanelSides: All
+
+ra2-ingame-button-yuri-highlighted-pressed:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 25, 800, 12, 2, 1, 21, 12, 2
+	PanelSides: All
+
+ra2-ingame-button-yuri-highlighted-disabled:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 0, 800, 12, 2, 1, 21, 12, 2
+	PanelSides: All
+
+ra2-ingame-native-button-yuri:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 0, 760, 0, 0, 125, 25, 0, 0
+	PanelSides: Center
+
+ra2-ingame-native-button-yuri-hover:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 250, 760, 0, 0, 125, 25, 0, 0
+	PanelSides: Center
+
+ra2-ingame-native-button-yuri-pressed:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 125, 760, 0, 0, 125, 25, 0, 0
+	PanelSides: Center
+
+ra2-ingame-native-button-yuri-disabled:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 0, 760, 0, 0, 125, 25, 0, 0
+	PanelSides: Center
+
+ra2-ingame-native-button-yuri-highlighted:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 250, 760, 0, 0, 125, 25, 0, 0
+	PanelSides: Center
+
+ra2-ingame-native-button-yuri-highlighted-hover:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 250, 760, 0, 0, 125, 25, 0, 0
+	PanelSides: Center
+
+ra2-ingame-native-button-yuri-highlighted-pressed:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 125, 760, 0, 0, 125, 25, 0, 0
+	PanelSides: Center
+
+ra2-ingame-native-button-yuri-highlighted-disabled:
+	Image: ra2-ingame-yuri.png
+	PanelRegion: 0, 760, 0, 0, 125, 25, 0, 0
+	PanelSides: Center

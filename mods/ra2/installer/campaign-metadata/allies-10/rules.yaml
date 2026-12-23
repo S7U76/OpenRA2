@@ -1,0 +1,102 @@
+World:
+	MissionData:
+		Briefing: Desperate for some success, Soviet forces have counterattacked our European allies in Germany, moving deep into the Black Forest. No doubt their commanders hope that they will find and capture Einstein's laboratory. Your special talents have been asked for. The Germans fear they will be defeated without your strategic skills. \n \n Objective 1: Ensure the safety of Professor Einstein's laboratory. \n \n Objective 2: Destroy all Soviet forces.
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800a10.shp
+		LoadScreenPalette: ldscrna.pal
+		LoadMessage: Operation: Mirage - Location: Black Forest, Germany
+		LoadBriefing: Objective 1: Ensure the safety of Professor Einstein's laboratory. \n Objective 2: Destroy all Soviet forces.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Brigadier General
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 100
+			Gems: 200
+
+gacsph:
+	Buildable:
+		Prerequisites: ~disabled
+
+engineer:
+	Buildable:
+		Prerequisites: ~disabled
+
+dog:
+	Buildable:
+		Prerequisites: ~disabled
+
+namisl:
+	Buildable:
+		Prerequisites: ~disabled
+
+nairon:
+	Buildable:
+		Prerequisites: ~disabled
+
+yuri:
+	Buildable:
+		Prerequisites: ~disabled
+
+cleg:
+	Buildable:
+		Prerequisites: ~disabled
+
+nayard:
+	Buildable:
+		Prerequisites: ~disabled
+
+zep:
+	Buildable:
+		Prerequisites: ~disabled
+
+gayard:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaweat:
+	Buildable:
+		Prerequisites: ~disabled
+
+gagap:
+	Buildable:
+		Prerequisites: ~disabled
+
+naclon:
+	Buildable:
+		Prerequisites: ~disabled
+
+napsis:
+	Buildable:
+		Prerequisites: ~disabled
+
+tany:
+	Buildable:
+		Prerequisites: ~disabled
+
+dtruck:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+harv:
+	Buildable:
+		Prerequisites: ~disabled
+
+nacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+smcv:
+	Buildable:
+		Prerequisites: ~disabled
+
+ttnk:
+	Buildable:
+		Prerequisites: ~disabled

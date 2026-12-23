@@ -1,0 +1,163 @@
+Background@COLOR_CHOOSER:
+	Logic: ColorPickerLogic
+		PaletteColumns: 8
+		PalettePresetRows: 2
+		PaletteCustomRows: 1
+	Background: ra2-network-popup
+	Width: 342
+	Height: 164
+	Children:
+		Background@PREVIEW_BG:
+			Background: ra2-network-input
+			X: 247
+			Y: 6
+			Width: 89
+			Height: 88
+			Children:
+				ActorPreview@PREVIEW:
+					X: 2
+					Y: 2
+					Width: PARENT_RIGHT - 4
+					Height: PARENT_BOTTOM - 4
+		Button@RANDOM_BUTTON:
+			Key: tab
+			X: 247
+			Y: 100
+			Width: 89
+			Height: 26
+			Text: Random
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			VisualHeight: 0
+			Background: ra2-network-input
+		Button@STORE_BUTTON:
+			X: 247
+			Y: 132
+			Width: 89
+			Height: 26
+			Text: Store
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			VisualHeight: 0
+			Background: ra2-network-input
+		Button@MIXER_TAB_BUTTON:
+			X: 6
+			Y: 132
+			Height: 26
+			Width: 115
+			Text: Mixer
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			VisualHeight: 0
+			Background: ra2-network-input
+		Button@PALETTE_TAB_BUTTON:
+			X: 126
+			Y: 132
+			Height: 26
+			Width: 115
+			Text: Palette
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			VisualHeight: 0
+			Background: ra2-network-input
+		Container@MIXER_TAB:
+			X: 6
+			Y: 6
+			Width: 235
+			Height: 120
+			Children:
+				Background@HUEBG:
+					Background: ra2-network-input
+					X: 0
+					Y: 0
+					Width: PARENT_RIGHT
+					Height: 19
+					Children:
+						HueSlider@HUE_SLIDER:
+							X: 2
+							Y: 2
+							Width: PARENT_RIGHT - 4
+							Height: PARENT_BOTTOM - 4
+							Ticks: 5
+				Background@MIXERBG:
+					Background: ra2-network-input
+					X: 0
+					Y: 24
+					Width: PARENT_RIGHT
+					Height: PARENT_BOTTOM - 24
+					Children:
+						ColorMixer@MIXER:
+							X: 2
+							Y: 2
+							Width: PARENT_RIGHT - 4
+							Height: PARENT_BOTTOM - 4
+		Background@PALETTE_TAB:
+			Background: ra2-network-input
+			X: 6
+			Y: 6
+			Width: 235
+			Height: 120
+			Visible: false
+			Children:
+				Container@PALETTE_TAB_PANEL:
+					X: 0
+					Y: 0
+					Width: PARENT_RIGHT
+					Height: PARENT_BOTTOM
+					Children:
+						Label@PRESET_HEADER:
+							Font: YRMenu
+							TextColor: FFFF00
+							Contrast: false
+							Shadow: false
+							Width: PARENT_RIGHT - 4
+							Height: 14
+							X: 2
+							Y: 1
+							Align: Center
+							Text: Preset Colors
+						Container@PRESET_AREA:
+							Width: 224
+							Height: 58
+							X: 5
+							Y: 16
+							Children:
+								ColorBlock@COLORPRESET:
+									X: 0
+									Y: 0
+									Width: 28
+									Height: 28
+									Visible: false
+									ClickSound: ClickSound
+						Label@CUSTOM_HEADER:
+							Font: YRMenu
+							TextColor: FFFF00
+							Contrast: false
+							Shadow: false
+							Width: PARENT_RIGHT - 4
+							Height: 14
+							X: 2
+							Y: 74
+							Align: Center
+							Text: Custom Colors
+						Container@CUSTOM_AREA:
+							Width: 224
+							Height: 30
+							X: 5
+							Y: 89
+							Children:
+								ColorBlock@COLORCUSTOM:
+									X: 0
+									Y: 0
+									Width: 28
+									Height: 28
+									Visible: false
+									ClickSound: ClickSound

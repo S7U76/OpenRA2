@@ -1,0 +1,492 @@
+RedEye2:
+	Inherits: ^AAMissile
+	Projectile: Missile
+		TrailImage: smokey2
+		LockOnProbability: 80
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 75
+		Animations: None, None, Explosml
+
+MammothTusk:
+	Inherits: ^AAMissile
+	ReloadDelay: 80
+	Range: 8c0
+	Report: vapoat2a.wav, vapoat2b.wav, vapoat2c.wav
+	Burst: 2
+	TargetActorCenter: true
+	-Projectile:
+	Projectile: ApocalypseMissile
+	Warhead@1Dam: SpreadDamage
+		Spread: 171
+		Damage: 50
+		Versus:
+			Flak: 90
+			Plate: 80
+			Light: 70
+			Medium: 35
+			Heavy: 35
+			Wood: 75
+			Steel: 40
+			Concrete: 20
+			Drone: 80
+			Rocket: 100
+		DamageTypes: ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: medium_bang
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 50
+		Animations: None, None, Explosml, None, None, Explomed, Explolrg, Twlt70
+		Conventional: true
+
+Maverick:
+	Inherits: ^Missile
+	ReloadDelay: 25
+	Burst: 2
+	BurstDelays: 5
+	Range: 6c0
+	Report: vintatta.wav
+	ValidTargets: Ground, Water
+	-Projectile:
+	Projectile: Ra2AirToGroundMissile
+		Speed: 70
+		RateOfTurn: 100
+		Arm: 2
+	Warhead@1Dam: SpreadDamage
+		Spread: 0c410
+		Falloff: 100, 100
+		Damage: 150
+		Versus:
+			Concrete: 75
+		DamageTypes: Prone50Percent, TriggerProne, ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: verylarge_clsn
+		ImpactSounds: gexp14a.wav
+		ValidTargets: Ground, Air
+	Warhead@3EffWater: CreateEffect
+		Explosions: huge_watersplash
+		ImpactSounds: gexpwala.wav
+		ValidTargets: Water
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 150
+		Animations: Clsn16, Clsn22, Clsn30, Clsn42, Clsn58
+		Conventional: true
+
+Maverick2:
+	Inherits: Maverick
+	Report: vbleatta.wav, vbleattb.wav
+	Warhead@1Dam: SpreadDamage
+		Damage: 200
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 200
+		Animations: Clsn16, Clsn22, Clsn30, Clsn42, Clsn58
+		Conventional: true
+
+MaverickE:
+	Inherits: Maverick
+	Range: 9c0
+	Burst: 4
+	Warhead@1Dam: SpreadDamage
+		Damage: 300
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 300
+		Animations: Clsn16, Clsn22, Clsn30, Clsn42, Clsn58
+		Conventional: true
+
+Maverick2E:
+	Inherits: Maverick2
+	Range: 9c0
+	Warhead@1Dam: SpreadDamage
+		Damage: 400
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 400
+		Animations: Clsn16, Clsn22, Clsn30, Clsn42, Clsn58
+		Conventional: true
+
+Medusa:
+	Inherits: ^AAMissile
+	ReloadDelay: 15
+	Report: vaegatta.wav, vaegattb.wav
+	Burst: 1
+	BurstDelays: 13
+	Projectile: Missile
+		ContrailLength: 35
+		LockOnProbability: 85
+		RangeLimit: 15c409
+	Warhead@1Dam: SpreadDamage
+		Spread: 60
+		Damage: 100
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 100
+		Animations: None, None, Explosml
+
+MedusaE:
+	Inherits: Medusa
+	ReloadDelay: 5
+	Range: 14c0
+	Burst: 2
+	BurstDelays: 5
+	Projectile: Missile
+		Speed: 125
+		RangeLimit: 17c409
+
+IFVMissile:
+	Inherits: HoverMissile
+	ReloadDelay: 50
+
+HoverMissile:
+	Inherits: ^Missile
+	ReloadDelay: 50
+	Burst: 2
+	Range: 6c0
+	Report: vifvatta.wav
+	ValidTargets: Ground, Air
+	Projectile: Missile
+		Speed: 213
+		Arm: 2
+		Inaccuracy: 128
+		HorizontalRateOfTurn: 32
+		RangeLimit: 14c512
+		ContrailStartColor: D8D8FF
+	Warhead@1Dam: SpreadDamage
+		Spread: 128
+		Damage: 25
+		ValidTargets: Ground, Air
+		Versus:
+			None: 100
+			Flak: 90
+			Plate: 80
+			Light: 70
+			Medium: 35
+			Heavy: 35
+			Wood: 75
+			Steel: 40
+			Concrete: 20
+			Drone: 80
+			Rocket: 100
+		DamageTypes: Prone50Percent, TriggerProne, ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: small_grey_explosion
+		ImpactSounds: gexpifva.wav
+		ValidTargets: Ground, Air
+	Warhead@3EffWater: CreateEffect
+		Explosions: small_watersplash
+		ImpactSounds: gexpwasa.wav
+		ValidTargets: Water
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 25
+		Animations: None, None, Explosml, None, None, Explomed, Explolrg, Twlt70
+		Conventional: true
+
+HoverMissileE:
+	Inherits: HoverMissile
+	Burst: 4
+	Report: vifvatta.wav
+	ValidTargets: Ground, Air
+	Warhead@1Dam: SpreadDamage
+		Damage: 80
+	Warhead@2Eff: CreateEffect
+		Explosions: medium_grey_explosion
+		ImpactSounds: gexp15a.wav
+		ValidTargets: Ground, Air
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 80
+		Animations: None, None, Explosml, None, None, Explomed, Explolrg, Twlt70
+		Conventional: true
+
+SubTorpedo:
+	ReloadDelay: 120
+	Range: 7c0
+	Report: vsubatta.wav
+	ValidTargets: Water, Underwater
+	Burst: 1
+	BurstDelays: 20
+	Projectile: Missile
+		Image: missile
+		Speed: 102
+		TrailImage: bbblelrg
+		HorizontalRateOfTurn: 48
+		RangeLimit: 8c409
+		BoundToTerrainType: Water
+		Palette: shadow
+		TerrainHeightAware: true
+	Warhead@1Dam: SpreadDamage
+		Spread: 426
+		Damage: 100
+		ValidTargets: Water, Underwater, Bridge
+		Versus:
+			None: 25
+			Flak: 25
+			Plate: 25
+			Light: 75
+			Medium: 100
+			Heavy: 100
+			Wood: 65
+			Steel: 65
+			Concrete: 60
+			Drone: 25
+			Rocket: 100
+		DamageTypes: ExplosionDeath
+	Warhead@2EffWater: CreateEffect
+		Explosions: large_watersplash
+		ImpactSounds: gexpwasa.wav
+		ValidTargets: Water
+	Warhead@3EffGround: CreateEffect
+		Explosions: medium_clsn
+		ImpactSounds: gexpwasb.wav
+		ValidTargets: Ground
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 100
+		Animations: Clsn16, Clsn22, Clsn30, Clsn42, Clsn58
+		Conventional: true
+
+SubTorpedoE:
+	Inherits: SubTorpedo
+	Burst: 2
+	Projectile: Missile
+		Speed: 73
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 100
+		Animations: Clsn16, Clsn22, Clsn30, Clsn42, Clsn58
+		Conventional: true
+
+HornetBomb:
+	Inherits: ^Missile
+	ReloadDelay: 3
+	Range: 5c0
+	Report: vospatta.wav
+	ValidTargets: Ground, Water
+	Projectile: Missile
+		Shadow: false
+		MinimumLaunchAngle: -128
+		MaximumLaunchAngle: 0
+		Speed: 384
+		Arm: 2
+		HorizontalRateOfTurn: 32
+		RangeLimit: 11c512
+		ContrailStartColor: D8D8FF
+	Warhead@1Dam: SpreadDamage
+		Spread: 0c410
+		Falloff: 100, 100
+		Damage: 40
+		ValidTargets: Ground, Water
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 100
+			Light: 100
+			Medium: 100
+			Heavy: 100
+			Wood: 100
+			Steel: 100
+			Concrete: 75
+			Drone: 100
+			Rocket: 100
+		DamageTypes: Prone50Percent, TriggerProne, ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: small_grey_explosion
+		ImpactSounds: gexpifva.wav
+		ValidTargets: Ground
+	Warhead@3EffWater: CreateEffect
+		Explosions: small_watersplash
+		ImpactSounds: gexpwasa.wav
+		ValidTargets: Water
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 40
+		Animations: Clsn16, Clsn22, Clsn30, Clsn42, Clsn58
+		Conventional: true
+
+HornetBombE:
+	Inherits: HornetBomb
+	Projectile: Missile
+		ContrailStartColor: EA0000
+	Warhead@1Dam: SpreadDamage
+		Spread: 1c0
+		Falloff: 100, 25
+		Damage: 80
+		Versus:
+			Flak: 80
+			Plate: 60
+			Medium: 60
+			Heavy: 60
+			Steel: 80
+			Concrete: 60
+	Warhead@2Eff: CreateEffect
+		Explosions: small_grey_explosion
+		ImpactSounds: gexpapoa.wav
+		ValidTargets: Ground
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 80
+		Animations: None, None, Explosml, None, None, Explomed, Explolrg
+		Conventional: true
+
+ASWBomb:
+	Inherits: HornetBomb
+	Range: 3c0
+	ValidTargets: Submergeable
+	Projectile: Missile
+		BoundToTerrainType: Water
+	Warhead@1Dam: SpreadDamage
+		Damage: 50
+		Spread: 0c512
+		Falloff: 100, 80
+		ValidTargets: Submergeable
+		Versus:
+			None: 25
+			Flak: 25
+			Plate: 25
+			Light: 75
+			Medium: 100
+			Heavy: 100
+			Wood: 65
+			Steel: 65
+			Concrete: 60
+			Drone: 25
+	Warhead@2Eff: CreateEffect
+		Explosions: small_grey_explosion
+		ExplosionPalette: effect
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 50
+		Animations: Clsn16, Clsn22, Clsn30, Clsn42, Clsn58
+		Conventional: true
+
+HornetCollision:
+	ReloadDelay: 20
+	Range: 3c0
+	Warhead@1Eff: CreateEffect
+		Explosions: large_twlt, large_bang, large_brnl, verylarge_clsn, large_tumu
+		ValidTargets: Ground, Air
+	Warhead@1EffWater: CreateEffect
+		Explosions: huge_watersplash
+		ValidTargets: Water
+	Warhead@CrashDamage: SpreadDamage
+		Damage: 100
+		Spread: 0c307
+		Falloff: 100, 50
+		ValidTargets: Ground, Water, Air
+		Versus:
+			None: 25
+			Flak: 25
+			Plate: 25
+			Light: 75
+			Wood: 65
+			Steel: 45
+			Concrete: 60
+			Drone: 60
+		DamageTypes: ExplosionDeath
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 100
+		Animations: Clsn16, Clsn22
+		Conventional: true
+
+ASWCollision:
+	Inherits: HornetCollision
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 100
+		Animations: Clsn16, Clsn22
+		Conventional: true
+
+V3Launcher:
+	ReloadDelay: 150
+	Range: 18c0
+	MinRange: 5c0
+	ValidTargets: Ground, Water
+	Projectile: V3Rocket
+	Warhead@1Dam: SpreadDamage
+		Spread: 1c0
+		Range: 0, 1c0
+		Falloff: 100, 25
+		Damage: 200
+		ValidTargets: Ground, Water
+		Versus:
+			None: 100
+			Flak: 90
+			Plate: 80
+			Light: 90
+			Medium: 70
+			Heavy: 70
+			Wood: 100
+			Steel: 100
+			Concrete: 50
+			Drone: 80
+			Rocket: 0
+		DamageTypes: Prone70Percent, TriggerProne, ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: verylarge_clsn
+		ImpactSounds: gexp14a.wav
+		ValidTargets: Ground, Water
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 200
+		Animations: None, None, Explosml, None, None, Explomed, Explolrg, Twlt70
+		Conventional: true
+
+V3LauncherE:
+	Inherits: V3Launcher
+	Warhead@1Dam: SpreadDamage
+		Range: 0, 2c0
+		Falloff: 100, 50
+		Damage: 400
+		Versus:
+			Light: 80
+			Steel: 75
+	Warhead@2Eff: CreateEffect
+		Explosions: terrorist_explosion
+	-Warhead@RetailSmudge:
+
+DredLauncher:
+	ReloadDelay: 50
+	Burst: 2
+	BurstDelays: 9
+	Range: 25c0
+	MinRange: 8c0
+	ValidTargets: Ground, Water
+	Projectile: DreadnoughtMissile
+		Image: dmisl
+		PauseFrames: 20
+		TiltFrames: 60
+		PitchInitial: 0
+		PitchFinal: 0.5
+		TurnRate: 0.08
+		Acceleration: 0.8
+		MaxSpeed: 51
+		Altitude: 768
+		BodyLength: 128
+		LazyCurve: false
+		TurnSpeed: 4
+	Warhead@1Dam: SpreadDamage
+		Spread: 1c512
+		Range: 0, 1c512
+		Falloff: 100, 25
+		Damage: 300
+		ValidTargets: Ground, Water
+		Versus:
+			None: 100
+			Flak: 90
+			Plate: 80
+			Light: 100
+			Medium: 80
+			Heavy: 80
+			Wood: 85
+			Steel: 65
+			Concrete: 28
+			Drone: 80
+			Rocket: 0
+		DamageTypes: Prone70Percent, TriggerProne, ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: verylarge_clsn
+		ImpactSounds: gexp14a.wav
+		ValidTargets: Ground, Water
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 300
+		Animations: None, None, Explosml, None, None, Explomed, Explolrg, Twlt70
+		Conventional: true
+
+DredLauncherE:
+	Inherits: DredLauncher
+	Warhead@1Dam: SpreadDamage
+		Spread: 3c0
+		Range: 0, 3c0
+		Falloff: 100, 50
+		Damage: 600
+	Warhead@2Eff: CreateEffect
+		Explosions: terrorist_explosion
+	-Warhead@RetailSmudge:

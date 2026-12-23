@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: The Allies have discovered a Psychic Dominator in London, England. Yuri has taken control of the Allied strike force to help defend his near-complete Dominator. Free the Allies and join forces with them to defeat Yuri...but beware, the Dominator could become operational at any moment. \n \n Objective 1: Destroy the Psychic Beacon. \n Objective 2: Destroy the Psychic Dominator. \n Objective 3: Finish off Yuri's forces.
+	RA2CampaignEngine:
+		CampaignSide: Soviets
+		LoadScreenImage: ls800s03.shp
+		LoadScreenPalette: ls800s03.pal
+		LoadMessage: Operation: Brain Wash - Location: London, England
+		LoadBriefing: Objective 1: Destroy the Psychic Beacon. \n Objective 2: Destroy the Psychic Dominator. \n Objective 3: Finish off Yuri's forces.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

@@ -1,0 +1,24 @@
+# Exact 1.006 all01t.map weapon overrides
+MP5:
+	Range: 8c0
+	ReloadDelay: 10
+
+DoublePistols:
+	Range: 8c0
+	ReloadDelay: 10
+
+M1Carbine:
+	Warhead@1Dam: SpreadDamage
+		Damage: 10
+
+DredLauncher:
+	Projectile: DreadnoughtMissile
+		Altitude: 1550
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Drone: 2
+
+V3Launcher:
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			Drone: 50000

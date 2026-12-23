@@ -1,0 +1,65 @@
+^BaseWorld:
+	MusicPlaylist:
+		ShellmapMusic: drok
+	Faction@random:
+		RandomFactionMembers: random-allies, random-soviets, yuri
+	Faction@10:
+		Name: Yuri
+		InternalName: yuri
+		Side: Yuri
+		Description: Yuri\nPsychic army with mind-control technology.
+
+World:
+	RA2GameModeRules:
+		DefaultMode: battle
+		Modes:
+			battle: Battle
+			teamgame: Team Game
+			freeforall: Free For All
+			unholy: Unholy Alliance
+			megawealth: Megawealth
+			duel: Duel
+			meatgrind: Meat Grinder
+			navalwar: Naval War
+		MegawealthBlockedActors: harv, cmin, smin, garefn, narefn, yarefn, gaorep
+		MeatGrinderBlockedActors: pcv, tele, mind, disk, caos, yuripr, amcv, smcv, ghost, v3, apoc, boris, jumpjet, orca, cleg, spy, yuri, ivan, tany, zep, mgtk, sref, schp, bfrt, yatech, gatech, natech, yapsyt, garobo, gayard, nayard, yayard, gaorep, gaspysat, naclon, gagap, nanrct, tesla, atesla, namisl, gacsph, nairon, gaweat, yappet, yagntc
+		NavalWarBlockedActors: apoc, mgtk, v3, sref, htnk, mtnk, ltnk, jumpjet, zep, shad, orca, cleg, tele, mind, disk, caos, schp, namisl, gacsph, nairon, gaweat, yappet, yagntc
+	StartingUnits@ymcv:
+		Class: none
+		ClassName: options-starting-units.mcv-only
+		Factions: yuri
+		BaseActor: pcv
+		BaseActorFacing: 896
+		SupportActorsFacing: 896
+		InnerSupportRadius: 3
+		OuterSupportRadius: 5
+	StartingUnits@lightyuri:
+		Class: light
+		ClassName: options-starting-units.light
+		Factions: yuri
+		BaseActor: pcv
+		BaseActorFacing: 896
+		SupportActors: init,init,init
+		SupportActorsFacing: 896
+		InnerSupportRadius: 3
+		OuterSupportRadius: 5
+	StartingUnits@mediumyuri:
+		Class: medium
+		ClassName: options-starting-units.medium
+		Factions: yuri
+		BaseActor: pcv
+		BaseActorFacing: 896
+		SupportActors: init,init,init,brute,ltnk,yeng
+		SupportActorsFacing: 896
+		InnerSupportRadius: 3
+		OuterSupportRadius: 5
+	StartingUnits@heavyyuri:
+		Class: heavy
+		ClassName: options-starting-units.heavy
+		Factions: yuri
+		BaseActor: pcv
+		BaseActorFacing: 896
+		SupportActors: init,init,init,init,brute,ltnk,ytnk,yeng
+		SupportActorsFacing: 896
+		InnerSupportRadius: 3
+		OuterSupportRadius: 5

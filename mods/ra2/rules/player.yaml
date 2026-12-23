@@ -1,0 +1,194 @@
+^BasePlayer:
+	AlwaysVisible:
+	Shroud:
+	PlayerResources:
+		ResourceValues:
+			Ore: 25
+			Gems: 50
+
+EditorPlayer:
+	Inherits: ^BasePlayer
+
+Player:
+	Inherits: ^BasePlayer
+	RA2PlayerEmotes:
+	RocketeerPlayerThreatData:
+	RA2GameModePrerequisites:
+	TechTree:
+	SharedProductionQueue@Building:
+		Type: Building
+		QueueLimit: 1
+		DisplayOrder: 0
+		QueuedAudio: Building
+		ReadyAudio: ConstructionComplete
+		BlockedAudio: NoBuild
+		LimitedAudio: BuildingInProgress
+		OnHoldAudio: OnHold
+		CancelledAudio: Cancelled
+	SharedProductionQueue@Support:
+		Type: Support
+		QueueLimit: 1
+		DisplayOrder: 1
+		QueuedAudio: Building
+		ReadyAudio: ConstructionComplete
+		BlockedAudio: NoBuild
+		LimitedAudio: BuildingInProgress
+		OnHoldAudio: OnHold
+		CancelledAudio: Cancelled
+	SharedProductionQueue@Vehicle:
+		Type: Vehicle
+		DisplayOrder: 3
+		ItemLimit: 30
+		QueueLimit: 30
+		ReadyAudio: UnitReady
+		BlockedAudio: NoBuild
+		QueuedAudio: Building
+		OnHoldAudio: OnHold
+		CancelledAudio: Cancelled
+	SharedProductionQueue@Infantry:
+		Type: Infantry
+		DisplayOrder: 2
+		ItemLimit: 30
+		QueueLimit: 30
+		ReadyAudio: UnitReady
+		BlockedAudio: NoBuild
+		QueuedAudio: Training
+		OnHoldAudio: OnHold
+		CancelledAudio: Cancelled
+	SharedProductionQueue@Aircraft:
+		Type: Aircraft
+		Group: Vehicle
+		ItemLimit: 30
+		QueueLimit: 30
+		DisplayOrder: 4
+		ReadyAudio: UnitReady
+		BlockedAudio: NoBuild
+		QueuedAudio: Building
+		OnHoldAudio: OnHold
+		CancelledAudio: Cancelled
+	SharedProductionQueue@Ship:
+		Type: Ship
+		Group: Vehicle
+		ItemLimit: 30
+		QueueLimit: 30
+		DisplayOrder: 5
+		ReadyAudio: UnitReady
+		BlockedAudio: NoBuild
+		QueuedAudio: Building
+		OnHoldAudio: OnHold
+		CancelledAudio: Cancelled
+	PlaceBuilding:
+		NewOptionsNotification: NewOptions
+		CannotPlaceNotification: BuildingCannotPlaceAudio
+	SupportPowerManager:
+	ScriptTriggers:
+	MissionObjectives:
+		WinNotification: Win
+		LoseNotification: Lose
+		LeaveNotification: Leave
+	ConquestVictoryConditions:
+	PowerManager:
+		AdviceInterval: 30000
+		SpeechNotification: LowPower
+	AllyRepair:
+	PlayerResources:
+		SelectableCash: 10000, 100000, 200000, 300000, 400000, 500000, 600000, 700000, 800000, 900000, 1000000, 2500000, 3500000, 4500000, 5000000
+		DefaultCash: 10000
+		CashTickUpNotification: CashTickUp
+		CashTickDownNotification: CashTickDown
+	DeveloperMode:
+		CheckboxEnabled: false
+		CheckboxLocked: true
+		CheckboxVisible: false
+		CheckboxDisplayOrder: 5
+	GpsWatcher:
+	Shroud:
+		FogCheckboxEnabled: false
+		FogCheckboxDisplayOrder: 3
+		Ra2ShroudBehavior: true
+	LobbyPrerequisiteCheckbox@SUPERWEAPONS:
+		ID: superweapons
+		Label: checkbox-yr-superweapons.label
+		Description: checkbox-yr-superweapons.description
+		Enabled: true
+		Visible: false
+		Prerequisites: global-superweapons
+	LobbyPrerequisiteCheckbox@GLOBALFACTUNDEPLOY:
+		ID: factundeploy
+		Label: checkbox-redeployable-mcvs.label
+		Description: checkbox-redeployable-mcvs.description
+		Enabled: True
+		DisplayOrder: 7
+		Prerequisites: global-factundeploy
+	FrozenActorLayer:
+	BaseAttackNotifier:
+		AllyNotification: OurAllyIsUnderAttack
+	HarvesterAttackNotifier:
+		Notification: OreMinerUnderAttack
+	PlayerExperience:
+	PlayerStatistics:
+	PlaceBeacon:
+		BeaconActor: beacon
+		MaxBeacons: 3
+		IsPlayerPalette: true
+		Palette: player
+		BeaconSequence: idle
+		ArrowSequence:
+		CircleSequence:
+	ProvidesTechPrerequisite@infonly:
+		Name: options-tech-level.infantry-only
+		Prerequisites: techlevel.infonly
+		Id: infantryonly
+	ProvidesTechPrerequisite@low:
+		Name: options-tech-level.low
+		Prerequisites: techlevel.infonly, techlevel.low
+		Id: low
+	ProvidesTechPrerequisite@medium:
+		Name: options-tech-level.medium
+		Prerequisites: techlevel.infonly, techlevel.low, techlevel.medium
+		Id: medium
+	ProvidesTechPrerequisite@unrestricted:
+		Name: options-tech-level.unrestricted
+		Prerequisites: techlevel.infonly, techlevel.low, techlevel.medium, techlevel.unrestricted
+		Id: unrestricted
+	ProvidesPrerequisite@faction-allies:
+		Prerequisite: faction.allies
+		Factions: america, germany, england, france, korea
+	ProvidesPrerequisite@faction-soviets:
+		Prerequisite: faction.soviets
+		Factions: cuba, libya, iraq, russia
+	ProvidesPrerequisite@faction-america:
+		Prerequisite: faction.america
+		Factions: america
+	ProvidesPrerequisite@faction-germany:
+		Prerequisite: faction.germany
+		Factions: germany
+	ProvidesPrerequisite@faction-england:
+		Prerequisite: faction.england
+		Factions: england
+	ProvidesPrerequisite@faction-france:
+		Prerequisite: faction.france
+		Factions: france
+	ProvidesPrerequisite@faction-korea:
+		Prerequisite: faction.korea
+		Factions: korea
+	ProvidesPrerequisite@faction-cuba:
+		Prerequisite: faction.cuba
+		Factions: cuba
+	ProvidesPrerequisite@faction-libya:
+		Prerequisite: faction.libya
+		Factions: libya
+	ProvidesPrerequisite@faction-iraq:
+		Prerequisite: faction.iraq
+		Factions: iraq
+	ProvidesPrerequisite@faction-russia:
+		Prerequisite: faction.russia
+		Factions: russia
+	GrantConditionOnPrerequisiteManager:
+	ProductionIconOverlayManager:
+		Image: cameo-chevron
+		Sequence: idle
+		Palette: cameo-chevron
+		Type: Veterancy
+	GameSaveViewportManager:
+	PlayerRadarTerrain:

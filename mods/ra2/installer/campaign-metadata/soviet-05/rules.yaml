@@ -1,0 +1,56 @@
+World:
+	MissionData:
+		Briefing: The European nations are planning to join with the crippled Americans. We must not let this act of aggresion go unpunished. You will lay waste to their beautiful Paris. We will show the Allies the true meaning of power by turning their own precious monuments into weapons of mass destruction. \n \n Objective 1: Energize the PARIS TOWER with 3 TESLA TROOPERS. \n Objective 2: Defend the PARIS TOWER from Allied attack. \n Objective 3: Defeat all remaining Allied troops.
+	RA2CampaignEngine:
+		CampaignSide: Soviets
+		LoadScreenImage: ls800s05.shp
+		LoadScreenPalette: ldscrns.pal
+		LoadMessage: Operation: City of Lights - Location: Paris, France
+		LoadBriefing: Objective 1: Energize the PARIS TOWER with 3 TESLA TROOPERS. \n Objective 2: Defend the PARIS TOWER from Allied attack. \n Objective 3: Defeat all remaining Allied troops.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Mladshiy Leytenant (Sergeant Major)
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 100
+			Gems: 200
+
+engineer:
+	Buildable:
+		Prerequisites: ~disabled
+
+dog:
+	Buildable:
+		Prerequisites: ~disabled
+
+camisc01:
+	Health:
+		HP: 2
+
+camisc02:
+	Health:
+		HP: 1
+
+capars01:
+	Health:
+		HP: 30000
+	Armor:
+		Type: Concrete
+
+gacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+ghost:
+	Buildable:
+		Prerequisites: ~disabled
+
+harv:
+	Buildable:
+		Prerequisites: ~disabled
+
+nacnst:
+	Buildable:
+		Prerequisites: ~disabled

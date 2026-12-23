@@ -1,0 +1,538 @@
+amcv:
+	Inherits@MC: ^MindControllable
+	idle:
+		Filename: amcvhull.png
+		Facings: 128
+		ShadowStart: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	icon:
+		Filename: mcvicon.shp
+
+aegis:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: agisicon.shp
+
+bus:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+car:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+carrier:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: carricon.shp
+
+cdest:
+	Inherits@MC: ^MindControllable
+	Inherits@Muzzle: ^WithCannonMuzzle
+	icon:
+		Filename: xxicon.shp
+
+cona:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+cop:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+cmin:
+	harvest:
+		Filename: oregath.shp
+		Length: 15
+		Facings: 8
+	warpin:
+		Filename: warpin.shp
+	warpout:
+		Filename: warpout.shp
+		Length: 20
+	idle:
+		Filename: cminhull.png
+		Facings: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	unload:
+		Filename: cmonhull.png
+		Facings: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	icon:
+		Filename: ahrvicon.shp
+
+cruise:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+dest:
+	Inherits@MC: ^MindControllable
+	Inherits@Muzzle: ^WithCannonMuzzle
+	icon:
+		Filename: desticon.shp
+
+dred:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: dredicon.shp
+
+dron:
+	Defaults:
+		Filename: dron.shp
+		Offset: 0, 0, 15
+	stand:
+		Start: 48
+		ShadowStart: 136
+		Facings: -8
+	run:
+		Start: 0
+		ShadowStart: 88
+		Length: 6
+		Facings: -8
+		Tick: 80
+	jump:
+		Start: 56
+		ShadowStart: 144
+		Length: 4
+		Facings: -8
+	shoot:
+		Filename: dronp.shp
+		Length: 1
+		Facings: 32
+	icon:
+		Filename: dronicon.shp
+
+euroc:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+flata:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+fv:
+	Inherits@MC: ^MindControllable
+	idle:
+		ShadowStart: 128
+		Filename: fvhull.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	turret-missile:
+		Filename: fvturret-missile.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	turret-mg:
+		Filename: fvturret-mg.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	turret-repair:
+		Filename: fvturret-repair.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	turret-hitech:
+		Filename: fvturret-hitech.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	icon:
+		Filename: fvicon.shp
+
+mgtk:
+	Inherits@MC: ^MindControllable
+	muzzle:
+		Filename: vtmuzzle.shp
+		Length: *
+	vehicle:
+		ShadowStart: 128
+		Filename: mgtkhull.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	icon:
+		Filename: rtnkicon.shp
+	idle: # this is required because the WithSpriteBody constructor initializes before the Mirage trait is activated
+		Filename: null.shp
+
+gtgcan:
+	icon:
+		Filename: gcanicon.shp
+
+mtnk:
+	Inherits@MC: ^MindControllable
+	Inherits@Muzzle: ^WithCannonMuzzle
+	idle:
+		ShadowStart: 128
+		Filename: mtnkhull.png
+		Facings: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	turret:
+		Filename: mtnkturret.png
+		Facings: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	icon:
+		Filename: gtnkicon.shp
+
+harv:
+	Inherits@Muzzle: ^WithFlakMuzzle
+	harvest:
+		Filename: oregath.shp
+		Length: 15
+		Facings: 8
+	idle:
+		Filename: harvhull.png
+		Facings: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	turret:
+		Filename: harvturret.png
+		Facings: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	unload:
+		Filename: horvhull.png
+		Facings: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	icon:
+		Filename: harvicon.shp
+
+htk:
+	Inherits@MC: ^MindControllable
+	Inherits@Muzzle: ^WithFlakMuzzle
+	idle:
+		ShadowStart: 128
+		Filename: htkhull.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	turret:
+		Filename: htkturret.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	icon:
+		Filename: htkicon.shp
+
+htnk:
+	Inherits@MC: ^MindControllable
+	Inherits@Muzzle: ^WithCannonMuzzle
+	idle:
+		ShadowStart: 128
+		Filename: htnkhull.png
+		Facings: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	turret:
+		Filename: htnkturret.png
+		Facings: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	icon:
+		Filename: htnkicon.shp
+
+howi:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+hyd:
+	Inherits@MC: ^MindControllable
+	Inherits@Muzzle: ^WithFlakMuzzle
+	icon:
+		Filename: hovricon.shp
+
+lcrf:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: landicon.shp
+
+limo:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+ltnk:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+apoc:
+	Inherits@MC: ^MindControllable
+	idle:
+		ShadowStart: 128
+		Filename: apochull.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	turret:
+		Filename: apocturret.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	Inherits@Muzzle: ^WithCannonMuzzle
+	muzzle:
+		Filename: apmuzzle.shp
+		Length: *
+	icon:
+		Filename: mtnkicon.shp
+
+pick:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+propa:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+ptruck:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+rtnk:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: rtnkicon.shp
+
+smcv:
+	Inherits@MC: ^MindControllable
+	idle:
+		Filename: smcvhull.png
+		Facings: 128
+		ShadowStart: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	icon:
+		Filename: smcvicon.shp
+
+sref:
+	Inherits@MC: ^MindControllable
+	idle: # baked from the original game's own voxel renderer (128 facings)
+		ShadowStart: 128
+		Filename: srefhull.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	turret: # baked the same way; hull/turret/barrel composited pre-house-remap
+		Filename: srefturret.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	turret-stage1:
+		Filename: srefcharge1turret.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	turret-stage2:
+		Filename: srefcharge2turret.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	turret-stage3:
+		Filename: srefcharge3turret.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	icon:
+		Filename: sreficon.shp
+
+stang:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+sub:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: subicon.shp
+
+suvb:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+suvw:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+taxi:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+tnkd:
+	Inherits@MC: ^MindControllable
+	Inherits@Muzzle: ^WithCannonMuzzle
+	idle:
+		ShadowStart: 128
+		Filename: tnkdhull.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	icon:
+		Filename: tnkdicon.shp
+
+tractor:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+sapc:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: sapcicon.shp
+
+dtruck:
+	Inherits@MC: ^MindControllable
+	idle:
+		Filename: dtruckhull.png
+		Facings: 128
+		ShadowStart: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	icon:
+		Filename: trkaicon.shp
+
+trucka:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+truckb:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+ttnk:
+	Inherits@MC: ^MindControllable
+	idle:
+		ShadowStart: 128
+		Filename: ttnkhull.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	turret:
+		Filename: ttnkturret.png
+		Facings: 128
+		Offset: 0, 0, 32
+		ZRamp: 0
+	icon:
+		Filename: ttnkicon.shp
+
+tug:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+v3:
+	Inherits@MC: ^MindControllable
+	idle:
+		Filename: v3hull.png
+		Facings: 128
+		ShadowStart: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	empty:
+		Filename: v3wohull.png
+		Facings: 128
+		ShadowStart: 128
+		Offset: 0,0,32
+		ZRamp: 0
+	icon:
+		Filename: v3icon.shp
+
+vlad:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+
+wini:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+v3rocket:
+	idle:
+		Facings: 32
+		Length: 574
+		Transpose: true
+		Offset: 0,0,32
+		Combine:
+			0:
+				Filename: v3rocket-00.png
+				Length: 1024
+			1:
+				Filename: v3rocket-01.png
+				Length: 1024
+			2:
+				Filename: v3rocket-02.png
+				Length: 1024
+			3:
+				Filename: v3rocket-03.png
+				Length: 1024
+			4:
+				Filename: v3rocket-04.png
+				Length: 1024
+			5:
+				Filename: v3rocket-05.png
+				Length: 1024
+			6:
+				Filename: v3rocket-06.png
+				Length: 1024
+			7:
+				Filename: v3rocket-07.png
+				Length: 1024
+			8:
+				Filename: v3rocket-08.png
+				Length: 1024
+			9:
+				Filename: v3rocket-09.png
+				Length: 1024
+			10:
+				Filename: v3rocket-10.png
+				Length: 1024
+			11:
+				Filename: v3rocket-11.png
+				Length: 1024
+			12:
+				Filename: v3rocket-12.png
+				Length: 1024
+			13:
+				Filename: v3rocket-13.png
+				Length: 1024
+			14:
+				Filename: v3rocket-14.png
+				Length: 1024
+			15:
+				Filename: v3rocket-15.png
+				Length: 1024
+			16:
+				Filename: v3rocket-16.png
+				Length: 1024
+			17:
+				Filename: v3rocket-17.png
+				Length: 960
+	trail:
+		Filename: v3trail.shp
+		Length: *
+	takeoff:
+		Filename: v3takoff.shp
+		Length: *

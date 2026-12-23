@@ -1,0 +1,218 @@
+YrGuardianMissile:
+	Inherits: HoverMissile
+	ReloadDelay: 40
+	Burst: 1
+	Range: 8c0
+	MinRange: 1c0
+	ValidTargets: Ground, Water, Air
+	Warhead@1Dam: SpreadDamage
+		Spread: 256
+		Falloff: 100, 50
+		Damage: 40
+		ValidTargets: Ground, Water, Air
+		Versus:
+			None: 20
+			Flak: 20
+			Plate: 20
+			Light: 100
+			Medium: 50
+			Heavy: 100
+			Wood: 10
+			Steel: 10
+			Concrete: 10
+			Drone: 100
+			Rocket: 100
+		DamageTypes: Prone50Percent, TriggerProne, ExplosionDeath
+
+YrGuardianMissileE:
+	Inherits: YrGuardianMissile
+	ReloadDelay: 20
+	Warhead@1Dam: SpreadDamage
+		Damage: 50
+
+YrRoboGun:
+	Inherits: 105mm
+	ReloadDelay: 60
+	Range: 5c0
+	Report: vrobatta.wav
+	Warhead@1Dam: SpreadDamage
+		Damage: 65
+
+YrBorisAKM:
+	Inherits: ^MG
+	ReloadDelay: 20
+	Range: 7c0
+	Report: iboratta.wav, iborattb.wav
+	ValidTargets: Ground, Water
+	InvalidTargets: Building, Structure
+	Warhead@1Dam: SpreadDamage
+		Spread: 128
+		Damage: 65
+		Versus:
+			None: 200
+			Flak: 200
+			Plate: 100
+			Light: 50
+			Medium: 50
+			Heavy: 50
+			Wood: 1
+			Steel: 1
+			Concrete: 1
+		DamageTypes: Prone70Percent, TriggerProne, BulletDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: piffpiff
+		ValidTargets: Ground, Water
+
+YrBorisAKME:
+	Inherits: YrBorisAKM
+	Range: 9c0
+	Warhead@1Dam: SpreadDamage
+		Damage: 90
+
+YrTanyaC4:
+	Inherits: Sapper
+	ReloadDelay: 75
+	Range: 1c512
+	ValidTargets: Ship, Vehicle
+	Warhead@1Dam: SpreadDamage
+		Spread: 128
+		Damage: 3000
+		ValidTargets: Ship, Vehicle
+		DamageTypes: ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: large_twlt, large_bang
+		ImpactSounds: gexp14a.wav
+		ValidTargets: Ground, Water, Ship, Vehicle
+
+YrBorisAirStrike:
+	ReloadDelay: 100
+	Range: 12c0
+	ValidTargets: Building, Structure
+	Projectile: LaserZap
+		Color: FF2222
+		Width: 40
+		Duration: 20
+		ZOffset: 2047
+	Warhead@1Dam: SpreadDamage
+		Spread: 64
+		Damage: 1
+		ValidTargets: Building, Structure
+
+YrMigMaverick:
+	Inherits: Maverick
+	ReloadDelay: 10
+	Burst: 2
+	BurstDelays: 6
+	Range: 6c512
+	Report: vmigatta.wav
+	ValidTargets: Ground, Water, Building, Structure
+	Warhead@1Dam: SpreadDamage
+		Spread: 0c512
+		Falloff: 100, 100
+		Damage: 375
+		ValidTargets: Ground, Water, Building, Structure
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 100
+			Light: 100
+			Medium: 100
+			Heavy: 100
+			Wood: 100
+			Steel: 100
+			Concrete: 50
+		DamageTypes: Prone50Percent, TriggerProne, ExplosionDeath
+	Warhead@RetailSmudge: Ra2ImpactSmudge
+		ImpactDamage: 375
+		Animations: Clsn16, Clsn22, Clsn30, Clsn42, Clsn58
+		Conventional: true
+
+YrSiegeCannon:
+	Inherits: 120mm
+	ReloadDelay: 100
+	Range: 12c0
+	MinRange: 2c0
+	Warhead@1Dam: SpreadDamage
+		Spread: 1c0
+		Falloff: 100, 25
+		Damage: 90
+		Versus:
+			None: 100
+			Flak: 80
+			Plate: 60
+			Light: 80
+			Medium: 50
+			Heavy: 50
+			Wood: 100
+			Steel: 100
+			Concrete: 60
+			Drone: 100
+			Rocket: 100
+		DamageTypes: Prone70Percent, TriggerProne, ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: medium_clsn
+		ImpactSounds: gexp14a.wav
+		ValidTargets: Ground, Water
+
+YrSiegeCannonE:
+	Inherits: YrSiegeCannon
+	Burst: 2
+	BurstDelays: 12
+
+YrSpyCamera:
+	ReloadDelay: 50
+	Range: 6c0
+	ValidTargets: Ground, Water, Air
+	Projectile: InstantHit
+	Warhead@1Dam: SpreadDamage
+		Damage: 0
+
+TRexInfBite:
+	ReloadDelay: 30
+	Range: 1c512
+	Report: grexatta.wav, grexattb.wav
+	ValidTargets: Ground, Infantry
+	Projectile: InstantHit
+	Warhead@1Dam: SpreadDamage
+		Spread: 512
+		Falloff: 100, 50
+		Damage: 200
+		ValidTargets: Ground, Infantry
+		Versus:
+			None: 100
+			Flak: 90
+			Plate: 80
+			Light: 0
+			Medium: 0
+			Heavy: 0
+			Wood: 0
+			Steel: 0
+			Concrete: 0
+			Drone: 0
+			Rocket: 0
+		DamageTypes: ExplosionDeath
+
+TRexBite:
+	ReloadDelay: 30
+	Range: 1c512
+	Report: grexatta.wav, grexattb.wav
+	ValidTargets: Ground, Vehicle, Structure, Building
+	Projectile: InstantHit
+	Warhead@1Dam: SpreadDamage
+		Spread: 512
+		Falloff: 100, 50
+		Damage: 200
+		ValidTargets: Ground, Vehicle, Structure, Building
+		Versus:
+			None: 0
+			Flak: 0
+			Plate: 0
+			Light: 60
+			Medium: 40
+			Heavy: 40
+			Wood: 50
+			Steel: 40
+			Concrete: 25
+			Drone: 80
+			Rocket: 100
+		DamageTypes: ExplosionDeath

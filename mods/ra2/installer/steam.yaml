@@ -1,0 +1,28 @@
+steam: Steam - Red Alert 2 and Yuri's Revenge (English)
+	Type: Steam
+		AppId: 2229850
+	IDFiles:
+		theme.mix: 184f99e3292ab19c71c08a1ad7097ce739396190
+	Install:
+		ContentPackage@base:
+			Name: base
+			Actions:
+				Copy: .
+					^SupportDir|Content/ra2/ra2.mix: ra2.mix
+					^SupportDir|Content/ra2/language.mix: language.mix
+					^SupportDir|Content/ra2/ra2md.mix: ra2md.mix
+					^SupportDir|Content/ra2/langmd.mix: langmd.mix
+					^SupportDir|Content/ra2/expandmd01.mix: expandmd01.mix
+		ContentPackage@music:
+			Name: music
+			Actions:
+				Copy: .
+					^SupportDir|Content/ra2/theme.mix: theme.mix
+					^SupportDir|Content/ra2/thememd.mix: thememd.mix
+		ContentPackage@movies:
+			Name: movies
+			Actions:
+				Copy: .
+					^SupportDir|Content/ra2/movies01.mix: movies01.mix
+					^SupportDir|Content/ra2/movies02.mix: movies02.mix
+					^SupportDir|Content/ra2/movmd03.mix: movmd03.mix

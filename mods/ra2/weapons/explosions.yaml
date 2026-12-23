@@ -1,0 +1,710 @@
+LargeBarrelExplode:
+	Report: gexpbara.wav, gexpbarb.wav, gexpbarc.wav
+	Warhead@1Dam: SpreadDamage
+		Spread: 0c768
+		Damage: 200
+		Falloff: 100, 73, 47, 20, 0
+		Versus:
+			None: 150
+			Flak: 100
+			Plate: 100
+			Light: 90
+			Medium: 50
+			Heavy: 50
+			Wood: 100
+			Steel: 150
+			Concrete: 30
+			Drone: 100
+			Rocket: 100
+		AffectsParent: true
+		DamageTypes: Prone70Percent, TriggerProne, FlameDeath, SuppressTerrorDrone
+	Warhead@2Eff: CreateEffect
+		Explosions: large_barrel_explosion
+		ValidTargets: Ground, Water, Air
+
+SmallBarrelExplode:
+	Inherits: LargeBarrelExplode
+	Warhead@2Eff: CreateEffect
+		Explosions: small_barrel_explosion
+
+DerrickExplode:
+	Inherits: LargeBarrelExplode
+	Warhead@1Dam: SpreadDamage
+		Damage: 600
+	Warhead@2Eff: CreateEffect
+		Explosions: large_twlt, large_bang, large_brnl, verylarge_clsn, large_tumu
+	Warhead@3Smu: LeaveSmudge
+		SmudgeType: MediumCrater, MediumScorch
+
+UnitExplode:
+	Warhead@1Eff: CreateEffect
+		Explosions: large_twlt, large_bang, large_brnl, verylarge_clsn, large_tumu
+		ImpactSounds: gexp14a.wav, gexp14b.wav, gexp14c.wav, gexp14d.wav
+		ValidTargets: Ground, Water, Air
+
+UnitExplodeSmall:
+	Inherits: UnitExplode
+	Warhead@1Eff: CreateEffect
+		Explosions: large_twlt, large_bang, large_brnl, verylarge_clsn, large_tumu
+		ImpactSounds: gexp07a.wav, gexp11a.wav, gexp15a.wav
+		ValidTargets: Ground, Water, Air
+
+V3AmmunitionExplode:
+	Inherits: UnitExplodeSmall
+	Warhead@1Eff: CreateEffect
+		Explosions: terrorist_explosion
+
+BuildingExplode:
+	Inherits: UnitExplodeSmall
+	Warhead@1Eff: CreateEffect
+		Explosions: building, large_bang, large_brnl, verylarge_clsn, large_tumu
+
+PowerPlantExplode:
+	Inherits: BuildingExplode
+	Warhead@1Eff: CreateEffect
+		Explosions: large_twlt, large_bang, large_brnl, verylarge_clsn, large_tumu, powerplant
+
+SovietPowerPlantExplode:
+	Inherits: BuildingExplode
+	Warhead@1Eff: CreateEffect
+		Explosions: large_twlt, large_bang, large_brnl, verylarge_clsn, large_tumu, tesla_powerplant
+
+BurgerExplode:
+	Inherits: BuildingExplode
+	Warhead@1Eff: CreateEffect
+		Explosions: terrorist_explosion, large_twlt, large_bang, large_brnl, verylarge_clsn, large_tumu
+
+KirovExplode:
+	Inherits: UnitExplode
+	Warhead@2Dam: SpreadDamage
+		Spread: 426
+		Damage: 75
+		Falloff: 1000, 368, 135, 50, 18, 7, 0
+		DamageTypes: Prone50Percent, TriggerProne, ExplosionDeath
+
+KirovCrashExplode:
+	Warhead@1Eff: CreateEffect
+		Explosions: large_twlt, large_bang, large_brnl, verylarge_clsn, large_tumu
+		ValidTargets: Ground, Air
+	Warhead@1EffWater: CreateEffect
+		Explosions: huge_watersplash
+		ValidTargets: Water
+	Warhead@2Dam: SpreadDamage
+		Spread: 426
+		Damage: 75
+		Falloff: 1000, 368, 135, 50, 18, 7, 0
+		DamageTypes: Prone50Percent, TriggerProne, ExplosionDeath
+
+ApocExplode:
+	Inherits: UnitExplode
+	# Stock RA2 1.006 [APOC] Explodes=yes fires Primary [120mmx]
+	# with DeathWeaponDamageModifier=1.0: Damage=100, Warhead=[ApocAP] (CellSpread=.3, PercentAtMax=.5).
+	Warhead@2Dam: Ra2AreaDamage
+		CellSpread: 0.3
+		PercentAtMax: 0.5
+		Damage: 100
+		ArmorPercentages: 25, 25, 25, 75, 100, 100, 100, 100, 70, 60, 100
+		ValidTargets: Ground, Water, Air
+		AffectsParent: true
+		DamageTypes: Prone50Percent, TriggerProne, ExplosionDeath
+
+PlaneExplode:
+	Inherits: KirovExplode
+	Warhead@2Dam: SpreadDamage
+		Damage: 20
+
+# RA2 1.006 airborne crash death weapon:
+# uses Primary weapon with DeathWeaponDamageModifier=1.0.
+# - ORCA fires Primary [Maverick] (Damage=150, Warhead=[ORCAAP], CellSpread=0.4, PercentAtMax=1.0) -> max 1 cell hit!
+# - BEAG fires Primary [Maverick2] (Damage=200, Warhead=[ORCAAP], CellSpread=0.4, PercentAtMax=1.0) -> max 1 cell hit!
+# - Only aircraft with NO Primary (e.g. PDPLANE) fall through to [DefaultDeathWeapon] ([DeathWH], CellSpread=1.5, Strength*0.5).
+# Impact audio is played by RA2PlaneCrash/RA2HuskAudio at exact sound.ini volumes (GenAircraftCrash / ExplosionWaterLarge).
+PlaneCrashExplode:
+	Warhead@1Eff: CreateEffect
+		Explosions: large_twlt, large_bang, large_brnl, verylarge_clsn, large_tumu
+		ValidTargets: Ground, Air
+	Warhead@1EffWater: CreateEffect
+		Explosions: huge_watersplash
+		ValidTargets: Water
+	Warhead@2Dam: Ra2AreaDamage
+		CellSpread: 0.4
+		PercentAtMax: 1.0
+		Damage: 150
+		ArmorPercentages: 100, 100, 100, 100, 100, 100, 100, 100, 75, 100, 100
+		ValidTargets: Ground, Water, Air
+		AffectsParent: true
+		DamageTypes: Prone50Percent, TriggerProne, ExplosionDeath
+
+PlaneCrashExplodeBeag:
+	Inherits: PlaneCrashExplode
+	Warhead@2Dam: Ra2AreaDamage
+		Damage: 200
+
+PlaneCrashExplodeMig:
+	Inherits: PlaneCrashExplode
+	Warhead@2Dam: Ra2AreaDamage
+		Damage: 200
+		ArmorPercentages: 100, 100, 100, 100, 100, 100, 100, 100, 50, 100, 100
+
+# PDPLANE Primary is [ParaDropWeapon] (Damage=60, Warhead=[MaverickHE], CellSpread=1.0, PercentAtMax=0.5).
+PlaneCrashExplodeLarge:
+	Warhead@1Eff: CreateEffect
+		Explosions: large_twlt, large_bang, large_brnl, verylarge_clsn, large_tumu
+		ValidTargets: Ground, Air
+	Warhead@1EffWater: CreateEffect
+		Explosions: huge_watersplash
+		ValidTargets: Water
+	Warhead@2Dam: Ra2AreaDamage
+		CellSpread: 1.0
+		PercentAtMax: 0.5
+		Damage: 60
+		ArmorPercentages: 25, 25, 25, 100, 50, 50, 100, 75, 50, 25, 100
+		ValidTargets: Ground, Water, Air
+		AffectsParent: true
+		DamageTypes: Prone70Percent, TriggerProne, ExplosionDeath
+
+# SHAD Primary is [BlackHawkCannon] (Damage=35, Warhead=SA, single-cell).
+ShadCrashExplode:
+	Warhead@1Eff: CreateEffect
+		Explosions: large_twlt, large_bang, large_brnl, verylarge_clsn, large_tumu
+		ValidTargets: Ground, Air
+	Warhead@1EffWater: CreateEffect
+		Explosions: huge_watersplash
+		ValidTargets: Water
+	Warhead@2Dam: SpreadDamage
+		Spread: 128
+		Damage: 35
+		ValidTargets: Ground, Water, Air
+		DamageTypes: Prone50Percent, TriggerProne, ExplosionDeath
+
+# SPYP Primary is [SpyCameraWeapon] (Warhead=DummyWarhead -> 0 damage).
+SpypCrashExplode:
+	Warhead@1Eff: CreateEffect
+		Explosions: large_twlt, large_bang, large_brnl, verylarge_clsn, large_tumu
+		ValidTargets: Ground, Air
+	Warhead@1EffWater: CreateEffect
+		Explosions: huge_watersplash
+		ValidTargets: Water
+
+IvanBomber:
+	ReloadDelay: 50
+	Range: 1c512
+	RequiresActorTarget: true
+	TargetActorCenter: true
+	Projectile: InstantHit
+	Warhead@1Plant: Ra2PlantIvanBomb
+
+Sapper:
+	ReloadDelay: 100
+	Range: 1c512
+	TargetActorCenter: true
+	Report: icraatta.wav
+	ValidTargets: Ship
+	Projectile: InstantHit
+	Warhead@1Dam: SpreadDamage
+		Spread: 128
+		Damage: 2500
+		ValidTargets: Ship
+		DamageTypes: ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: large_twlt, large_bang
+		ImpactSounds: gexp14a.wav
+		ValidTargets: Ground, Water, Ship
+
+IvanBomberE:
+	Inherits: IvanBomber
+
+IvanBombDetonation:
+	Warhead@1Dam: Ra2AreaDamage
+		CellSpread: 1.5
+		PercentAtMax: 0.25
+		Damage: 400
+		ArmorPercentages: 100, 100, 100, 100, 100, 100, 100, 250, 20, 100, 100
+		ValidTargets: Ground, Water, Air, Underwater
+		AffectsParent: true
+		DamageTypes: PsychicDeath, Prone100Percent
+	Warhead@2Eff: CreateEffect
+		Explosions: ivan_explosion
+		ImpactSounds: gexpcraa.wav
+		ValidTargets: Ground, Water, Air
+
+IvanDeath:
+	ReloadDelay: 50
+	Range: 1c849
+	Report: icraatta.wav
+	Projectile: Bullet
+		Speed: 425
+		Blockable: false
+	Warhead@1Dam: SpreadDamage
+		Spread: 213
+		Damage: 400
+		Falloff: 1000, 368, 135, 50, 18, 7, 0
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 100
+			Light: 100
+			Medium: 100
+			Heavy: 100
+			Wood: 100
+			Steel: 250
+			Concrete: 20
+			Drone: 100
+			Rocket: 100
+		DamageTypes: PsychicDeath, Prone100Percent
+	Warhead@2Eff: CreateEffect
+		Explosions: ivan_explosion
+		ImpactSounds: gexpcraa.wav
+		ValidTargets: Ground, Water, Air
+	Warhead@NuclearSmudge: Ra2ImpactSmudge
+		Animations: NukeBall
+
+CRNuke:
+	ReloadDelay: 80
+	Range: 1c0
+	Projectile: Ra2IfvSuicide
+	Warhead@Radiation: Ra2Radiation
+		CellSpread: 5
+	Warhead@Damage: Ra2AreaDamage
+		CellSpread: 5
+		PercentAtMax: 0.25
+		# Stock RA2 1.006 [CRNuke] Damage=200 & [CRNUKEWH] Verses=100,100,100,90,50,50,60,150,20,100,100.
+		ArmorPercentages: 100, 100, 100, 90, 50, 50, 60, 150, 20, 100, 100
+		Damage: 200
+		ValidTargets: Ground, Water, Air
+		DestroysOre: true
+		DamageTypes: FlameDeath
+	Warhead@Effect: CreateEffect
+		# Stock RA2 1.006 [CRNUKEWH] AnimList=MININUKE (Suicide=yes skips Weapon.Report sound).
+		Explosions: terrorist_explosion
+		ValidTargets: Ground, Water, Air
+
+TerrorIFVExplosion:
+	Inherits: IvanDeath
+	-Warhead@NuclearSmudge:
+	ReloadDelay: 80
+	Warhead@1Dam: SpreadDamage
+		Spread: 1c0
+		Damage: 200
+		Falloff: 100, 75, 50, 25, 0
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 100
+			Light: 90
+			Medium: 50
+			Heavy: 50
+			Wood: 80
+			Steel: 150
+			Concrete: 100
+			Drone: 100
+			Rocket: 100
+	Warhead@2Eff: CreateEffect
+		Explosions: large_tumu
+
+TerrorBomb:
+	ReloadDelay: 10
+	Range: 4c0
+	Report: gexpbara.wav, gexpbarb.wav, gexpbarc.wav
+	Projectile: Bullet
+		Speed: 1c682
+	Warhead@1Dam: SpreadDamage
+		Spread: 426
+		Damage: 225
+		Falloff: 1024, 1024, 512, 512, 256, 256, 0
+		Versus:
+			None: 150
+			Flak: 100
+			Plate: 100
+			Light: 90
+			Medium: 50
+			Heavy: 50
+			Wood: 100
+			Steel: 150
+			Concrete: 30
+			Drone: 100
+			Rocket: 100
+		AffectsParent: true
+		DamageTypes: Prone70Percent, TriggerProne, FlameDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: terrorist_explosion
+		ValidTargets: Ground, Water, Air
+
+CRTerrorBomb:
+	Inherits: TerrorBomb
+	Warhead@1Dam: SpreadDamage
+		Damage: 250
+
+NukePayload:
+	ValidTargets: Ground, Water, Air
+	# RA2 [NUKE]: CellSpread=10, PercentAtMax=.02 (100%->2% over 5-cell radius in OpenRA terms)
+	Warhead@1Dam_impact: SpreadDamage
+		Spread: 8c0
+		Damage: 600
+		Falloff: 100, 2
+		ValidTargets: Ground, Water, Air
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 100
+			Light: 200
+			Medium: 100
+			Heavy: 100
+			Wood: 60
+			Steel: 100
+			Concrete: 8
+			Drone: 100
+			Rocket: 100
+		AffectsParent: true
+		DamageTypes: Prone50Percent, TriggerProne, RadiationDeath
+	Warhead@2Res_impact: DestroyResource
+		Size: 10
+	Warhead@3Eff_impact: CreateEffect
+		Explosions: nuke_explosion
+		ImpactSounds: snukexpl.wav
+		ValidTargets: Ground, Water, Air
+	Warhead@4Radiation: CreateTintedCells
+		Spread: 2c512
+		Falloff: 100, 75, 50, 25, 0
+		Level: 750
+		MaxLevel: 2500
+		ShowOverlay: false
+		RadiationLightLevel: 500
+		RadiationLightRadius: 2688
+
+atomic:
+	Inherits: NukePayload
+	# Original art.ini [NUKETO] StartSound=NukeLaunch, separate from the global siren.
+	Report: snuklaun.wav
+	-Warhead@1Dam_impact:
+	-Warhead@2Res_impact:
+	-Warhead@3Eff_impact:
+	-Warhead@4Radiation:
+	Warhead@Payload: Ra2NuclearPayload
+		Weapon: Ra2AtomicDetonation
+	Warhead@21Shake: ShakeScreen
+		Duration: 20
+		Intensity: 5
+		Multiplier: 1,1
+	Warhead@7FlashEffect: FlashPaletteEffect
+		Duration: 20
+		FlashType: Nuke
+
+Ra2AtomicDetonation:
+	Inherits: NukePayload
+	Warhead@1Dam_impact: Ra2AreaDamage
+		Nuclear: true
+		DamageTypes: Prone100Percent, TriggerProne, RadiationDeath
+	-Warhead@3Eff_impact:
+	Warhead@NuclearVisual: Ra2NuclearExplosion
+	-Warhead@4Radiation:
+
+demobomb:
+	ReloadDelay: 80
+	Range: 1c0
+	Projectile: Ra2IfvSuicide
+	Warhead@Radiation: Ra2Radiation
+		CellSpread: 8
+		RadLevel: 100
+	Warhead@Damage: Ra2AreaDamage
+		CellSpread: 8
+		PercentAtMax: 0.1
+		# Stock RA2 1.006 / YR 1.001 [Demobomb] Damage=300 & [DemobombWH] CellSpread=8, PercentAtMax=.1, Verses=100,100,100,100,50,50,80,150,10,100,100.
+		ArmorPercentages: 100, 100, 100, 100, 50, 50, 80, 150, 10, 100, 100
+		Damage: 300
+		ValidTargets: Ground, Water, Air
+		DestroysOre: true
+		DamageTypes: FlameDeath
+	Warhead@Effect: CreateEffect
+		# Stock RA2 1.006 / YR 1.001 [DemobombWH] AnimList=DEMTEXP; DieSound=DemoTruckDie (vdemdiea.wav) plays on DTRUCK death.
+		Explosions: demotruck_explosion
+		ValidTargets: Ground, Water, Air
+
+Demolish:
+	Warhead@1Dam: SpreadDamage
+		DamageTypes: DefaultDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: large_twlt
+		ImpactSounds: gexp14a.wav, gexp14b.wav, gexp14c.wav, gexp14d.wav
+
+# RA2 1.006 death debris (BounceClass Gravity=1.4, AnimTypeClass unloaded MaxZVel=3.5 quirk, HE / TankOGas impact warheads).
+^DeathDebrisHE:
+	Warhead@1Dam: Ra2AreaDamage
+		CellSpread: 0.5
+		PercentAtMax: 0.5
+		Damage: 20
+		ArmorPercentages: 100, 90, 80, 70, 35, 35, 75, 40, 20, 80, 100
+		ValidTargets: Ground, Water, Air
+		AffectsParent: true
+		DestroysOre: true
+		DamageTypes: Prone70Percent, TriggerProne, ExplosionDeath
+
+^DeathDebrisLargeMetallic:
+	Inherits: ^DeathDebrisHE
+	Projectile: RA2Debris
+		Voxel: false
+		MaxXYVel: 25
+		ZVelocity: 25, 44
+		Gravity: 1.4
+		Duration: 75
+		Elasticity: 0
+		AngularVelocity: 0, 0
+		RandomRate: 220, 600
+		ExpireSequence: small_twlt
+		ExpireSounds: gexp06a.wav
+		ExpireTwlt36Smudge: true
+
+^DeathDebrisSmallMetallic:
+	Inherits: ^DeathDebrisHE
+	Warhead@1Dam: Ra2AreaDamage
+		Damage: 10
+	Projectile: RA2Debris
+		Voxel: false
+		MaxXYVel: 30
+		ZVelocity: 20, 34
+		Gravity: 1.4
+		Duration: 75
+		Elasticity: 0
+		AngularVelocity: 0, 0
+		RandomRate: 220, 600
+		# twlt024.shp is missing in ra2.mix; AnimClass spawns a non-null TWLT024 AnimType that deletes itself silently while still dealing HE damage.
+
+DeathDebrisDBRI-WM1:
+	Projectile: RA2Debris
+		Image: dbri-wm1
+		Voxel: false
+		MaxXYVel: 30
+		ZVelocity: 20, 34
+		Gravity: 1.4
+		Duration: 75
+		Elasticity: 0
+		AngularVelocity: 0, 0
+		RandomRate: 220, 600
+
+DeathDebrisDBRI-WM2:
+	Projectile: RA2Debris
+		Image: dbri-wm2
+		Voxel: false
+		MaxXYVel: 30
+		ZVelocity: 20, 34
+		Gravity: 1.4
+		Duration: 75
+		Elasticity: 0
+		AngularVelocity: 0, 0
+		RandomRate: 220, 600
+
+DeathDebrisDBRI-WM3:
+	Projectile: RA2Debris
+		Image: dbri-wm3
+		Voxel: false
+		MaxXYVel: 30
+		ZVelocity: 20, 34
+		Gravity: 1.4
+		Duration: 75
+		Elasticity: 0
+		AngularVelocity: 0, 0
+		RandomRate: 220, 600
+
+DeathDebrisDBRI-WM4:
+	Projectile: RA2Debris
+		Image: dbri-wm4
+		Voxel: false
+		MaxXYVel: 15
+		ZVelocity: 40, 74
+		Gravity: 1.4
+		Duration: 75
+		Elasticity: 0
+		AngularVelocity: 0, 0
+		RandomRate: 220, 600
+
+DeathDebrisDBRI-WM5:
+	Projectile: RA2Debris
+		Image: dbri-wm5
+		Voxel: false
+		MaxXYVel: 5
+		ZVelocity: 30, 54
+		Gravity: 1.4
+		Duration: 75
+		Elasticity: 0
+		AngularVelocity: 0, 0
+		RandomRate: 220, 600
+
+DeathDebrisDBRI-WM6:
+	Projectile: RA2Debris
+		Image: dbri-wm6
+		Voxel: false
+		MaxXYVel: 10
+		ZVelocity: 40, 74
+		Gravity: 1.4
+		Duration: 75
+		Elasticity: 0
+		AngularVelocity: 0, 0
+		RandomRate: 220, 600
+
+DeathDebrisDBRIS1LG:
+	Inherits: ^DeathDebrisLargeMetallic
+	Projectile: RA2Debris
+		Image: dbris1lg
+		Smoke: true
+		TrailerSeparation: 2
+
+DeathDebrisDBRIS1SM:
+	Inherits: ^DeathDebrisSmallMetallic
+	Projectile: RA2Debris
+		Image: dbris1sm
+
+DeathDebrisDBRIS2LG:
+	Inherits: ^DeathDebrisLargeMetallic
+	Projectile: RA2Debris
+		Image: dbris2lg
+
+DeathDebrisDBRIS2SM:
+	Inherits: ^DeathDebrisSmallMetallic
+	Projectile: RA2Debris
+		Image: dbris2sm
+
+DeathDebrisDBRIS3LG:
+	Inherits: ^DeathDebrisLargeMetallic
+	Projectile: RA2Debris
+		Image: dbris3lg
+
+DeathDebrisDBRIS3SM:
+	Inherits: ^DeathDebrisSmallMetallic
+	Projectile: RA2Debris
+		Image: dbris3sm
+
+DeathDebrisDBRIS4LG:
+	Inherits: ^DeathDebrisLargeMetallic
+	Projectile: RA2Debris
+		Image: dbris4lg
+
+DeathDebrisDBRIS4SM:
+	Inherits: ^DeathDebrisSmallMetallic
+	Projectile: RA2Debris
+		Image: dbris4sm
+
+DeathDebrisDBRIS5LG:
+	Inherits: ^DeathDebrisLargeMetallic
+	Projectile: RA2Debris
+		Image: dbris5lg
+		Smoke: true
+		TrailerSeparation: 2
+
+DeathDebrisDBRIS5SM:
+	Inherits: ^DeathDebrisSmallMetallic
+	Projectile: RA2Debris
+		Image: dbris5sm
+
+DeathDebrisDBRIS6LG:
+	Inherits: ^DeathDebrisLargeMetallic
+	Projectile: RA2Debris
+		Image: dbris6lg
+
+DeathDebrisDBRIS6SM:
+	Inherits: ^DeathDebrisSmallMetallic
+	Projectile: RA2Debris
+		Image: dbris6sm
+
+DeathDebrisDBRIS7LG:
+	Inherits: ^DeathDebrisLargeMetallic
+	Projectile: RA2Debris
+		Image: dbris7lg
+
+DeathDebrisDBRIS7SM:
+	Inherits: ^DeathDebrisSmallMetallic
+	Projectile: RA2Debris
+		Image: dbris7sm
+
+DeathDebrisDBRIS8LG:
+	Inherits: ^DeathDebrisLargeMetallic
+	Projectile: RA2Debris
+		Image: dbris8lg
+		Smoke: true
+		TrailerSeparation: 2
+
+DeathDebrisDBRIS8SM:
+	Inherits: ^DeathDebrisSmallMetallic
+	Projectile: RA2Debris
+		Image: dbris8sm
+
+DeathDebrisDBRIS9LG:
+	Inherits: ^DeathDebrisLargeMetallic
+	Projectile: RA2Debris
+		Image: dbris9lg
+
+DeathDebrisDBRIS9SM:
+	Inherits: ^DeathDebrisSmallMetallic
+	Projectile: RA2Debris
+		Image: dbris9sm
+
+DeathDebrisDBRS10LG:
+	Inherits: ^DeathDebrisLargeMetallic
+	Projectile: RA2Debris
+		Image: dbrs10lg
+
+DeathDebrisDBRS10SM:
+	Inherits: ^DeathDebrisSmallMetallic
+	Projectile: RA2Debris
+		Image: dbrs10sm
+		RandomRate: 350, 450
+
+DeathDebrisTIRE:
+	Projectile: RA2Debris
+		Image: tire
+		Voxel: true
+		MaxXYVel: 10
+		ZVelocity: 28, 32
+		Gravity: 1.4
+		Duration: 150
+		Elasticity: 80
+		AngularVelocity: 12, 24
+		RandomRate: 900, 900
+
+DeathDebrisPIECE:
+	Projectile: RA2Debris
+		Image: piece
+		Voxel: true
+		MaxXYVel: 15
+		ZVelocity: 24, 28
+		Gravity: 1.4
+		Duration: 75
+		Elasticity: 0
+		AngularVelocity: 5, 9
+		RandomRate: 900, 900
+		ExpireSequence: small_twlt
+		ExpireSounds: gexp06a.wav
+		ExpireTwlt36Smudge: true
+	Warhead@1Dam: Ra2AreaDamage
+		CellSpread: 0.5
+		PercentAtMax: 0.9
+		Damage: 5
+		ArmorPercentages: 90, 90, 90, 80, 60, 25, 100, 50, 10, 90, 100
+		ValidTargets: Ground, Water, Air
+		AffectsParent: true
+		DestroysOre: true
+		DamageTypes: Prone50Percent, TriggerProne, FlameDeath
+
+DeathDebrisGASTANK:
+	Projectile: RA2Debris
+		Image: gastank
+		Voxel: true
+		MaxXYVel: 8
+		ZVelocity: 30, 35
+		Gravity: 1.4
+		Duration: 100
+		Elasticity: 0
+		AngularVelocity: 9, 15
+		RandomRate: 900, 900
+		ExpireSequence: small_twlt
+		ExpireSounds: gexp06a.wav
+		ExpireTwlt36Smudge: true
+	Warhead@1Dam: Ra2AreaDamage
+		CellSpread: 0.5
+		PercentAtMax: 0.9
+		Damage: 20
+		ArmorPercentages: 90, 90, 90, 80, 60, 25, 100, 50, 10, 90, 100
+		ValidTargets: Ground, Water, Air
+		AffectsParent: true
+		DestroysOre: true
+		DamageTypes: Prone50Percent, TriggerProne, FlameDeath
+

@@ -1,0 +1,118 @@
+Container@RA2_MAIN_SETTINGS_PANEL:
+	Logic: SettingsLogic
+		ButtonStride: 0, 42
+		Panels:
+			DISPLAY_PANEL: Display
+			AUDIO_PANEL: Audio
+			INPUT_PANEL: Input
+			HOTKEYS_PANEL: Hotkeys
+			ADVANCED_PANEL: Advanced
+	X: (WINDOW_RIGHT - WIDTH) / 2
+	Y: (WINDOW_BOTTOM - HEIGHT) / 2
+	Width: 800
+	Height: 600
+	Children:
+		ColorBlock@BLACKOUT:
+			X: (800 - WINDOW_RIGHT) / 2
+			Y: (600 - WINDOW_BOTTOM) / 2
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+			Color: 000000
+		Image@OPTIONS_BACKDROP:
+			Width: 632
+			Height: 568
+			ImageCollection: ra2-skirmish
+			ImageName: left
+			IgnoreMouseOver: true
+		Image@BOTTOM_TRIM:
+			Y: 568
+			Width: 632
+			Height: 32
+			ImageCollection: ra2-mainmenu
+			ImageName: bottom-trim
+			IgnoreMouseOver: true
+		Image@OPTIONS_SIDEBAR:
+			X: 632
+			Width: 168
+			Height: 600
+			ImageCollection: ra2-mainmenu
+			ImageName: extras-sidebar
+			IgnoreMouseOver: true
+		Image@OPTIONS_HEADER:
+			X: 632
+			Width: 168
+			Height: 36
+			ImageCollection: ra2-mainmenu
+			ImageName: options-header
+			IgnoreMouseOver: true
+		Button@RESET_BUTTON:
+			X: 632
+			Y: 493
+			Width: 168
+			Height: 42
+			Text: Reset
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			VisualHeight: 0
+			LeftMargin: 14
+			RightMargin: 2
+			Background: ra2-retail-menu-button
+		Button@BACK_BUTTON:
+			Key: escape
+			X: 632
+			Y: 535
+			Width: 168
+			Height: 42
+			Text: Main Menu
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			VisualHeight: 0
+			LeftMargin: 14
+			RightMargin: 2
+			Background: ra2-retail-menu-button
+		Container@SETTINGS_TAB_CONTAINER:
+			X: 632
+			Y: 199
+			Width: 168
+			Height: 210
+			Children:
+				Button@BUTTON_TEMPLATE:
+					Width: 168
+					Height: 42
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-retail-menu-button
+		Container@PANEL_CONTAINER:
+			Width: PARENT_RIGHT
+			Height: PARENT_BOTTOM
+			Children:
+				Container@PANEL_TEMPLATE:
+					X: 20
+					Y: 50
+					Width: 592
+					Height: 499
+		Label@OPTIONS_HELP:
+			X: 9
+			Y: 575
+			Width: 613
+			Height: 22
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			IgnoreMouseOver: true
+		RA2MenuTransition@OPTIONS_WARNING:
+			Width: 800
+			Height: 600
+			IgnoreMouseOver: true
+		TooltipContainer@SETTINGS_TOOLTIP_CONTAINER:
+

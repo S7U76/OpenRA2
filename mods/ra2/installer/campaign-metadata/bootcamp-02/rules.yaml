@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: Welcome to Advanced Boot Camp, Commander. This field exercise covers combined-arms tactics, armored support, base defense, and coordinated assaults against fortified positions.\n\nObjective 1: Expand your base and assemble a combined-arms strike force.\n\nObjective 2: Destroy all opposing forces in the advanced training grounds.
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800b02.shp
+		LoadScreenPalette: ldscrna.pal
+		LoadMessage: Boot Camp 02: Advanced Training - Fort Bradley
+		LoadBriefing: Objective 1: Build combined-arms forces and defenses.\nObjective 2: Clear the advanced training grounds.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Sergeant
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 100
+			Gems: 200

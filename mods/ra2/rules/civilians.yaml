@@ -1,0 +1,131 @@
+civ1:
+	Inherits: ^CivilianInfantry
+	Voiced:
+		VoiceSet: CivilianAlliedFemaleVoice
+
+civ2:
+	Inherits: ^CivilianInfantry
+	Voiced:
+		VoiceSet: CivilianThinMaleVoice
+
+civ3:
+	Inherits: ^CivilianInfantry
+
+civa:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: Texan
+	Voiced:
+		VoiceSet: CivilianTexanVoice
+
+civb:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: Texan
+	Voiced:
+		VoiceSet: CivilianTexanVoice
+
+civc:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: Texan
+	Voiced:
+		VoiceSet: CivilianTexanVoice
+
+civbbp:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: Baseball Player
+
+civbfm:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: Beach Fat Male
+	-WithInfantryBody:
+	WithInfantryBody:
+		IdleSequences: idle1
+		StandSequences: stand
+	Voiced:
+		VoiceSet: CivilianFatMaleVoice
+
+civbf:
+	Inherits: ^CivilianInfantry
+	Voiced:
+		VoiceSet: CivilianAlliedFemaleVoice
+	Tooltip:
+		Name: Beach Fat Female
+	-WithInfantryBody:
+	WithInfantryBody:
+		IdleSequences: idle1
+		StandSequences: stand
+
+civbtm:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: Beach Thin Male
+	-WithInfantryBody:
+	WithInfantryBody:
+		IdleSequences: idle1
+		StandSequences: stand
+	Voiced:
+		VoiceSet: CivilianThinMaleVoice
+
+civsfm:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: Snow Fat Male
+	Voiced:
+		VoiceSet: CivilianSnowFatMaleVoice
+
+civsf:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: Snow Fat Male
+	Voiced:
+		VoiceSet: CivilianSovietFemaleVoice
+
+civstm:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: Snow Thin Male
+	Voiced:
+		VoiceSet: CivilianSnowThinMaleVoice
+
+vladimir:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: Vladimir
+		GenericVisibility: None
+	WithInfantryBody:
+		IdleSequences: idle1, idle2
+	Voiced:
+		VoiceSet: VladimirVoice
+
+pentgen:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: Pentagon General
+		GenericVisibility: None
+	Voiced:
+		VoiceSet: GIVoice
+
+ssrv:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: Secret Service
+		GenericVisibility: None
+	Voiced:
+		VoiceSet: SecretServiceVoice
+
+pres:
+	Inherits: ^CivilianInfantry
+	Tooltip:
+		Name: President
+		GenericVisibility: None
+	-WithInfantryBody:
+	WithInfantryBody:
+		IdleSequences: idle1
+		StandSequences: stand
+	Voiced:
+		VoiceSet: CivilianFatMaleVoice
+

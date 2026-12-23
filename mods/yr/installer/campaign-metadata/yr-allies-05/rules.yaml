@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: Yuri has established cloning facilities in Sydney, Australia. It is believed he plans to clone the world leaders. We must put an end to this operation at any cost. \n \n Objective 1: Find and destroy Yuri's Cloning Vats. \n Objective 2: Destroy Yuri's remaining forces.
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800a05.shp
+		LoadScreenPalette: ls800a05.pal
+		LoadMessage: Operation: Clones Down Under - Location: Sydney, Australia
+		LoadBriefing: Objective 1: Find and destroy Yuri's Cloning Facilities. \n Objective 2: Destroy Yuri's remaining forces.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

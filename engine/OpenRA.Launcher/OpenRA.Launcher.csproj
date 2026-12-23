@@ -1,0 +1,42 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName Condition="'$(LauncherName)' != ''">$(LauncherName)</AssemblyName>
+    <AssemblyName Condition="'$(LauncherName)' == ''">OpenRA</AssemblyName>
+    <IsPublishable Condition="'$(CopyGenericLauncher)' == 'False'">false</IsPublishable>
+    <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BundleRA2Runtime)' == 'true'">
+    <ProjectReference Include="..\OpenRA.Platforms.Default\OpenRA.Platforms.Default.csproj" />
+    <ProjectReference Include="..\OpenRA.Mods.Common\OpenRA.Mods.Common.csproj" />
+    <ProjectReference Include="..\OpenRA.Mods.Cnc\OpenRA.Mods.Cnc.csproj" />
+    <ProjectReference Include="..\..\OpenRA.Mods.RA2\OpenRA.Mods.RA2.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- PERF: background (concurrent) workstation GC + tiered PGO - trims pause spikes during heavy battles. -->
+    <RuntimeHostConfigurationOption Include="System.GC.Concurrent" Value="true" Trim="false" />
+    <RuntimeHostConfigurationOption Include="System.Runtime.TieredPGO" Value="true" Trim="false" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(RunConfiguration)' == 'Red Alert'">
+    <StartAction>Project</StartAction>
+    <StartArguments>Engine.EngineDir=".." Game.Mod=ra</StartArguments>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RunConfiguration)' == 'Dune 2000'">
+    <StartAction>Project</StartAction>
+    <StartArguments>Engine.EngineDir=".." Game.Mod=d2k</StartArguments>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RunConfiguration)' == 'Tiberian Dawn'">
+    <StartAction>Project</StartAction>
+    <StartArguments>Engine.EngineDir=".." Game.Mod=cnc</StartArguments>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RunConfiguration)' == 'Tiberian Sun'">
+    <StartAction>Project</StartAction>
+    <StartArguments>Engine.EngineDir=".." Game.Mod=ts</StartArguments>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="App.config" />
+    <ProjectReference Include="..\OpenRA.Game\OpenRA.Game.csproj" />
+    <AdditionalFiles Include="Properties/launchSettings.json" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,26 @@
+OpenRA2 Windows x64 (Red Alert 2 & Yuri's Revenge) - Content Import
+
+This open-source distribution contains ZERO EA game files. All original
+Red Alert 2 and Yuri's Revenge archives, voices, movies, UI artwork, voxel
+unit sprites, campaigns, and official skirmish maps are extracted and
+generated locally from your own official installation.
+
+1. During Setup, select your official Red Alert 2 and English Yuri's Revenge
+   installation folder (containing ra2.mix, ra2md.mix, language.mix,
+   langmd.mix, expandmd01.mix, MULTI.MIX, multimd.mix, MAPS01.MIX,
+   MAPS02.MIX, mapsmd03.mix, MOVIES01.MIX/MOVIES02.MIX, and Taunts;
+   theme.mix, thememd.mix, and movmd03.mix are optional).
+   Setup automatically imports the archives and generates all required assets
+   into %LOCALAPPDATA%\OpenRA2\Content\ReleaseArt\current.
+
+2. If you skipped import during Setup (or want to re-import later), run from
+   PowerShell or Command Prompt inside the OpenRA2 installation folder:
+      .\OpenRA.AssetGenerator.exe --import-game "X:\Your Red Alert 2 installation"
+   (or: .\OpenRA2.exe --import-game "X:\Your Red Alert 2 installation")
+
+3. Launch RA2Launcher.exe (to choose Red Alert 2, Yuri's Revenge, or external
+   mods) or run OpenRA2.exe directly. External mods go into:
+      %LOCALAPPDATA%\OpenRA2\Content\mods\<ModName>\
+
+This project is not endorsed by or affiliated with EA or its licensors.
+This product includes IP2Location LITE data available at https://lite.ip2location.com.

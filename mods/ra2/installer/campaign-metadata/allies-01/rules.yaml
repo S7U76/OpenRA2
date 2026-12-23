@@ -1,0 +1,155 @@
+World:
+	MissionData:
+		Briefing: The Soviets have invaded. They outnumber us ten to one. You must assist special agent Tanya in New York. We are marshaling our forces as fast as we can, Commander, but we need time. A small American base, Fort Bradley, is in the New York area. If you can make contact, they may be able to assist in the defense of New York. Tanya will be moving through a chaotic battlefield. Keep your eye out for targets of opportunity and watch for new mission objectives.\n\nObjective 1: Destroy the Soviet Dreadnought fleet.\n\nObjective 2: Make contact with Fort Bradley.\n\nObjective 3: Keep Tanya alive.
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800a01.shp
+		LoadScreenPalette: ldscrna.pal
+		LoadMessage: Operation: Lone Guardian - Location: New York
+		LoadBriefing: Objective 1: Destroy the Soviet Dreadnought fleet.\nObjective 2: Make contact with Fort Bradley.\nObjective 3: Keep Tanya alive.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Sergeant
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100
+
+# Exact 1.006 all01t.map local rule overrides
+tany:
+	Health:
+		HP: 250
+	Buildable:
+		Prerequisites: ~disabled
+
+gacnst:
+	-Sellable:
+
+canewy04:
+	Health:
+		HP: 10000
+
+canewy12:
+	Health:
+		HP: 50000
+	Armor:
+		Type: Steel
+
+canewy18:
+	Health:
+		HP: 50000
+	Armor:
+		Type: Steel
+
+capars04:
+	Health:
+		HP: 50000
+	Armor:
+		Type: Steel
+
+cop:
+	Health:
+		HP: 40
+
+# Exact 1.006 all01t.map TechLevel restrictions (Player House TechLevel=3 + explicit TechLevel=-1 / 12 overrides)
+gaweap:
+	Buildable:
+		Prerequisites: ~disabled
+
+gayard:
+	Buildable:
+		Prerequisites: ~disabled
+
+gaairc:
+	Buildable:
+		Prerequisites: ~disabled
+
+amradr:
+	Buildable:
+		Prerequisites: ~disabled
+
+gawall:
+	Buildable:
+		Prerequisites: ~disabled
+
+gadept:
+	Buildable:
+		Prerequisites: ~disabled
+
+gatech:
+	Buildable:
+		Prerequisites: ~disabled
+
+atesla:
+	Buildable:
+		Prerequisites: ~disabled
+
+dog:
+	Buildable:
+		Prerequisites: ~disabled
+
+jumpjet:
+	Buildable:
+		Prerequisites: ~disabled
+
+nawall:
+	Buildable:
+		Prerequisites: ~disabled
+
+nayard:
+	Buildable:
+		Prerequisites: ~disabled
+
+natech:
+	Buildable:
+		Prerequisites: ~disabled
+
+naweap:
+	Buildable:
+		Prerequisites: ~disabled
+
+narefn:
+	Buildable:
+		Prerequisites: ~disabled
+
+naradr:
+	Buildable:
+		Prerequisites: ~disabled
+
+nadept:
+	Buildable:
+		Prerequisites: ~disabled
+
+nasam:
+	Buildable:
+		Prerequisites: ~disabled
+
+naflak:
+	Buildable:
+		Prerequisites: ~disabled
+
+tesla:
+	Buildable:
+		Prerequisites: ~disabled
+
+ivan:
+	Buildable:
+		Prerequisites: ~disabled
+
+dron:
+	Buildable:
+		Prerequisites: ~disabled
+
+htk:
+	Buildable:
+		Prerequisites: ~disabled
+
+shk:
+	Buildable:
+		Prerequisites: ~disabled
+
+flakt:
+	Buildable:
+		Prerequisites: ~disabled

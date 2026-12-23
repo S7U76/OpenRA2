@@ -1,0 +1,57 @@
+pcv:
+	idle: pcv
+
+smin:
+	idle: smin
+	turret: smintur
+
+ltnk:
+	idle: ltnk
+	turret: ltnktur
+
+ytnk:
+	idle: ytnk
+	turret: ytnktur
+
+caos:
+	idle: caos
+
+tele:
+	idle: tele
+	turret: teletur
+
+mind:
+	idle: mind
+
+disk:
+	idle: disk
+	turret: disktur
+
+yhvr:
+	idle: yhvr
+
+bsub:
+	idle: bsub
+
+yaggun:
+	turret: yaggun
+
+robo:
+	idle: robo
+	turret: robotur
+
+bfrt:
+	idle: bfrt
+
+schp:
+	idle: schp
+
+schd:
+	idle: schd
+	turret: schdtur
+
+spyp:
+	idle: spyp
+
+bpln:
+	idle: bpln

@@ -1,0 +1,243 @@
+ggi:
+	Inherits: ^ArmedInfantry
+	Inherits@MC: ^MindControllable
+	Defaults:
+		Filename: ggi.shp
+	stand:
+		Start: 0
+		Facings: 8
+	run:
+		Start: 8
+		Length: 6
+		Facings: 8
+		Tick: 120
+	idle1:
+		Start: 56
+		Length: 15
+		Tick: 120
+	idle2:
+		Start: 71
+		Length: 15
+		Tick: 120
+	prone-run:
+		Start: 86
+		Length: 6
+		Facings: 8
+		Tick: 80
+	die1:
+		Start: 134
+		Length: 15
+		Tick: 80
+	die2:
+		Start: 149
+		Length: 15
+		Tick: 80
+	liedown:
+		Start: 164
+		Length: 2
+		Facings: 8
+		Tick: 80
+	standup:
+		Start: 180
+		Length: 2
+		Facings: 8
+		Tick: 80
+	cheer:
+		Start: 196
+		Length: 8
+		Tick: 120
+	shoot:
+		Start: 204
+		Length: 6
+		Facings: 8
+		Tick: 80
+	prone-shoot:
+		Start: 252
+		Length: 6
+		Facings: 8
+		Tick: 80
+	deploy:
+		Start: 300
+		Length: 15
+		Tick: 40
+	undeploy:
+		Frames: 314, 313, 312, 311, 310, 309, 308, 307, 306, 305, 304, 303, 302, 301, 300
+		Length: 15
+		Tick: 40
+	deployed:
+		Start: 315
+		Facings: 8
+	shoot-deployed:
+		Start: 323
+		Length: 6
+		Facings: 8
+		Tick: 80
+	paradrop:
+		Start: 371
+	icon:
+		Filename: gdgiicon.shp
+
+boris:
+	Inherits: ^ArmedInfantry
+	Defaults:
+		Filename: boris.shp
+	stand:
+		Start: 0
+		Facings: 8
+	run:
+		Start: 8
+		Length: 6
+		Facings: 8
+		Tick: 120
+	idle1:
+		Start: 56
+		Length: 15
+		Tick: 120
+	idle2:
+		Start: 71
+		Length: 20
+		Tick: 120
+	prone-run:
+		Start: 91
+		Length: 6
+		Facings: 8
+		Tick: 80
+	die1:
+		Start: 139
+		Length: 15
+		Tick: 80
+	die2:
+		Start: 154
+		Length: 15
+		Tick: 80
+	shoot:
+		Start: 169
+		Length: 6
+		Facings: 8
+		Tick: 80
+	prone-shoot:
+		Start: 217
+		Length: 6
+		Facings: 8
+		Tick: 80
+	liedown:
+		Start: 265
+		Length: 2
+		Facings: 8
+		Tick: 80
+	standup:
+		Start: 281
+		Length: 2
+		Facings: 8
+		Tick: 80
+	paradrop:
+		Start: 292
+	cheer:
+		Start: 297
+		Length: 8
+		Tick: 120
+	icon:
+		Filename: brisicon.shp
+
+garobo:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ggrobo.shp
+		Offset: 0, -30, 30
+	make:
+		Filename: ggrobomk.shp
+		Length: 20
+		ShadowStart: 20
+	idle-lights:
+		Filename: ggrobo_a.shp
+		Length: 20
+		ShadowStart: 40
+		Tick: 120
+	damaged-idle-lights:
+		Filename: ggrobo_a.shp
+		Start: 20
+		Length: 20
+		ShadowStart: 60
+		Tick: 120
+	icon:
+		Filename: rbccicon.shp
+
+nabnkr:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ngbnkr.shp
+		Offset: 0, -30, 30
+	idle:
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	critical-idle:
+		Start: 2
+		ShadowStart: 6
+	make:
+		Filename: ngbnkrmk.shp
+		Length: 25
+		ShadowStart: 25
+	icon:
+		Filename: bnkricon.shp
+
+naindp:
+	Inherits: ^Structure
+	Defaults:
+		Filename: ngindp.shp
+		Offset: 0, -45, 45
+	make:
+		Filename: ngindpmk.shp
+		Length: 26
+		ShadowStart: 26
+	idle-lights:
+		Filename: ngindp_a.shp
+		Length: 13
+		ShadowStart: 26
+		Tick: 100
+	damaged-idle-lights:
+		Filename: ngindp_a.shp
+		Start: 13
+		Length: 13
+		ShadowStart: 39
+		Tick: 100
+	icon:
+		Filename: indpicon.shp
+
+robo:
+	Inherits@MC: ^MindControllable
+	Defaults:
+		Filename: roboicon.shp
+	icon:
+		Filename: roboicon.shp
+	muzzle:
+		Filename: gunfire.shp
+		Length: *
+		Offset: 0, 0, 50
+
+bfrt:
+	Inherits@MC: ^MindControllable
+	Defaults:
+		Filename: bfrticon.shp
+	icon:
+		Filename: bfrticon.shp
+
+schp:
+	Inherits@MC: ^MindControllable
+	Defaults:
+		Filename: schpicon.shp
+	icon:
+		Filename: schpicon.shp
+
+spyp:
+	Defaults:
+		Filename: spypicon.shp
+	icon:
+		Filename: spypicon.shp
+
+bpln:
+	Defaults:
+		Filename: xxicon.shp
+	icon:
+		Filename: xxicon.shp

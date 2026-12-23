@@ -1,0 +1,27 @@
+^Infantry:
+	YrGrindable:
+
+^Vehicle:
+	YrGrindable:
+	ProductionCostMultiplier@INDPLANT:
+		Multiplier: 75
+		Prerequisites: indplant
+
+^Ship:
+	ProductionCostMultiplier@INDPLANT:
+		Multiplier: 75
+		Prerequisites: indplant
+
+^Building:
+	WithIronCurtainLighting@FORCESHIELD:
+		Condition: force-shield
+		ColorMultiplier: 0.35, 0.7, 2.0
+		RequiresCondition: force-shield
+	DamageMultiplier@FORCESHIELD:
+		Modifier: 0
+		RequiresCondition: force-shield
+	TimedConditionBar@FORCESHIELD:
+		Condition: force-shield
+		Color: 44AAFF
+	ExternalCondition@FORCESHIELD:
+		Condition: force-shield

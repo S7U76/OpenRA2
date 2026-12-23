@@ -1,0 +1,1601 @@
+# Verified Yuri's Revenge civilian, landmark, tech, and campaign sprite sequences.
+
+arnd:
+	Inherits@MC: ^MindControllable
+	Defaults:
+		Filename: arnd.shp
+	idle1:
+		Start: 0
+		Length: 1
+	idle2:
+		Start: 0
+		Length: 1
+	cheer:
+		Start: 0
+		Length: 1
+	panic-stand:
+		Start: 0
+		Facings: 8
+	panic-run:
+		Start: 16
+		Length: 6
+		Facings: 8
+		Tick: 80
+	liedown:
+		Start: 0
+		Length: 1
+		Facings: 8
+	standup:
+		Start: 0
+		Length: 1
+		Facings: 8
+	stand:
+		Start: 0
+		Facings: 8
+	paradrop:
+		Start: 0
+	prone-stand:
+		Start: 0
+		Facings: 8
+	prone-run:
+		Start: 0
+		Length: 1
+		Facings: 8
+	prone-shoot:
+		Start: 0
+		Length: 1
+		Facings: 8
+	run:
+		Start: 16
+		Length: 6
+		Facings: 8
+		Tick: 100
+	shoot:
+		Start: 80
+		Length: 6
+		Facings: 8
+		Tick: 80
+	die1:
+		Start: 134
+		Length: 15
+		Tick: 80
+	die2:
+		Start: 149
+		Length: 15
+		Tick: 80
+	die4:
+		Filename: electro.shp
+		Length: *
+		Tick: 80
+	die5:
+		Filename: nukedie.shp
+		Length: *
+		Tick: 50
+	die6:
+		Filename: virusd.shp
+		Length: *
+		Tick: 80
+	icon:
+		Filename: giicon.shp
+cabarr01:
+	Defaults:
+		Filename: cabarr01.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 2
+	damaged-idle:
+		Start: 1
+		ShadowStart: 3
+	dead:
+		Start: 0
+cabarr02:
+	Defaults:
+		Filename: cabarr02.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 2
+	damaged-idle:
+		Start: 1
+		ShadowStart: 3
+	dead:
+		Start: 0
+cabunk03:
+	Defaults:
+		Filename: cabunk03.shp
+		Offset: 0, -30, 30
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+cabunk04:
+	Defaults:
+		Filename: cabunk04.shp
+		Offset: 0, -30, 30
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+caeast01:
+	Defaults:
+		Filename: caeast01.shp
+		Offset: 0, -30, 30
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+caeast02:
+	Defaults:
+		Filename: caeast02.shp
+		Offset: 0, -30, 30
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+caegyp01:
+	Defaults:
+		Filename: caegyp01.shp
+		Offset: 0, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+caegyp02:
+	Defaults:
+		Filename: caegyp02.shp
+		Offset: 0, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+caegyp03:
+	Defaults:
+		Filename: caegyp03.shp
+		Offset: -30, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+cala01:
+	Defaults:
+		Filename: cala01.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+cala03:
+	Defaults:
+		Filename: cala03.shp
+		Offset: -30, -30, 30
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+cala04:
+	Defaults:
+		Filename: cala04.shp
+		Offset: 0, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+cala05:
+	Defaults:
+		Filename: cala05.shp
+		Offset: 0, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+cala07:
+	Defaults:
+		Filename: cala07.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+cala08:
+	Defaults:
+		Filename: cala08.shp
+		Offset: -30, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+cala09:
+	Defaults:
+		Filename: cala09.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+cala10:
+	Defaults:
+		Filename: cala10.shp
+		Offset: 30, -30, 30
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+cala14:
+	Defaults:
+		Filename: cala14.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+cala15:
+	Defaults:
+		Filename: cala15.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+calit01e:
+	Defaults:
+		Filename: calit01e.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+	damaged-idle:
+		Start: 0
+	dead:
+		Start: 0
+calond01:
+	Defaults:
+		Filename: calond01.shp
+		Offset: 15, -37, 37
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+calond03:
+	Defaults:
+		Filename: calond03.shp
+		Offset: 15, -37, 37
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+calond04:
+	Defaults:
+		Filename: calond04.shp
+		Offset: -30, -75, 75
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+calond05:
+	Defaults:
+		Filename: calond05.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+calond06:
+	Defaults:
+		Filename: calond06.shp
+		Offset: 0, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+calunr01:
+	Defaults:
+		Filename: calunr01.shp
+		Offset: 0, -30, 30
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+calunr02:
+	Defaults:
+		Filename: calunr02.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+camach:
+	Defaults:
+		Filename: camach.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+caml:
+	Inherits@MC: ^MindControllable
+	Defaults:
+		Filename: caml.shp
+	idle1:
+		Start: 0
+		Length: 1
+	idle2:
+		Start: 0
+		Length: 1
+	cheer:
+		Start: 0
+		Length: 1
+	panic-stand:
+		Start: 0
+		Facings: 8
+	panic-run:
+		Start: 16
+		Length: 6
+		Facings: 8
+		Tick: 80
+	liedown:
+		Start: 0
+		Length: 1
+		Facings: 8
+	standup:
+		Start: 0
+		Length: 1
+		Facings: 8
+	stand:
+		Start: 0
+		Facings: 8
+	paradrop:
+		Start: 0
+	prone-stand:
+		Start: 0
+		Facings: 8
+	prone-run:
+		Start: 0
+		Length: 1
+		Facings: 8
+	prone-shoot:
+		Start: 0
+		Length: 1
+		Facings: 8
+	run:
+		Start: 16
+		Length: 6
+		Facings: 8
+		Tick: 100
+	shoot:
+		Start: 80
+		Length: 6
+		Facings: 8
+		Tick: 80
+	die1:
+		Start: 134
+		Length: 15
+		Tick: 80
+	die2:
+		Start: 149
+		Length: 15
+		Tick: 80
+	die4:
+		Filename: electro.shp
+		Length: *
+		Tick: 80
+	die5:
+		Filename: nukedie.shp
+		Length: *
+		Tick: 50
+	die6:
+		Filename: virusd.shp
+		Length: *
+		Tick: 80
+	icon:
+		Filename: giicon.shp
+camorr01:
+	Defaults:
+		Filename: camorr01.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+camorr02:
+	Defaults:
+		Filename: camorr02.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+camorr03:
+	Defaults:
+		Filename: camorr03.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+camorr05:
+	Defaults:
+		Filename: camorr05.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+camorr06:
+	Defaults:
+		Filename: camorr06.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+camsc12a:
+	Defaults:
+		Filename: camsc12.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+capark04:
+	Defaults:
+		Filename: capark04.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+	damaged-idle:
+		Start: 0
+	dead:
+		Start: 0
+capark05:
+	Defaults:
+		Filename: capark05.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+	damaged-idle:
+		Start: 0
+	dead:
+		Start: 0
+capark06:
+	Defaults:
+		Filename: capark06.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+	damaged-idle:
+		Start: 0
+	dead:
+		Start: 0
+capol01s:
+	Defaults:
+		Filename: capol01s.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+	damaged-idle:
+		Start: 0
+	dead:
+		Start: 0
+casanf01:
+	Defaults:
+		Filename: casanf01.shp
+		Offset: 15, -37, 37
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+casanf02:
+	Defaults:
+		Filename: casanf02.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+casanf03:
+	Defaults:
+		Filename: casanf03.shp
+		Offset: 15, -37, 37
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+casanf04:
+	Defaults:
+		Filename: casanf04.shp
+		Offset: 30, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+casanf05:
+	Defaults:
+		Filename: casanf05.shp
+		Offset: -30, -75, 75
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+casanf06:
+	Defaults:
+		Filename: casanf06.shp
+		Offset: -15, -37, 37
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+casanf07:
+	Defaults:
+		Filename: casanf07.shp
+		Offset: -15, -37, 37
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+casanf08:
+	Defaults:
+		Filename: casanf08.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+casanf09:
+	Defaults:
+		Filename: casanf09.shp
+		Offset: 30, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+casanf10:
+	Defaults:
+		Filename: casanf10.shp
+		Offset: 30, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+casanf11:
+	Defaults:
+		Filename: casanf11.shp
+		Offset: 30, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+casanf12:
+	Defaults:
+		Filename: casanf12.shp
+		Offset: 30, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+casanf13:
+	Defaults:
+		Filename: casanf13.shp
+		Offset: 30, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+casanf14:
+	Defaults:
+		Filename: casanf14.shp
+		Offset: 30, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+casanf15:
+	Defaults:
+		Filename: casanf15.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+casanf16:
+	Defaults:
+		Filename: casanf16.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 8
+	damaged-idle:
+		Start: 1
+		ShadowStart: 9
+	dead:
+		Start: 2
+casanf17:
+	Defaults:
+		Filename: casanf17.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+casanf18:
+	Defaults:
+		Filename: casanf18.shp
+		Offset: 45, -52, 52
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+caseat01:
+	Defaults:
+		Filename: caseat01.shp
+		Offset: 0, -30, 30
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+caseat02:
+	Defaults:
+		Filename: caseat02.shp
+		Offset: 0, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+casin03e:
+	Defaults:
+		Filename: casin03e.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 2
+	damaged-idle:
+		Start: 1
+		ShadowStart: 3
+	dead:
+		Start: 0
+casin03s:
+	Defaults:
+		Filename: casin03s.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 2
+	damaged-idle:
+		Start: 1
+		ShadowStart: 3
+	dead:
+		Start: 0
+caslab:
+	Defaults:
+		Filename: caslab.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+casydn02:
+	Defaults:
+		Filename: casydn02.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+casydn03:
+	Defaults:
+		Filename: casydn03.shp
+		Offset: -30, -75, 75
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+catime01:
+	Defaults:
+		Filename: catime01.shp
+		Offset: -15, -52, 52
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+catime02:
+	Defaults:
+		Filename: catime02.shp
+		Offset: -15, -52, 52
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+catran01:
+	Defaults:
+		Filename: catran01.shp
+		Offset: 0, -30, 30
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+catran02:
+	Defaults:
+		Filename: catran02.shp
+		Offset: 0, -30, 30
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+catran03:
+	Defaults:
+		Filename: catran03.shp
+		Offset: 0, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+caurb01:
+	Defaults:
+		Filename: caurb01.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 2
+	damaged-idle:
+		Start: 1
+		ShadowStart: 3
+	dead:
+		Start: 0
+caurb02:
+	Defaults:
+		Filename: caurb02.shp
+		Offset: 0, -15, 15
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 2
+	damaged-idle:
+		Start: 1
+		ShadowStart: 3
+	dead:
+		Start: 0
+city01:
+	Defaults:
+		Filename: city01.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 2
+	damaged-idle:
+		Start: 1
+		ShadowStart: 3
+	dead:
+		Start: 0
+city02:
+	Defaults:
+		Filename: city02.shp
+		Offset: -15, -52, 52
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 2
+	damaged-idle:
+		Start: 1
+		ShadowStart: 3
+	dead:
+		Start: 0
+city03:
+	Defaults:
+		Filename: city03.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 2
+	damaged-idle:
+		Start: 1
+		ShadowStart: 3
+	dead:
+		Start: 0
+city04:
+	Defaults:
+		Filename: city04.shp
+		Offset: 0, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 2
+	damaged-idle:
+		Start: 1
+		ShadowStart: 3
+	dead:
+		Start: 0
+clnt:
+	Inherits@MC: ^MindControllable
+	Defaults:
+		Filename: civc.shp
+	idle1:
+		Start: 0
+		Length: 1
+	idle2:
+		Start: 0
+		Length: 1
+	cheer:
+		Start: 0
+		Length: 1
+	panic-stand:
+		Start: 0
+		Facings: 8
+	panic-run:
+		Start: 16
+		Length: 6
+		Facings: 8
+		Tick: 80
+	liedown:
+		Start: 0
+		Length: 1
+		Facings: 8
+	standup:
+		Start: 0
+		Length: 1
+		Facings: 8
+	stand:
+		Start: 0
+		Facings: 8
+	paradrop:
+		Start: 0
+	prone-stand:
+		Start: 0
+		Facings: 8
+	prone-run:
+		Start: 0
+		Length: 1
+		Facings: 8
+	prone-shoot:
+		Start: 0
+		Length: 1
+		Facings: 8
+	run:
+		Start: 16
+		Length: 6
+		Facings: 8
+		Tick: 100
+	shoot:
+		Start: 80
+		Length: 6
+		Facings: 8
+		Tick: 80
+	die1:
+		Start: 134
+		Length: 15
+		Tick: 80
+	die2:
+		Start: 149
+		Length: 15
+		Tick: 80
+	die4:
+		Filename: electro.shp
+		Length: *
+		Tick: 80
+	die5:
+		Filename: nukedie.shp
+		Length: *
+		Tick: 50
+	die6:
+		Filename: virusd.shp
+		Length: *
+		Tick: 80
+	icon:
+		Filename: giicon.shp
+dnoa:
+	Inherits@MC: ^MindControllable
+	Defaults:
+		Filename: dnoa.shp
+		Offset: 0, -24, 48
+		ZOffset: 512
+	idle1:
+		Start: 56
+		Length: 15
+		Tick: 120
+	idle2:
+		Start: 71
+		Length: 15
+		Tick: 120
+	cheer:
+		Start: 56
+		Length: 15
+		Tick: 120
+	panic-stand:
+		Start: 0
+		Facings: 8
+	panic-run:
+		Start: 8
+		Length: 6
+		Facings: 8
+		Tick: 80
+	liedown:
+		Start: 0
+		Length: 1
+		Facings: 8
+	standup:
+		Start: 0
+		Length: 1
+		Facings: 8
+	stand:
+		Start: 0
+		Facings: 8
+	paradrop:
+		Start: 0
+	prone-stand:
+		Start: 0
+		Facings: 8
+	prone-run:
+		Start: 8
+		Length: 6
+		Facings: 8
+	prone-shoot:
+		Start: 116
+		Length: 12
+		Facings: 8
+	run:
+		Start: 8
+		Length: 6
+		Facings: 8
+		Tick: 100
+	shoot:
+		Start: 116
+		Length: 12
+		Facings: 8
+		Tick: 80
+	die1:
+		Start: 86
+		Length: 15
+		Tick: 80
+	die2:
+		Start: 101
+		Length: 15
+		Tick: 80
+	die4:
+		Filename: electro.shp
+		Length: *
+		Tick: 80
+	die5:
+		Filename: nukedie.shp
+		Length: *
+		Tick: 50
+	die6:
+		Filename: virusd.shp
+		Length: *
+		Tick: 80
+	icon:
+		Filename: giicon.shp
+dnob:
+	Inherits@MC: ^MindControllable
+	Defaults:
+		Filename: dnob.shp
+		Offset: 0, -16, 48
+		ZOffset: 512
+	idle1:
+		Start: 96
+		Length: 40
+		Tick: 120
+	idle2:
+		Start: 136
+		Length: 40
+		Tick: 120
+	cheer:
+		Start: 136
+		Length: 40
+		Tick: 120
+	panic-stand:
+		Start: 0
+		Facings: 8
+	panic-run:
+		Start: 48
+		Length: 6
+		Facings: 8
+		Tick: 80
+	liedown:
+		Start: 0
+		Length: 1
+		Facings: 8
+	standup:
+		Start: 0
+		Length: 1
+		Facings: 8
+	stand:
+		Start: 0
+		Facings: 8
+	paradrop:
+		Start: 0
+	prone-stand:
+		Start: 0
+		Facings: 8
+	prone-run:
+		Start: 48
+		Length: 6
+		Facings: 8
+	prone-shoot:
+		Start: 116
+		Length: 6
+		Facings: 8
+	run:
+		Start: 48
+		Length: 6
+		Facings: 8
+		Tick: 100
+	shoot:
+		Start: 116
+		Length: 6
+		Facings: 8
+		Tick: 80
+	die1:
+		Start: 176
+		Length: 40
+		Tick: 80
+	die2:
+		Start: 216
+		Length: 35
+		Tick: 80
+	die4:
+		Filename: electro.shp
+		Length: *
+		Tick: 80
+	die5:
+		Filename: nukedie.shp
+		Length: *
+		Tick: 50
+	die6:
+		Filename: virusd.shp
+		Length: *
+		Tick: 80
+	icon:
+		Filename: giicon.shp
+lunr:
+	Inherits@MC: ^MindControllable
+	Defaults:
+		Filename: lunr.shp
+	idle1:
+		Start: 0
+		Length: 1
+	idle2:
+		Start: 0
+		Length: 1
+	cheer:
+		Start: 0
+		Length: 1
+	panic-stand:
+		Start: 0
+		Facings: 8
+	panic-run:
+		Start: 16
+		Length: 6
+		Facings: 8
+		Tick: 80
+	liedown:
+		Start: 0
+		Length: 1
+		Facings: 8
+	standup:
+		Start: 0
+		Length: 1
+		Facings: 8
+	shadow:
+		Filename: infshdw.shp
+		Start: 1
+		Length: 1
+		Facings: 1
+	die-air:
+		Start: 134
+		Length: 15
+		Facings: 1
+		Tick: 80
+	shoot-air:
+		Start: 80
+		Length: 6
+		Facings: 8
+		Tick: 80
+	idle-air:
+		Start: 0
+		Length: 1
+		Facings: 8
+		Tick: 100
+	stand:
+		Start: 0
+		Facings: 8
+	paradrop:
+		Start: 0
+	prone-stand:
+		Start: 0
+		Facings: 8
+	prone-run:
+		Start: 0
+		Length: 1
+		Facings: 8
+	prone-shoot:
+		Start: 0
+		Length: 1
+		Facings: 8
+	run:
+		Start: 16
+		Length: 6
+		Facings: 8
+		Tick: 100
+	shoot:
+		Start: 80
+		Length: 6
+		Facings: 8
+		Tick: 80
+	fly:
+		Start: 0
+		Facings: 8
+	fly-shoot:
+		Start: 0
+		Facings: 8
+	die1:
+		Start: 134
+		Length: 15
+		Tick: 80
+	die2:
+		Start: 149
+		Length: 15
+		Tick: 80
+	die4:
+		Filename: electro.shp
+		Length: *
+		Tick: 80
+	die5:
+		Filename: nukedie.shp
+		Length: *
+		Tick: 50
+	die6:
+		Filename: virusd.shp
+		Length: *
+		Tick: 80
+	icon:
+		Filename: giicon.shp
+stln:
+	Inherits@MC: ^MindControllable
+	Defaults:
+		Filename: stln.shp
+	idle1:
+		Start: 0
+		Length: 1
+	idle2:
+		Start: 0
+		Length: 1
+	cheer:
+		Start: 0
+		Length: 1
+	panic-stand:
+		Start: 0
+		Facings: 8
+	panic-run:
+		Start: 16
+		Length: 6
+		Facings: 8
+		Tick: 80
+	liedown:
+		Start: 0
+		Length: 1
+		Facings: 8
+	standup:
+		Start: 0
+		Length: 1
+		Facings: 8
+	stand:
+		Start: 0
+		Facings: 8
+	paradrop:
+		Start: 0
+	prone-stand:
+		Start: 0
+		Facings: 8
+	prone-run:
+		Start: 0
+		Length: 1
+		Facings: 8
+	prone-shoot:
+		Start: 0
+		Length: 1
+		Facings: 8
+	run:
+		Start: 16
+		Length: 6
+		Facings: 8
+		Tick: 100
+	shoot:
+		Start: 80
+		Length: 6
+		Facings: 8
+		Tick: 80
+	die1:
+		Start: 134
+		Length: 15
+		Tick: 80
+	die2:
+		Start: 149
+		Length: 15
+		Tick: 80
+	die4:
+		Filename: electro.shp
+		Length: *
+		Tick: 80
+	die5:
+		Filename: nukedie.shp
+		Length: *
+		Tick: 50
+	die6:
+		Filename: virusd.shp
+		Length: *
+		Tick: 80
+	icon:
+		Filename: giicon.shp
+yacomd:
+	Defaults:
+		Filename: yacomd.shp
+		Offset: 0, -60, 60
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 4
+	damaged-idle:
+		Start: 1
+		ShadowStart: 5
+	dead:
+		Start: 2
+yapppt:
+	Defaults:
+		Filename: yapppt.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+yarock:
+	Defaults:
+		Filename: yarock.shp
+		Offset: 0, -45, 45
+		DepthSprite: isodepth.shp
+	idle:
+		Start: 0
+		ShadowStart: 3
+	damaged-idle:
+		Start: 1
+		ShadowStart: 4
+	dead:
+		Start: 2
+
+ambu:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+bcab:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+civp:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+ddbx:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+doly:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+ftrk:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+jeep:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp
+ycab:
+	Inherits@MC: ^MindControllable
+	icon:
+		Filename: xxicon.shp

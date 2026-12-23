@@ -1,0 +1,17 @@
+Cursors:
+	mouse.sha: mouse
+		force-shield:
+			Start: 450
+			Length: 10
+		force-shield-blocked:
+			Start: 460
+			Length: 10
+		genetic-mutator:
+			Start: 470
+			Length: 10
+		psychic-dominator:
+			Start: 480
+			Length: 8
+		spy-plane:
+			Start: 494
+			Length: 8

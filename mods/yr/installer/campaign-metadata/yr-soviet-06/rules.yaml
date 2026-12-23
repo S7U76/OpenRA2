@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: Yuri plans to launch himself to the moon after initiating his Psychic Dominator wave over earth. We need to install a base on the moon so we can build an attack force capable of destroying Yuri's moon bases and his Lunar Command Center. \n \n Objective 1: Find a location to build a base. \n Objective 2: Locate and Destroy Yuri's Lunar Command Center. \n Objective 3: Destroy Yuri's remaining base.
+	RA2CampaignEngine:
+		CampaignSide: Soviets
+		LoadScreenImage: ls800s06.shp
+		LoadScreenPalette: ls800s06.pal
+		LoadMessage: Operation: To the Moon - Location: The Moon
+		LoadBriefing: Objective 1: Find a location to build a base. \n Objective 2: Locate and Destroy Yuri's Lunar Command Center. \n Objective 3: Destroy Yuri's remaining base.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

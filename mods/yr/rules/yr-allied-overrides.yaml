@@ -1,0 +1,362 @@
+# Yuri's Revenge Allied overrides and additions (isolated to mods/yr; mods/ra2 stays untouched).
+
+ggi:
+	Inherits@1: ^Infantry
+	Inherits@2: ^Parachutable
+	Inherits@AUTOTARGET: ^AutoTargetAllAssaultMove
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Infantry
+		Prerequisites: ~gapile
+		BuildPaletteOrder: 25
+		Description: Anti-armor and anti-aircraft infantry.\nDeploy to fire heavy missiles at tanks and aircraft.\n  Strong vs Vehicles, Aircraft (deployed)\n  Weak vs Infantry
+	Valued:
+		Cost: 400
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	DeliversCash:
+		Payload: 200
+		PlayerExperience: 10
+		Voice: Move
+	Tooltip:
+		Name: Guardian G.I.
+	Selectable:
+		Bounds: 482, 1448, 0, -530
+	Health:
+		HP: 100
+	Armor:
+		Type: None
+	Mobile:
+		Speed: 45
+		PauseOnCondition: chronodisable || !undeployed
+	Passenger:
+		CustomPipType: yellow
+	RevealsShroud:
+		Range: 6c0
+	AttackFrontal:
+		Voice: Attack
+		RequiresCondition: undeployed
+		FacingTolerance: 0
+	AttackTurreted@deployed:
+		Armaments: deployed, deployed-elite
+		Voice: Attack
+		RequiresCondition: deployed
+	Armament@primary:
+		Weapon: M60
+		RequiresCondition: !deployed && !rank-elite
+	Armament@elite:
+		Weapon: M60E
+		RequiresCondition: !deployed && rank-elite
+	Armament@deployed:
+		Name: deployed
+		Weapon: YrGuardianMissile
+		RequiresCondition: deployed && !rank-elite
+	Armament@elite-deployed:
+		Name: deployed-elite
+		Weapon: YrGuardianMissileE
+		RequiresCondition: deployed && rank-elite
+	WithInfantryBody:
+		DefaultAttackSequence: shoot
+		RequiresCondition: undeployed
+	GrantConditionOnDeploy:
+		DeployAsGroup: true
+		DeployedCondition: deployed
+		UndeployedCondition: undeployed
+		CanDeployOnRamps: true
+		Facing: 512
+		RequiresCondition: !parachute
+		DeploySounds: igidepa.wav, igidepb.wav
+		UndeploySounds: igidepa.wav, igidepb.wav
+		Voice: Move
+	TakeCover:
+		RequiresCondition: undeployed
+	Turreted:
+		RealignDelay: -1
+		TurnSpeed: 200
+		InitialFacing: 512
+	WithSpriteTurret:
+		Sequence: deployed
+		RequiresCondition: !undeployed && editorhack
+	WithTurretDeployAnimation:
+	WithTurretAttackAnimation:
+		Sequence: shoot-deployed
+		Armament: deployed
+		RequiresCondition: !undeployed && !rank-elite
+	WithTurretAttackAnimation@elite:
+		Sequence: shoot-deployed
+		Armament: deployed-elite
+		RequiresCondition: !undeployed && rank-elite
+	RejectsOrders@deployment:
+		Reject: Move, EnterTransport, EnterTransports
+		RequiresCondition: deployed
+	Voiced:
+		VoiceSet: GuardianGIVoice
+	ProducibleWithLevel:
+		Prerequisites: barracks.infiltrated
+	QuantizeFacingsFromSequence:
+		Sequence: stand
+	GrantCondition:
+		Condition: editorhack
+	WithInfantryBody@Editor:
+		DefaultAttackSequence: shoot
+		RequiresCondition: !editorhack
+
+ghost:
+	Buildable:
+		Prerequisites: radar, ~gapile
+		BuildPaletteOrder: 120
+
+tany:
+	Buildable:
+		Description: Elite commando infantry, armed with\ndual pistols and C4.\n  Strong vs Infantry, Vehicles, Ships, Buildings\n  Weak vs Aircraft\nSpecial Ability: Destroy Buildings, Vehicles & Ships with C4\n\nMaximum 1 can be trained.
+	Valued:
+		Cost: 1500
+	Health:
+		HP: 200
+	Armor:
+		Type: Flak
+	RevealsShroud:
+		Range: 8c0
+	ChangesHealth:
+		Step: 5
+		Delay: 100
+		StartIfBelow: 100
+	Armament@secondary:
+		Weapon: YrTanyaC4
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
+	Voiced:
+		VoiceSet: YrTanyaVoice
+
+garobo:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^2x2Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 115
+		Prerequisites: gaweap, ~structures.allies
+		Description: Remote-controls Allied Robot Tanks.\nUnlocks Robot Tank production.
+	Valued:
+		Cost: 600
+	Tooltip:
+		Name: Robot Control Center
+	ProvidesPrerequisite@default:
+	Building:
+		Footprint: xx xx
+		Dimensions: 2,2
+	IsometricSelectable:
+		Height: 80
+	Health:
+		HP: 600
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 6c0
+	Power:
+		Amount: -100
+	AffectedByPowerOutage:
+		Condition: power-outage
+	YrRobotControlCenter:
+		RequiresCondition: !build-incomplete && !power-outage
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		RequiresCondition: !build-incomplete && !power-outage
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e1, e1
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2SM
+		Pieces: 3, 8
+
+robo:
+	Inherits: ^Vehicle
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 45
+		Prerequisites: ~gaweap, garobo
+		Description: Fast amphibious hover drone tank.\nImmune to mind control.\n  Strong vs Vehicles, Infantry\n  Weak vs Aircraft
+	Valued:
+		Cost: 600
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Robot Tank
+	Selectable:
+		Bounds: 1250, 1950, 0, -289
+	Health:
+		HP: 180
+	Armor:
+		Type: Heavy
+	AccelerationModifier:
+		Accel: 0.055555556797319015
+		Decel: 0.0370370378648794
+		MinimumStartingSpeed: 0.055555556797319015
+		Hover: true
+	Ra2HoverSteering:
+		ReferenceSpeed: 10
+	Mobile:
+		Speed: 150
+		TurnSpeed: 20
+		Locomotor: lcraft_heavy
+		PauseOnCondition: chronodisable || robot-offline
+	RevealsShroud:
+		Range: 6c0
+	Turreted:
+		IndependentFacing: true
+		RealignDelay: 0
+		TurnSpeed: 24
+	AttackTurreted:
+		OpportunityFire: true
+		UseClassicAttackApproach: true
+		Voice: Attack
+		PauseOnCondition: chronodisable || robot-offline
+	YrRobotControlLink:
+		ControlBuilding: garobo
+		OfflineCondition: robot-offline
+		RequireNormalPower: true
+	WithDecoration@offline:
+		Image: poweroff
+		Sequence: offline
+		Palette: effect
+		Position: Center
+		RequiresCondition: robot-offline
+	Ra2VehicleAutoTarget:
+	Armament:
+		Weapon: YrRoboGun
+		LocalOffset: 420,0,480
+		MuzzleSequence: muzzle
+	WithMuzzleOverlay:
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: robo
+		Turret: robotur
+		HoverBob: true
+	Ra2VehicleMoveSound:
+		Event: RobotTankMoveStart
+		SoundFiles: vrobstaa.wav, vrobstab.wav, vrobstac.wav
+		Volume: 45
+		VolumeShift: 15
+		PitchShift: -4, 4
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: RobotTankVoice
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM
+		Pieces: 2, 5
+
+bfrt:
+	Inherits: ^Vehicle
+	Inherits@AUTOTARGET: ^AutoTargetAllAssaultMove
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 155
+		Prerequisites: ~gaweap, gatech
+		Description: Heavily armored mobile fortress.\nCarries up to 5 infantry who can fire while moving.\n  Strong vs Infantry, Vehicles\n  Weak vs Aircraft (unless garrisoned with AA infantry)
+	Valued:
+		Cost: 2000
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Battle Fortress
+	Selectable:
+		Bounds: 1800, 2900, 0, -340
+	Health:
+		HP: 600
+	Armor:
+		Type: Heavy
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.02
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 4
+	Mobile:
+		Speed: 60
+		TurnSpeed: 20
+		Ra2DriveTurnRate: 5
+		Ra2DriveSpeed: 4
+		Ra2DriveAccelerates: true
+		Ra2IdleDriveBlocker: true
+		Locomotor: heavytracked
+	RevealsShroud:
+		Range: 6c0
+	Cargo:
+		Types: Infantry
+		MaxWeight: 5
+		EjectOnDeath: true
+		PassengerFacing: 384
+	WithCargoPipsDecoration:
+		Position: BottomLeft
+		RequiresSelection: true
+		Palette: pips
+		CustomPipSequences:
+			blue: pip-blue
+			yellow: pip-yellow
+			green: pip-green
+			red: pip-red
+	Armament@bow:
+		Weapon: 20mmrapid
+		LocalOffset: 650,0,520
+	YrBattleFortress:
+		FireWhileMoving: true
+		Voice: Attack
+		PassengerCondition: open-topped
+		DisallowedPassengers: engineer, sengineer, yeng, ivan, civan, dog, adog, spy, terror, dron
+		PortOffsets: 200,320,450, 200,-320,450, -250,320,450, -250,-320,450, 500,0,480
+		PortYaws: 0, 0, 0, 0, 0
+		PortCones: 512, 512, 512, 512, 512
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: bfrt
+	Ra2VehicleMoveSound:
+		Event: BattleFortressMoveStart
+		SoundFiles: vbatstaa.wav, vbatstab.wav, vbatstac.wav
+		Volume: 50
+		VolumeShift: 15
+		PitchShift: -4, 4
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: BattleFortressVoice
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS1SM
+		Pieces: 4, 10
+
+gatech:
+	AffectedByPowerOutage:
+		Condition: power-outage
+	GrantConditionOnPowerState@FORCESHIELDLOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	YrForceShieldPower:
+		TargetingCircleRadii: 21, 42, 63, 84, 106
+		OrderName: ForceShield
+		Icon: forceshield
+		ChargeInterval: 7500
+		Name: Force Shield
+		Description: Temporarily makes allied buildings invulnerable while shutting down base power.
+		EndChargeSpeechNotification: ForceShieldReady
+		LaunchSpeechNotification: ForceShieldActivated
+		SelectTargetSpeechNotification: SelectTarget
+		OnFireSound: sforceon.wav
+		Condition: force-shield
+		Duration: 500
+		PowerOutageDuration: 1000
+		Dimensions: 7,7
+		Footprint: __xxx__ _xxxxx_ xxxxxxx xxxxxxx xxxxxxx _xxxxx_ __xxx__
+		ValidRelationships: Ally
+		AllowMultiple: false
+		DisplayTimerRelationships: Ally
+		Cursor: force-shield
+		BlockedCursor: force-shield-blocked
+		Sequence:
+		EffectImage: yr-superfx
+		EffectSequence: forceshield
+		EffectPalette: effect
+		PauseOnCondition: lowpower || power-outage

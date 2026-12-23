@@ -1,0 +1,405 @@
+Container@RA2_INGAME_MENU:
+	Width: WINDOW_RIGHT
+	Height: WINDOW_BOTTOM
+	Logic: RA2IngameMenuLogic
+		Buttons: SETTINGS, LOAD_GAME, SAVE_GAME, SURRENDER, RESTART, ABORT_MISSION, RESUME
+		ButtonStride: 0, 25
+	Children:
+		Container@INGAME_MENU:
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+			Children:
+				RA2IngameFrame@FRAME:
+					Width: WINDOW_RIGHT
+					Height: WINDOW_BOTTOM
+				Label@VERSION_LABEL:
+					Visible: false
+				Label@HEADER_LABEL:
+					X: WINDOW_RIGHT - 168
+					Y: 4
+					Width: 168
+					Height: 16
+					Align: Center
+					Font: YRMenu
+					TextColor: FFFF00
+					Text: Game Options
+				Label@STATUS_LABEL:
+					X: 10
+					Y: WINDOW_BOTTOM - 28
+					Width: WINDOW_RIGHT - 208
+					Height: 24
+					Font: YRMenu
+					TextColor: FFFF00
+				Container@MENU_BUTTONS:
+					X: WINDOW_RIGHT - 147
+					Y: 227
+					Width: 125
+					Height: 25
+					Children:
+						Button@BUTTON_TEMPLATE:
+							Width: 125
+							Height: 25
+				Container@ABORT_MENU:
+					Width: WINDOW_RIGHT
+					Height: WINDOW_BOTTOM
+					Visible: false
+					Children:
+						Label@PROMPT_LABEL:
+							X: 0
+							Y: (WINDOW_BOTTOM - 32 - 31) / 2
+							Width: WINDOW_RIGHT - 168
+							Height: 31
+							Align: Center
+							Font: YRMenu
+							TextColor: FFFF00
+							Text: What would you like to do?
+						Button@QUIT_BUTTON:
+							X: WINDOW_RIGHT - 147
+							Y: 227
+							Width: 125
+							Height: 25
+							Text: Quit
+						Button@SECOND_BUTTON:
+							X: WINDOW_RIGHT - 147
+							Y: 252
+							Width: 125
+							Height: 25
+							Text: Restart
+						Button@RESUME_BUTTON:
+							X: WINDOW_RIGHT - 147
+							Y: WINDOW_BOTTOM - 77
+							Width: 125
+							Height: 25
+							Text: Resume Mission
+							Key: escape
+
+Container@RA2_GAME_CONTROLS:
+	Width: WINDOW_RIGHT
+	Height: WINDOW_BOTTOM
+	Logic: RA2GameControlsLogic
+		ButtonStride: 0, 25
+		Panels:
+			INPUT_PANEL: Game Controls
+			AUDIO_PANEL: Sound
+			HOTKEYS_PANEL: Keyboard
+			DISPLAY_PANEL: Display
+			ADVANCED_PANEL: Advanced
+	Children:
+		RA2IngameFrame@FRAME:
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+		Container@SETTINGS_TAB_CONTAINER:
+			X: WINDOW_RIGHT - 147
+			Y: 227
+			Width: 125
+			Height: 125
+			Children:
+				Button@BUTTON_TEMPLATE:
+					Width: 125
+					Height: 25
+		Container@PANEL_CONTAINER:
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+			Children:
+				Container@PANEL_TEMPLATE:
+					X: 20
+					Y: 80
+					Width: WINDOW_RIGHT - 208
+					Height: WINDOW_BOTTOM - 150
+		TooltipContainer@SETTINGS_TOOLTIP_CONTAINER:
+		Button@MUSIC:
+			X: WINDOW_RIGHT - 147
+			Y: 352
+			Width: 125
+			Height: 25
+			Text: Music
+		Button@GAME_INFO:
+			X: WINDOW_RIGHT - 147
+			Y: 377
+			Width: 125
+			Height: 25
+			Text: Game Info
+		Button@RESET_BUTTON:
+			X: WINDOW_RIGHT - 147
+			Y: WINDOW_BOTTOM - 102
+			Width: 125
+			Height: 25
+			Text: Reset
+		Button@BACK_BUTTON:
+			X: WINDOW_RIGHT - 147
+			Y: WINDOW_BOTTOM - 77
+			Width: 125
+			Height: 25
+			Text: Back
+			Key: escape
+
+Container@RA2_PLAYERS_MENU:
+	Logic: RA2PlayersMenuLogic
+	Width: WINDOW_RIGHT
+	Height: WINDOW_BOTTOM
+	Children:
+		RA2IngameFrame@FRAME:
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+		Container@PLAYERS_CONTENT:
+			X: (WINDOW_RIGHT - 168 - 480) / 2
+			Y: (WINDOW_BOTTOM - 440) / 2
+			Width: 480
+			Height: 440
+			Children:
+				Label@PLAYER_HEADER:
+					X: 64
+					Width: 190
+					Height: 25
+					Text: Player
+				Label@ALLY_HEADER:
+					X: 280
+					Width: 80
+					Height: 25
+					Text: Allies
+				Label@KILLS_HEADER:
+					X: 400
+					Width: 60
+					Height: 25
+					Text: Kills
+				ScrollPanel@PLAYER_LIST:
+					Y: 30
+					Width: 480
+					Height: 360
+					Children:
+						Container@PLAYER_TEMPLATE:
+							Width: 450
+							Height: 32
+							Children:
+								Image@FLAG:
+									X: 8
+									Y: 5
+									ImageCollection: flags
+								Label@NAME:
+									X: 64
+									Width: 200
+									Height: 25
+								Checkbox@ALLY:
+									X: 280
+									Width: 18
+									Height: 18
+								Label@KILLS:
+									X: 400
+									Width: 50
+									Height: 25
+		Button@GAME_INFO:
+			X: WINDOW_RIGHT - 147
+			Y: 227
+			Width: 125
+			Height: 25
+			Text: Game Info
+		Button@BACK_BUTTON:
+			X: WINDOW_RIGHT - 147
+			Y: WINDOW_BOTTOM - 77
+			Width: 125
+			Height: 25
+			Text: Resume
+			Key: escape
+
+Container@RA2_INFO_MENU:
+	Logic: RA2InfoMenuLogic
+	Width: WINDOW_RIGHT
+	Height: WINDOW_BOTTOM
+	Children:
+		RA2IngameFrame@FRAME:
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+		Container@INFO_ROOT:
+			Width: WINDOW_RIGHT - 168
+			Height: WINDOW_BOTTOM
+		Button@BACK_BUTTON:
+			X: WINDOW_RIGHT - 147
+			Y: WINDOW_BOTTOM - 77
+			Width: 125
+			Height: 25
+			Text: Back
+			Key: escape
+
+Container@RA2_MUSIC_PANEL:
+	Logic: RA2MusicMenuLogic
+	Width: WINDOW_RIGHT
+	Height: WINDOW_BOTTOM
+	Children:
+		RA2IngameFrame@FRAME:
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+		Container@MUSIC_CONTENT:
+			X: (WINDOW_RIGHT - 578) / 2
+			Y: (WINDOW_BOTTOM - 500) / 2
+			Width: 410
+			Height: 500
+			Children:
+				LogicTicker@SONG_WATCHER:
+				ScrollPanel@MUSIC_LIST:
+					X: 20
+					Y: 45
+					Width: PARENT_RIGHT - 40
+					Height: PARENT_BOTTOM - 175
+					Children:
+						ScrollItem@MUSIC_TEMPLATE:
+							Width: PARENT_RIGHT - 27
+							Height: 25
+							X: 2
+							Y: 0
+							Visible: false
+							EnableChildMouseOver: True
+							Children:
+								LabelWithTooltip@TITLE:
+									X: 10
+									Width: PARENT_RIGHT - 50
+									Height: 25
+									TooltipContainer: MUSIC_TOOLTIP_CONTAINER
+									TooltipTemplate: SIMPLE_TOOLTIP
+								Label@LENGTH:
+									Width: 50
+									X: PARENT_RIGHT - 60
+									Align: Right
+									Height: 25
+				Container@LABEL_CONTAINER:
+					X: 20
+					Y: 16
+					Width: PARENT_RIGHT - 40
+					Children:
+						Label@TITLE:
+							Width: 100
+							Height: 25
+							Text: Track
+							Align: Center
+							Font: Bold
+						Label@TYPE:
+							X: PARENT_RIGHT - WIDTH
+							Height: 25
+							Width: 95
+							Text: Length
+							Align: Center
+							Font: Bold
+				Container@BUTTONS:
+					X: 20
+					Y: PARENT_BOTTOM - HEIGHT - 85
+					Width: PARENT_RIGHT - 40
+					Children:
+						Button@BUTTON_PREV:
+							Width: 26
+							Height: 26
+							IgnoreChildMouseOver: true
+							Children:
+								Image@IMAGE_PREV:
+									X: 5
+									Y: 5
+									ImageCollection: music
+									ImageName: prev
+						Button@BUTTON_PLAY:
+							X: 35
+							Width: 26
+							Height: 26
+							IgnoreChildMouseOver: true
+							Children:
+								Image@IMAGE_PLAY:
+									X: 5
+									Y: 5
+									ImageCollection: music
+									ImageName: play
+						Button@BUTTON_PAUSE:
+							Visible: false
+							X: 35
+							Width: 26
+							Height: 26
+							IgnoreChildMouseOver: true
+							Children:
+								Image@IMAGE_PAUSE:
+									X: 5
+									Y: 5
+									ImageCollection: music
+									ImageName: pause
+						Button@BUTTON_STOP:
+							X: 70
+							Width: 26
+							Height: 26
+							IgnoreChildMouseOver: true
+							Children:
+								Image@IMAGE_STOP:
+									X: 5
+									Y: 5
+									ImageCollection: music
+									ImageName: stop
+						Button@BUTTON_NEXT:
+							X: 105
+							Width: 26
+							Height: 26
+							IgnoreChildMouseOver: true
+							Children:
+								Image@IMAGE_NEXT:
+									X: 5
+									Y: 5
+									ImageCollection: music
+									ImageName: next
+						ExponentialSlider@MUSIC_SLIDER:
+							X: PARENT_RIGHT - WIDTH
+							Y: 3
+							Width: PARENT_RIGHT - 145
+							Height: 20
+							Ticks: 7
+				Label@TIME_LABEL:
+					X: (PARENT_RIGHT - WIDTH) / 2
+					Y: PARENT_BOTTOM - HEIGHT - 95 - 3
+					Width: 140
+					Height: 25
+					Align: Center
+					Font: Bold
+				Checkbox@SHUFFLE:
+					X: 20
+					Y: PARENT_BOTTOM - HEIGHT - 95
+					Width: 85
+					Height: 20
+					Text: Shuffle
+				Checkbox@REPEAT:
+					X: PARENT_RIGHT - 15 - WIDTH
+					Y: PARENT_BOTTOM - HEIGHT - 95
+					Width: 70
+					Height: 20
+					Text: Loop
+				Container@NO_MUSIC_LABEL:
+					X: 20
+					Y: (PARENT_BOTTOM - HEIGHT - 95) / 2
+					Width: PARENT_RIGHT - 40
+					Height: 75
+					Visible: false
+					Children:
+						Label@TITLE:
+							Width: PARENT_RIGHT - 24
+							Height: 25
+							Font: Bold
+							Align: Center
+							Text: Music Not Installed
+						Label@DESCA:
+							Y: 20
+							Width: PARENT_RIGHT - 24
+							Height: 25
+							Align: Center
+							Text: The game music can be installed
+						Label@DESCB:
+							Y: 40
+							Width: PARENT_RIGHT - 24
+							Height: 25
+							Align: Center
+							Text: from the "Manage Content" menu.
+				Button@BACK_BUTTON:
+					X: WINDOW_RIGHT - 147 - (WINDOW_RIGHT - 578) / 2
+					Y: WINDOW_BOTTOM - 77 - (WINDOW_BOTTOM - 500) / 2
+					Width: 125
+					Height: 25
+					Text: Back
+					Font: Bold
+					Key: escape
+				Label@MUTE_LABEL:
+					X: 25
+					Y: PARENT_BOTTOM - 45
+					Width: 300
+					Height: 20
+					Font: Small
+				TooltipContainer@MUSIC_TOOLTIP_CONTAINER:

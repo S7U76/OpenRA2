@@ -1,0 +1,259 @@
+# Official Yuri's Revenge 1.001 (rulesmd.ini + expandmd01.mix) unit & building balance overrides.
+# Isolated strictly to mods/yr; mods/ra2 stays pure RA2 1.006 (rules.ini).
+
+# --- Support ProneDamage=80% + YR Tech Hospital Self-Heal + Transport/Bunker/Garrison Bonuses ---
+^Infantry:
+	TakeCover:
+		DamageModifiers:
+			Prone80Percent: 80
+	GrantConditionOnPrerequisite@HOSPITAL:
+		Condition: tech-hospital-heal
+		Prerequisites: tech.hospital
+	ChangesHealth@HOSPITAL:
+		Step: 20
+		Delay: 50
+		StartIfBelow: 100
+		RequiresCondition: tech-hospital-heal
+	ExternalCondition@OPENTOPPED:
+		Condition: open-topped
+	FirepowerMultiplier@OPENTOPPED:
+		Modifier: 120
+		RequiresCondition: open-topped
+	RangeMultiplier@OPENTOPPED:
+		Modifier: 135
+		RequiresCondition: open-topped
+	ExternalCondition@BUNKER:
+		Condition: in-bunker
+	FirepowerMultiplier@BUNKER:
+		Modifier: 130
+		RequiresCondition: in-bunker
+	ReloadDelayMultiplier@BUNKER:
+		Modifier: 77
+		RequiresCondition: in-bunker
+	RangeMultiplier@BUNKER:
+		Modifier: 135
+		RequiresCondition: in-bunker
+	ExternalCondition@GARRISON:
+		Condition: in-garrison
+	FirepowerMultiplier@GARRISON:
+		Modifier: 120
+		RequiresCondition: in-garrison
+	ReloadDelayMultiplier@GARRISON:
+		Modifier: 83
+		RequiresCondition: in-garrison
+
+# --- YR Tech Machine Shop Global Vehicle Self-Heal (SelfHealUnitAmount=5 / Frames=75) ---
+^Vehicle:
+	GrantConditionOnPrerequisite@MACHSHOP:
+		Condition: tech-machineshop-heal
+		Prerequisites: tech.machineshop
+	ChangesHealth@MACHSHOP:
+		Step: 5
+		Delay: 75
+		StartIfBelow: 100
+		RequiresCondition: tech-machineshop-heal
+
+# --- Kirov Airship: Armor Light -> Medium ---
+zep:
+	Armor:
+		Type: Medium
+
+# --- YR 1.001 Tank BuildTimeMultiplier (OpenRA baseline BuildDurationModifier = 60) ---
+# MTNK: 1.5x -> 90, HTNK: 1.3x -> 78, TTNK: 1.2x -> 72
+mtnk:
+	Buildable:
+		BuildDurationModifier: 90
+
+htnk:
+	Buildable:
+		BuildDurationModifier: 78
+
+ttnk:
+	Buildable:
+		BuildDurationModifier: 72
+
+# --- Naval Submarine Detection (SensorsSight: SUB 4->7, SQD 4->8, DLPH 4->8) ---
+sub:
+	DetectCloaked:
+		Range: 7c0
+
+sqd:
+	DetectCloaked:
+		Range: 8c0
+
+dlph:
+	DetectCloaked:
+		Range: 8c0
+
+# --- Infantry Balance Changes ---
+# Tanya: Speed 5->6 (75->90), Crushable=no, BuildLimit=1
+tany:
+	-Crushable:
+	Buildable:
+		BuildLimit: 1
+	Mobile:
+		Speed: 90
+
+# Chrono Ivan: Cost 1000 -> 1750, Stolen Soviet Tech (any barracks), Soylent=500
+civan:
+	Buildable:
+		Prerequisites: ~barracks, ~soviets.tech.infiltrated
+	Valued:
+		Cost: 1750
+	YrSoylent:
+		Value: 500
+
+# Psi-Corps Trooper: Stolen Yuri Tech (any barracks), Soylent=500
+ptroop:
+	Buildable:
+		Prerequisites: ~barracks, ~yuri.tech.infiltrated
+	YrSoylent:
+		Value: 500
+
+# Chrono Commando: Stolen Allied Tech (any barracks)
+ccomand:
+	Buildable:
+		Prerequisites: ~barracks, ~allies.tech.infiltrated
+
+# Yuri Battle Lab Infiltration Proxy
+yuri.tech.infiltrated:
+	AlwaysVisible:
+	ProvidesPrerequisite:
+
+yatech:
+	InfiltrateForSupportPower:
+		Types: SpyInfiltrate
+		Proxy: yuri.tech.infiltrated
+		InfiltrationNotification: BuildingInfiltratedTechnologyStolen
+		InfiltratedNotification: TechnologyStolen
+
+# GI & Conscript YR Occupy Weapons (UCPara / UCM1Carbine)
+e1:
+	Armament@occupy:
+		Name: occupy
+		Weapon: UCPara
+		RequiresCondition: !rank-elite
+	Armament@occupy-elite:
+		Name: occupy
+		Weapon: UCElitePara
+		RequiresCondition: rank-elite
+
+e2:
+	Armament@occupy:
+		Name: occupy
+		Weapon: UCM1Carbine
+		RequiresCondition: !rank-elite
+	Armament@occupy-elite:
+		Name: occupy
+		Weapon: UCEliteM1Carbine
+		RequiresCondition: rank-elite
+
+# Slave Worker Soylent=0 (cannot be exploited in Grinder)
+slav:
+	YrSoylent:
+		Value: 0
+
+# --- 4 New YR 1.001 IFV Passenger Modes (Initiate, Virus, Yuri Prime, Guardian G.I.) ---
+fv:
+	Cargo:
+		PassengerConditions:
+			init: ifv-initiate
+			virus: ifv-virus
+			yuriprime: ifv-yuriprime
+			ggi: ifv-ggi
+			yeng: ifv-repair
+			sengineer: ifv-repair
+			boris: ifv-hero
+			yuriclone: ifv-yuri
+			ccomand: ifv-hero
+			ptroop: ifv-yuri
+			brute: ifv-mg
+	Armament@primary:
+		RequiresCondition: !rank-elite && !ifv-mg && !ifv-repair && !ifv-sniper && !ifv-flak && !ifv-tesla && !ifv-deso && !ifv-demo && !ifv-ivan && !ifv-yuri && !ifv-hero && !ifv-chrono && !ifv-initiate && !ifv-virus && !ifv-yuriprime && !ifv-ggi
+	Armament@elite:
+		RequiresCondition: rank-elite && !ifv-mg && !ifv-repair && !ifv-sniper && !ifv-flak && !ifv-tesla && !ifv-deso && !ifv-demo && !ifv-ivan && !ifv-yuri && !ifv-hero && !ifv-chrono && !ifv-initiate && !ifv-virus && !ifv-yuriprime && !ifv-ggi
+	Armament@initiate:
+		Weapon: CRPsychicJab
+		LocalOffset: 200,0,700
+		RequiresCondition: ifv-initiate
+	Armament@virus:
+		Weapon: CRVirusGun
+		LocalOffset: 200,0,700
+		RequiresCondition: ifv-virus
+	Armament@yuriprime:
+		Weapon: CRSuperMindBlast
+		LocalOffset: 288,0,640
+		RequiresCondition: ifv-yuriprime
+	Armament@ggi:
+		Weapon: CRMissileLauncher
+		LocalOffset: 128,-128,1024, 128,128,1024
+		RequiresCondition: ifv-ggi
+	AutoTargetPriority@DEFAULT:
+		RequiresCondition: !stance-attackanything && !assault-move && !ifv-mg && !ifv-repair && !ifv-sniper && !ifv-flak && !ifv-tesla && !ifv-deso && !ifv-hero && !ifv-demo && !ifv-ivan && !ifv-yuri && !ifv-chrono && !ifv-initiate && !ifv-virus && !ifv-yuriprime && !ifv-ggi
+	AutoTargetPriority@ATTACKANYTHING:
+		RequiresCondition: (stance-attackanything || assault-move) && !ifv-mg && !ifv-repair && !ifv-sniper && !ifv-flak && !ifv-tesla && !ifv-deso && !ifv-hero && !ifv-demo && !ifv-ivan && !ifv-yuri && !ifv-chrono && !ifv-initiate && !ifv-virus && !ifv-yuriprime && !ifv-ggi
+	AutoTargetPriority@DEFAULT_GROUND:
+		RequiresCondition: (!stance-attackanything && !assault-move) && (ifv-mg || ifv-flak || ifv-tesla || ifv-chrono || ifv-ivan || ifv-initiate || ifv-yuriprime)
+	AutoTargetPriority@ATTACKANYTHING_GROUND:
+		RequiresCondition: (stance-attackanything || assault-move) && (ifv-mg || ifv-flak || ifv-tesla || ifv-chrono || ifv-ivan || ifv-initiate || ifv-yuriprime)
+	AutoTargetPriority@INFONLY:
+		RequiresCondition: ifv-sniper || ifv-hero || ifv-yuri || ifv-virus
+	AutoTargetPriority@GGI:
+		RequiresCondition: ifv-ggi
+		ValidTargets: Vehicle, Air, Water, Defense, Infantry
+		InvalidTargets: NoAutoTarget
+	WithRa2VoxelUnit@default:
+		RequiresCondition: !ifv-mg && !ifv-repair && !ifv-sniper && !ifv-flak && !ifv-tesla && !ifv-deso && !ifv-demo && !ifv-ivan && !ifv-yuri && !ifv-hero && !ifv-chrono && !ifv-initiate && !ifv-virus && !ifv-yuriprime && !ifv-ggi
+	WithRa2VoxelUnit@hitech:
+		RequiresCondition: ifv-tesla || ifv-deso || ifv-demo || ifv-ivan || ifv-yuri || ifv-chrono || ifv-initiate || ifv-virus || ifv-yuriprime || ifv-ggi
+
+# --- Civilian Garrison Building using YR OccupyWeapon + Occupy Multipliers ---
+cawsh12:
+	-AttackGarrisoned:
+	YrBattleFortress:
+		FireWhileMoving: false
+		Voice: Attack
+		Armaments: occupy, primary
+		PassengerCondition: in-garrison
+		DisallowedPassengers: engineer, sengineer, yeng, ivan, civan, dog, adog, spy, terror, dron
+		PortOffsets: 384,0,128, 224,-341,128, -224,-341,128, -384,0,128, -224,341,128, 224,341,128
+		PortYaws: 0, 176, 341, 512, 682, 853
+		PortCones: 86, 86, 86, 86, 86, 86
+
+# --- Base Defense Attack Trait ReloadDelay Sync (Tesla Coil 120->80, Prism Tower 60->45) ---
+tesla:
+	AttackTesla:
+		ReloadDelay: 80
+
+atesla:
+	AttackPrism:
+		ReloadDelay: 45
+
+# --- Tech Structures Sight 4 -> 6 + YR Global Self-Heal Tech Hospital & Machine Shop ---
+cahosp:
+	ProvidesPrerequisite@HOSPITAL:
+		Prerequisite: tech.hospital
+		ResetOnOwnerChange: true
+
+caoutp:
+	RevealsShroud:
+		Range: 6c0
+
+caairp:
+	RevealsShroud:
+		Range: 6c0
+
+caoild:
+	RevealsShroud:
+		Range: 6c0
+
+camach:
+	RevealsShroud:
+		Range: 6c0
+	ProvidesPrerequisite@MACHSHOP:
+		Prerequisite: tech.machineshop
+		ResetOnOwnerChange: true
+
+caslab:
+	RevealsShroud:
+		Range: 6c0

@@ -1,0 +1,71 @@
+# Build outputs
+bin/
+obj/
+Release/
+packages/
+build/
+dist/
+publish/
+staging/
+UninstallFiles.nsh
+/lib/
+mods/*/OpenRA.Mods.RA2.dll
+*.pdb
+
+# Local config, runtime data, and logs
+mem.md
+user.config
+/Support/
+/Content/
+/multiplayer-integrity.txt
+OpenRA.RA2Launcher/launcher-settings.json
+/TestResult.xml
+*.log
+
+# Scratch files (keep the two JSON fixtures currently embedded by OpenRA.Test.csproj)
+scratch/*
+!scratch/pathfinding-check/
+scratch/pathfinding-check/*
+!scratch/pathfinding-check/native-finalized-paths.json
+!scratch/pathfinding-check/ra2-revisit-paths.json
+
+# Original game assets (must not be committed)
+*.vxl
+*.pal
+*.vpl
+*.mix
+*.bag
+*.idx
+*.csf
+*.bik
+
+# Preserve upstream OpenRA palettes needed by engine/mod YAML
+!engine/mods/**/*.pal
+!mods/ra2/bits/ts-mousepal.pal
+!mods/ra2/bits/tscameo.pal
+
+# IDE and editor files
+/.vs/
+/.vscode/settings.json
+/.idea/
+_ReSharper.*/
+*.ncb
+*.vcproj*
+*.suo
+*.user
+*.sln.cache
+*.manifest
+*.CodeAnalysisLog.xml
+*.lastcodeanalysissucceeded
+*.pidb
+*.userprefs
+*.sublime-project
+*.sublime-workspace
+*~
+*.orig
+\#*
+.*.sw?
+
+# OS files
+.DS_Store
+Thumbs.db

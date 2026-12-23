@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: It's only a matter of time before Yuri brings the Psychic Dominator on Alcatraz back online. Our only chance is to use Professor Einstein's Time Machine to send us back in time and stop Yuri before he can complete his worldwide network of Psychic Domnators. \n \n Objective 1: Capture Power Plants to power the Time Machine \n Objective 2: Defend the Time Machine \n Objective 3: Destroy the Psychic Dominator on Alcatraz
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800a01.shp
+		LoadScreenPalette: ls800a01.pal
+		LoadMessage: Operation: Time Lapse - Location: San Francisco, California
+		LoadBriefing: Objective 1: Capture Power Plants to power the Time Machine \n Objective 2: Defend the Time Machine \n Objective 3: Destroy the Psychic Dominator on Alcatraz
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

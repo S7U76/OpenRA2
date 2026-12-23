@@ -1,0 +1,157 @@
+Container@RA2_CUSTOMIZE_BATTLE:
+	Logic: RA2CustomizeBattleLogic
+	X: (WINDOW_RIGHT - 800) / 2
+	Y: (WINDOW_BOTTOM - 600) / 2
+	Width: 800
+	Height: 600
+	Children:
+		ColorBlock@BLACKOUT:
+			Color: 000000
+		Image@BACKGROUND:
+			Width: 800
+			Height: 600
+			ImageCollection: ra2-customize-battle
+			ImageName: background
+		Label@TITLE:
+			X: 115
+			Y: 91
+			Width: 385
+			Height: 24
+			Text: Select Engagement
+			Font: YRMenu
+			TextColor: FFFF00
+			Align: Center
+			Contrast: false
+			Shadow: false
+		Label@TYPE_LABEL:
+			X: 110
+			Y: 156
+			Width: 198
+			Height: 22
+			Text: Game Type
+			Font: YRMenu
+			TextColor: FFFF00
+			Align: Center
+			Contrast: false
+			Shadow: false
+		Label@MAP_LABEL:
+			X: 332
+			Y: 156
+			Width: 198
+			Height: 22
+			Text: Game Map
+			Font: YRMenu
+			TextColor: FFFF00
+			Align: Center
+			Contrast: false
+			Shadow: false
+		RA2BattleScrollPanel@GAME_TYPES:
+			X: 110
+			Y: 187
+			Width: 198
+			Height: 262
+			Background: ra2-battle-frame
+			BorderWidth: 1
+			TopBottomSpacing: 1
+			ScrollBar: Hidden
+		RA2BattleScrollPanel@MAP_LIST:
+			X: 332
+			Y: 187
+			Width: 198
+			Height: 262
+			Background: ra2-battle-frame
+			ScrollBarBackground: ra2-battle-frame
+			ScrollbarWidth: 20
+			BorderWidth: 1
+			TopBottomSpacing: 1
+			Button: ra2-battle-thumb
+			ButtonDepth: 0
+			Decorations: ra2-battle-blank
+		ScrollItem@ROW_TEMPLATE:
+			X: 1
+			Width: 176
+			Height: 19
+			Background: ra2-battle-row
+			Children:
+				Label@LABEL:
+					X: 1
+					Width: PARENT_RIGHT - 2
+					Height: 19
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+		Label@SCREEN_TITLE:
+			X: 644
+			Y: 0
+			Width: 144
+			Height: 24
+			Text: Customize Battle
+			Font: YRMenu
+			TextColor: FFFF00
+			Align: Center
+			Contrast: false
+			Shadow: false
+		MapPreview@MAP_PREVIEW:
+			X: 644
+			Y: 36
+			Width: 144
+			Height: 120
+			IgnoreMouseInput: true
+			ShowSpawnPoints: false
+		Label@STATUS:
+			X: 8
+			Y: 575
+			Width: 616
+			Height: 23
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+		Button@USE_MAP:
+			X: 632
+			Y: 199
+			Width: 168
+			Height: 42
+			Text: Use Map
+			Font: YRMenu
+			TextColor: FFFF00
+			TextColorDisabled: 700000
+			Contrast: false
+			Shadow: false
+			VisualHeight: 0
+			LeftMargin: 14
+			RightMargin: 2
+			Background: ra2-menu-button
+			Key: return
+		Button@RANDOM_MAP:
+			X: 632
+			Y: 241
+			Width: 168
+			Height: 42
+			Text: Random Map
+			Font: YRMenu
+			TextColor: FFFF00
+			TextColorDisabled: 700000
+			Contrast: false
+			Shadow: false
+			VisualHeight: 0
+			LeftMargin: 14
+			RightMargin: 2
+			Background: ra2-menu-button
+		Button@CANCEL:
+			X: 632
+			Y: 535
+			Width: 168
+			Height: 42
+			Text: Cancel
+			Font: YRMenu
+			TextColor: FFFF00
+			TextColorDisabled: 700000
+			Contrast: false
+			Shadow: false
+			VisualHeight: 0
+			LeftMargin: 14
+			RightMargin: 2
+			Background: ra2-menu-button
+			Key: escape

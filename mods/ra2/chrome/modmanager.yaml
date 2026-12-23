@@ -1,0 +1,112 @@
+Background@RA2_MODMANAGER_PANEL:
+	Logic: RA2ModManagerLogic
+	X: (WINDOW_RIGHT - WIDTH) / 2
+	Y: (WINDOW_BOTTOM - HEIGHT) / 2
+	Width: 680
+	Height: 460
+	Children:
+		Label@TITLE:
+			X: 20
+			Y: 16
+			Width: PARENT_RIGHT - 40
+			Height: 28
+			Font: Bold
+			Text: External Mod Manager (Content/mods/)
+		Label@ACTIVE_STATUS:
+			X: 20
+			Y: 44
+			Width: PARENT_RIGHT - 40
+			Height: 20
+			Font: Regular
+			TextColor: FFFF00
+		ScrollPanel@MOD_LIST:
+			X: 20
+			Y: 72
+			Width: 270
+			Height: 316
+			Children:
+				ScrollItem@MOD_TEMPLATE:
+					Width: PARENT_RIGHT - 27
+					Height: 28
+					X: 2
+					Y: 0
+					Visible: false
+					Children:
+						Label@LABEL:
+							X: 8
+							Width: PARENT_RIGHT - 16
+							Height: 28
+							Font: Regular
+		Background@DETAILS_BOX:
+			X: 304
+			Y: 72
+			Width: 356
+			Height: 316
+			Background: panel-black
+			Children:
+				Label@MOD_TITLE:
+					X: 12
+					Y: 12
+					Width: PARENT_RIGHT - 24
+					Height: 24
+					Font: Bold
+				Label@MOD_META:
+					X: 12
+					Y: 40
+					Width: PARENT_RIGHT - 24
+					Height: 20
+					Font: Small
+					TextColor: C0C8D8
+				Label@MOD_TAGS:
+					X: 12
+					Y: 64
+					Width: PARENT_RIGHT - 24
+					Height: 20
+					Font: Small
+					TextColor: FFD860
+				Label@MOD_DESC:
+					X: 12
+					Y: 94
+					Width: PARENT_RIGHT - 24
+					Height: 140
+					Font: Regular
+					WordWrap: true
+					VAlign: Top
+				Label@MOD_PATH:
+					X: 12
+					Y: 244
+					Width: PARENT_RIGHT - 24
+					Height: 56
+					Font: Tiny
+					TextColor: 98A2B4
+					WordWrap: true
+					VAlign: Top
+		Button@OPEN_FOLDER_BUTTON:
+			X: 20
+			Y: PARENT_BOTTOM - 52
+			Width: 155
+			Height: 32
+			Text: Open Mods Folder
+			Font: Bold
+		Button@REFRESH_BUTTON:
+			X: 185
+			Y: PARENT_BOTTOM - 52
+			Width: 105
+			Height: 32
+			Text: Refresh
+			Font: Bold
+		Button@ACTIVATE_BUTTON:
+			X: PARENT_RIGHT - 285
+			Y: PARENT_BOTTOM - 52
+			Width: 165
+			Height: 32
+			Text: Activate & Reload
+			Font: Bold
+		Button@BACK_BUTTON:
+			X: PARENT_RIGHT - 110
+			Y: PARENT_BOTTOM - 52
+			Width: 90
+			Height: 32
+			Key: escape
+			Text: Back
+			Font: Bold

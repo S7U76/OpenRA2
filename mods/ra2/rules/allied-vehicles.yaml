@@ -1,0 +1,664 @@
+amcv:
+	Inherits: ^Vehicle
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 150
+		Prerequisites: ~gaweap, gadept
+		Description: Deploys into a Construction Yard.
+	Valued:
+		Cost: 3000
+	Tooltip:
+		Name: Mobile Construction Vehicle
+	Selectable:
+		Bounds: 1641, 2702, 0, -337
+	Health:
+		HP: 1000
+	Armor:
+		Type: Heavy
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.02
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 4
+	Mobile:
+		Speed: 60
+		TurnSpeed: 20
+		Ra2DriveTurnRate: 5
+		Ra2DriveSpeed: 4
+		Ra2DriveAccelerates: true
+		Locomotor: heavytracked
+	RevealsShroud:
+		Range: 4c0
+	MustBeDestroyed:
+		RequiredForShortGame: true
+	BaseBuilding:
+	Transforms:
+		Voice: Move
+		IntoActor: gacnst
+		Offset: -1,-1
+		Facing: 384
+		TransformSounds: uplace.wav
+		NoTransformNotification: BuildingCannotPlaceAudio
+	RenderSprites:
+		# Sidebar icon handled by sequences/icon
+	WithRa2VoxelUnit:
+		Body: mcv
+	DeathSounds:
+	Ra2VehicleMoveSound:
+		Event: MCVMoveStart
+		SoundFiles: vmcvstaa.wav
+		Volume: 40
+		VolumeShift: 20
+		PitchShift: -2, 2
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: AlliedConstructionVehicleVoice
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 6
+
+cmin:
+	Inherits: ^Vehicle
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 10
+		Prerequisites: ~gaweap, refinery
+		Description: Gathers Ore.\n  Unarmed\nSpecial ability: Can teleport to own refineries
+	Valued:
+		Cost: 1400
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Chrono Miner
+	Selectable:
+		Bounds: 1544, 2509, 0, -289
+	Harvester:
+		Capacity: 20
+		Resources: Ore, Gems
+		BaleUnloadDelay: 1
+		SearchFromProcRadius: 24
+		SearchFromHarvesterRadius: 12
+		IdleWhenNoResources: true
+		HarvestVoice: Harvest
+		DeliverVoice: Deliver
+	ChronoResourceDelivery:
+		WarpInSequence: warpout
+		WarpInSound: vchrtele.wav
+		WarpOutSound: vchrtele.wav
+	Health:
+		HP: 1000
+	Armor:
+		Type: Medium
+	Targetable@RadiationImmunity:
+		TargetTypes: ImmuneToRadiation
+	Mobile:
+		Speed: 60
+		TurnSpeed: 20
+		Ra2DriveTurnRate: 5
+		Ra2DriveSpeed: 4
+		Locomotor: tracked
+	RevealsShroud:
+		Range: 4c0
+	WithHarvestOverlay:
+		LocalOffset: 121,0,0
+		Palette: effect
+	GainsExperience: # can get experience, i.e. speed
+		LevelUpImage: crate-effects
+	RenderSprites: # TODO: WithHarvestOverlay relies on this, but it should actually be removed
+	WithRa2VoxelUnit:
+		Body: cmin
+		DockBody: cmon
+	DeathSounds:
+	Voiced:
+		VoiceSet: ChronoMinerVoice
+	HitShape:
+	WithHarvesterPipsDecoration:
+		Position: BottomLeft
+		RequiresSelection: true
+		PipCount: 7
+		Palette: pips
+		ResourceSequences:
+			Ore: pip-yellow
+			Gems: pip-red
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 6
+		Maximums: 4
+
+mtnk:
+	Inherits: ^Vehicle
+	SpeedMultiplier@ELITE:
+		Modifier: 120
+	-ReloadDelayMultiplier@VETERAN:
+	ReloadDelayMultiplier@ELITE:
+		Modifier: 60
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Inherits@MC: ^MindControllable
+	Valued:
+		Cost: 700
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Grizzly Battle Tank
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 30
+		Prerequisites: ~gaweap
+		Description: Allied Main Battle Tank.\n  Strong vs Vehicles, Ships\n  Weak vs Infantry, Aircraft
+	Mobile:
+		Speed: 105
+		TurnSpeed: 20
+		Ra2DriveTurnRate: 5
+		Ra2DriveSpeed: 7
+		Locomotor: heavytracked
+	Health:
+		HP: 300
+	Armor:
+		Type: Heavy
+	RevealsShroud:
+		Range: 8c0
+	Turreted:
+		IndependentFacing: true
+		RealignDelay: 0
+		TurnSpeed: 20
+	Armament@primary:
+		Weapon: 105mm
+		LocalOffset: 832,0,512
+		MuzzleSequence: muzzle
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: 105mmE
+		LocalOffset: 832,0,512
+		MuzzleSequence: muzzle-2
+		RequiresCondition: rank-elite
+	AttackTurreted:
+		OpportunityFire: true
+		StopAttackingBuildingsOnMove: true
+		UseClassicAttackApproach: true
+		Voice: Attack
+	WithMuzzleOverlay:
+	AutoTarget:
+	Ra2VehicleAutoTarget:
+	RenderSprites:
+		# Sidebar icon handled by sequences/icon
+	Selectable:
+		Bounds: 1544, 2509, 0, -289
+	WithRa2VoxelUnit:
+		Body: gtnk
+		Turret: gtnktur
+		Barrel: gtnkbarl
+	DeathSounds:
+	Ra2VehicleMoveSound:
+		Event: GrizzlyTankMoveStart
+		SoundFiles: vgristaa.wav, vgristab.wav, vgristac.wav
+		Volume: 40
+		VolumeShift: 15
+		PitchShift: -10, 10
+		Delay: 400
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: GrizzlyTankVoice
+	ProducibleWithLevel:
+		Prerequisites: warfactory.infiltrated
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 2
+
+tnkd:
+	Inherits: ^Vehicle
+	SpeedMultiplier@ELITE:
+		Modifier: 120
+	-ReloadDelayMultiplier@VETERAN:
+	ReloadDelayMultiplier@ELITE:
+		Modifier: 60
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Inherits@MC: ^MindControllable
+	Valued:
+		Cost: 900
+	Tooltip:
+		Name: Tank Destroyer
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 50
+		Prerequisites: ~vehicles.germany
+		Description: Special anti-armor unit.\n  Strong vs Vehicles, Ships\n  Weak vs Infantry, Aircraft
+	Mobile:
+		Speed: 66
+		TurnSpeed: 20
+		Locomotor: heavytracked
+		Ra2DriveTurnRate: 5
+		Ra2DriveSpeed: 5
+	Health:
+		HP: 400
+	Armor:
+		Type: Heavy
+	RevealsShroud:
+		Range: 8c0
+	Armament@primary:
+		Weapon: sabot
+		LocalOffset: 800,0,768
+		MuzzleSequence: muzzle
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: sabotE
+		LocalOffset: 800,0,768
+		MuzzleSequence: muzzle-2
+		RequiresCondition: rank-elite
+	AttackFrontal:
+		UseClassicAttackApproach: true
+		Voice: Attack
+		FacingTolerance: 0
+	WithMuzzleOverlay:
+	AutoTarget:
+	Ra2VehicleAutoTarget:
+	RenderSprites:
+		# Sidebar icon handled by sequences/icon
+	Selectable:
+		Bounds: 1544, 2509, 0, -289
+	WithRa2VoxelUnit:
+		Body: tnkd
+	DeathSounds:
+	Ra2VehicleMoveSound:
+		Event: TankDestroyerMoveStart
+		SoundFiles: vtadstaa.wav, vtadstab.wav
+		Volume: 40
+		VolumeShift: 10
+		PitchShift: -2, 2
+		Delay: 400
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: TankDestroyerVoice
+	ProducibleWithLevel:
+		Prerequisites: warfactory.infiltrated
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 2
+
+fv:
+	Inherits: ^Vehicle
+	-ReloadDelayMultiplier@VETERAN:
+	ReloadDelayMultiplier@ELITE:
+		Modifier: 60
+	Inherits@AUTOTARGET: ^AutoTargetAllAssaultMove
+	Inherits@MC: ^MindControllable
+	Valued:
+		Cost: 600
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Infantry Fighting Vehicle
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 70
+		Prerequisites: ~gaweap
+		Description: Multi-Purpose Vehicle.\nWithout passenger:\n  Strong vs Infantry, Aircraft\n  Weak vs Vehicles, Ships\nSpecial Ability: Armament depends on passenger.
+	Mobile:
+		Speed: 150
+		TurnSpeed: 20
+		Ra2DriveTurnRate: 5
+		Ra2DriveSpeed: 10
+		PauseOnCondition: notmobile || chronodisable
+	Health:
+		HP: 200
+	Armor:
+		Type: Light
+	RevealsShroud:
+		Range: 8c0
+	Turreted:
+		IndependentFacing: true
+		RealignDelay: 0
+		TurnSpeed: 20
+		Offset: 0,0,0
+	Cargo:
+		Types: Infantry
+		MaxWeight: 1
+		UnloadVoice: Move
+		LoadingCondition: notmobile
+		PassengerConditions:
+			e1: ifv-mg
+			e2: ifv-mg
+			engineer: ifv-repair
+			flakt: ifv-flak
+			shk: ifv-tesla
+			ivan: ifv-ivan
+			civan: ifv-ivan
+			yuri: ifv-yuri
+			yuripr: ifv-yuri
+			terror: ifv-demo
+			deso: ifv-deso
+			tany: ifv-hero
+			ghost: ifv-hero
+			snipe: ifv-sniper
+			spy: ifv-mg
+			cleg: ifv-chrono
+	Armament@primary:
+		Weapon: IFVMissile
+		LocalOffset: 128,-128,1024, 128,128,1024
+		RequiresCondition: !rank-elite && !ifv-mg && !ifv-repair && !ifv-sniper && !ifv-flak && !ifv-tesla && !ifv-deso && !ifv-demo && !ifv-ivan && !ifv-yuri && !ifv-hero && !ifv-chrono
+	Armament@elite:
+		Weapon: HoverMissileE
+		LocalOffset: 128,-128,1024, 128,128,1024
+		RequiresCondition: rank-elite && !ifv-mg && !ifv-repair && !ifv-sniper && !ifv-flak && !ifv-tesla && !ifv-deso && !ifv-demo && !ifv-ivan && !ifv-yuri && !ifv-hero && !ifv-chrono
+	Armament@mg:
+		Weapon: CRM60
+		LocalOffset: 188,32,600
+		RequiresCondition: ifv-mg
+		#MuzzleSequence: mgun_muz # TODO:
+	Armament@repair:
+		Weapon: RepairBullet
+		LocalOffset: 164,0,864
+		RequiresCondition: ifv-repair
+		Cursor: goldwrench
+		OutsideRangeCursor: goldwrench
+		TargetRelationships: Ally
+		ForceTargetRelationships: None
+	Armament@sniper:
+		Weapon: AWPE
+		LocalOffset: 188,0,600
+		RequiresCondition: ifv-sniper
+	Armament@hero:
+		Weapon: CRMP5
+		LocalOffset: 200,0,800
+		RequiresCondition: ifv-hero
+	Armament@tesla:
+		Weapon: CRElectricBolt
+		RequiresCondition: ifv-tesla
+	Armament@desolator:
+		Weapon: CRRadBeamWeapon
+		RequiresCondition: ifv-deso
+	Armament@flak:
+		Weapon: CRFlakGuyGun
+		RequiresCondition: ifv-flak
+	Armament@chrono:
+		Weapon: CRNeutronRifle
+		RequiresCondition: ifv-chrono
+	Armament@ivan:
+		Weapon: CRNuke
+		LocalOffset: 288,0,640
+		RequiresCondition: ifv-ivan
+	Armament@yuri:
+		Weapon: CRMindControl
+		LocalOffset: 288,0,640
+		RequiresCondition: ifv-yuri
+	Armament@demo:
+		Weapon: DemoTruckTargeting
+		RequiresCondition: ifv-demo
+		Cursor: bomb
+		OutsideRangeCursor: bomb
+	GrantConditionOnAttack@demo:
+		Condition: triggered
+		RequiresCondition: ifv-demo
+	KillsSelf@demo:
+		RequiresCondition: triggered && ifv-demo
+	AttackTurreted:
+		OpportunityFire: false
+		UseClassicAttackApproach: true
+		Voice: Attack
+	Ra2VehicleAutoTarget:
+	AutoTargetPriority@DEFAULT:
+		RequiresCondition: !stance-attackanything && !assault-move && !ifv-mg && !ifv-repair && !ifv-sniper && !ifv-flak && !ifv-tesla && !ifv-deso && !ifv-hero && !ifv-demo && !ifv-ivan && !ifv-yuri && !ifv-chrono
+	AutoTargetPriority@ATTACKANYTHING:
+		RequiresCondition: (stance-attackanything || assault-move) && !ifv-mg && !ifv-repair && !ifv-sniper && !ifv-flak && !ifv-tesla && !ifv-deso && !ifv-hero && !ifv-demo && !ifv-ivan && !ifv-yuri && !ifv-chrono
+	AutoTargetPriority@DEFAULT_GROUND:
+		RequiresCondition: (!stance-attackanything && !assault-move) && (ifv-mg || ifv-flak || ifv-tesla || ifv-chrono || ifv-ivan)
+		ValidTargets: Infantry, Vehicle, Water, Underwater, Defense
+		InvalidTargets: NoAutoTarget, WaterStructure
+	AutoTargetPriority@ATTACKANYTHING_GROUND:
+		RequiresCondition: (stance-attackanything || assault-move) && (ifv-mg || ifv-flak || ifv-tesla || ifv-chrono || ifv-ivan)
+		ValidTargets: Infantry, Vehicle, Water, Underwater, Structure, Defense
+		InvalidTargets: NoAutoTarget
+	AutoTargetPriority@INFONLY:
+		RequiresCondition: ifv-sniper || ifv-hero || ifv-yuri
+		ValidTargets: Infantry
+		InvalidTargets: NoAutoTarget
+	AutoTargetPriority@REPAIR:
+		RequiresCondition: ifv-repair
+		ValidTargets: Repair
+		ValidRelationships: Ally
+		InvalidTargets: NoAutoTarget
+	AutoTargetPriority@NOBUILDING:
+		RequiresCondition: ifv-deso
+		ValidTargets: Infantry, Vehicle
+		InvalidTargets: NoAutoTarget
+	Selectable:
+		Bounds: 1544, 2509, 0, -289
+	RenderSprites:
+		# Sidebar icon handled by sequences/icon
+	Explodes:
+		RequiresCondition: !ifv-demo
+	Explodes@demo:
+		Weapon: TerrorIFVExplosion
+		EmptyWeapon: TerrorIFVExplosion
+		RequiresCondition: ifv-demo
+	Explodes@ivan:
+		Weapon: CRNuke
+		EmptyWeapon: CRNuke
+		RequiresCondition: ifv-ivan
+	WithRa2VoxelUnit@default:
+		Body: fv
+		Turret: fvtur
+		Preview: true
+		RequiresCondition: !ifv-mg && !ifv-repair && !ifv-sniper && !ifv-flak && !ifv-tesla && !ifv-deso && !ifv-demo && !ifv-ivan && !ifv-yuri && !ifv-hero && !ifv-chrono
+	WithRa2VoxelUnit@mg:
+		Body: fv
+		Turret: fvtur1
+		Preview: false
+		RequiresCondition: ifv-mg || ifv-sniper || ifv-flak || ifv-hero
+	WithRa2VoxelUnit@engineer:
+		Body: fv
+		Turret: fvtur2
+		Preview: false
+		RequiresCondition: ifv-repair
+	WithRa2VoxelUnit@hitech:
+		Body: fv
+		Turret: fvtur3
+		Preview: false
+		RequiresCondition: ifv-tesla || ifv-deso || ifv-demo || ifv-ivan || ifv-yuri || ifv-chrono
+	DeathSounds:
+	Ra2VehicleMoveSound:
+		Event: IFVMoveStart
+		SoundFiles: vifvstaa.wav, vifvstab.wav, vifvstac.wav
+		Volume: 30
+		VolumeShift: 20
+		PitchShift: -10, 10
+		Delay: 400
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: IFVVoice
+	ProducibleWithLevel:
+		Prerequisites: warfactory.infiltrated
+	HitShape:
+	WithCargoPipsDecoration:
+		Position: BottomLeft
+		RequiresSelection: true
+		Palette: pips
+		CustomPipSequences:
+			blue: pip-blue
+			yellow: pip-yellow
+			green: pip-green
+			red: pip-red
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+sref:
+	Inherits: ^Vehicle
+	SpeedMultiplier@ELITE:
+		Modifier: 120
+	-ReloadDelayMultiplier@VETERAN:
+	ReloadDelayMultiplier@ELITE:
+		Modifier: 60
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 110
+		Prerequisites: gatech, ~gaweap
+		Description: Fires deadly beams of light.\n  Strong vs Infantry, Vehicles\n  Weak vs Aircraft
+	Valued:
+		Cost: 1200
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Prism Tank
+	Selectable:
+		Bounds: 1544, 2509, 0, -482
+	Health:
+		HP: 150
+	Armor:
+		Type: Light
+	Mobile:
+		TurnSpeed: 20
+		Speed: 75
+		Locomotor: heavytracked
+		Ra2DriveTurnRate: 5
+		Ra2DriveSpeed: 4
+	RevealsShroud:
+		Range: 8c0
+	Turreted:
+		IndependentFacing: true
+		RealignDelay: 0
+		TurnSpeed: 20
+		# baked sheets put hull and turret on the same canvas, so no pivot offset here
+		Offset: 0,0,0
+	Armament@primary:
+		Weapon: Comet
+		# art.ini Weapon1FLH=48,0,184; native 60x30 projection rounds height to 26 px.
+		LocalOffset: 192,0,1255
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: SuperComet
+		LocalOffset: 192,0,1255
+		RequiresCondition: rank-elite
+	AttackTurreted:
+		OpportunityFire: false
+		StopAttackingBuildingsOnMove: true
+		UseClassicAttackApproach: true
+		Voice: Attack
+	AutoTarget:
+	Ra2VehicleAutoTarget:
+	Explodes:
+		Weapon: UnitExplodeSmall
+		EmptyWeapon: UnitExplodeSmall
+	RenderSprites:
+		# Sidebar icon handled by sequences/icon
+	WithRa2VoxelUnit:
+		Body: sref
+		Turret: sreftur
+		ChargeTurrets: sreftur1, sreftur2, sreftur3
+	DeathSounds:
+	Ra2VehicleMoveSound:
+		Event: PrismTankMoveStart
+		SoundFiles: vpristaa.wav, vpristab.wav, vpristac.wav
+		Volume: 30
+		VolumeShift: 10
+		PitchShift: -10, 10
+		Delay: 400
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: PrismTankVoice
+	ProducibleWithLevel:
+		Prerequisites: warfactory.infiltrated
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 3
+
+mgtk:
+	Inherits: ^Vehicle
+	SpeedMultiplier@ELITE:
+		Modifier: 120
+	-ReloadDelayMultiplier@VETERAN:
+	ReloadDelayMultiplier@ELITE:
+		Modifier: 60
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 120
+		Prerequisites: gatech, ~gaweap
+		Description: As tree disguised tank.\n  Strong vs Infantry, Vehicles\n  Weak vs Aircraft
+	Valued:
+		Cost: 1000
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Mirage Tank
+		RequiresCondition: !tree
+	MirageTooltip@Tree:
+		Name: Mirage Tank
+		GenericName: Tree
+		GenericVisibility: Enemy, Neutral
+		RequiresCondition: tree
+	Mirage:
+		RequiresCondition: !chronodisable
+		RevealOn: Attack, Move
+		MirageCondition: tree
+		DefaultTargetTypes: tree01, tree02, tree03, tree04
+	Selectable:
+		Bounds: 1544, 2509, 0, -289
+	Health:
+		HP: 200
+	Armor:
+		Type: Light
+	Mobile:
+		TurnSpeed: 20
+		Speed: 90
+		Locomotor: heavytracked
+		Ra2DriveTurnRate: 5
+		Ra2DriveSpeed: 7
+	RevealsShroud:
+		Range: 9c0
+	Armament@primary:
+		Weapon: MirageGun
+		LocalOffset: 640,0,640
+		MuzzleSequence: muzzle
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: MirageGunE
+		LocalOffset: 640,0,640
+		MuzzleSequence: muzzle
+		RequiresCondition: rank-elite
+	AttackFrontal:
+		UseClassicAttackApproach: true
+		Voice: Attack
+		FacingTolerance: 0
+	WithMuzzleOverlay:
+	AutoTarget:
+		AllowMovement: false
+	Ra2VehicleAutoTarget:
+	Explodes:
+		Weapon: UnitExplodeSmall
+		EmptyWeapon: UnitExplodeSmall
+	RenderSprites:
+		# Sidebar icon handled by sequences/icon
+	WithMirageSpriteBody:
+		RequiresCondition: tree
+		Palette: terrain
+	WithRa2VoxelUnit:
+		Body: rtnk
+		RequiresCondition: !tree
+	DeathSounds:
+	Ra2VehicleMoveSound:
+		Event: MirageTankMoveStart
+		SoundFiles: vmirstaa.wav, vmirstab.wav, vmirstac.wav
+		Volume: 35
+		VolumeShift: 10
+		Delay: 400
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: MirageTankVoice
+	ProducibleWithLevel:
+		Prerequisites: warfactory.infiltrated
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 2
+

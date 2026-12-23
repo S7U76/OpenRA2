@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: Yuri has mind controlled the population of Los Angeles and is feeding the civilians into his Grinders to fund his Psychic Dominator project. If we can eliminate the Grinders, Yuri will have lost a significant source of funds. \n \n Objective 1: Destroy all Grinders in the city \n Objective 2: Destroy all Yuri buildings \n \n Hint: Not all civilians have been mind controlled. Some of them may even be able to help us in the coming battle
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800a02.shp
+		LoadScreenPalette: ls800a02.pal
+		LoadMessage: Operation: Hollywood and Vain - Location: Los Angeles, California
+		LoadBriefing: Objective 1: Destroy all Grinders in the city \n Objective 2: Destroy all Yuri buildings \n \n Hint: Not all civilians have been mind controlled. Some of them may even be able to help us in the coming battle
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

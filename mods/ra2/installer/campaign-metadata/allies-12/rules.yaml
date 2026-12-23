@@ -1,0 +1,46 @@
+World:
+	MissionData:
+		Briefing: The war is nearly at an end. A hand-picked group of volunteers will use the Chronosphere to invade Moscow from across the world. Once you have secured the Kremlin, Tanya will capture Romanov and put an end to Soviet aggression. You are the only commander skilled enough to make this work. Your forces will be outnumbered at least ten to one. Good luck. \n \n Objective 1: Clear the area so Chrono Reinforcements can arrive. \n \n Objective 2: Eliminate Romanov's Elite Black Guard around the Kremlin.
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800a12.shp
+		LoadScreenPalette: ldscrna.pal
+		LoadMessage: Operation: Chrono Storm - Location: Moscow
+		LoadBriefing: Objective 1: Clear the area so Chrono Reinforcements can arrive. \n Objective 2: Eliminate Romanov's Elite Black Guard around the Kremlin.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Theater Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 100
+			Gems: 200
+
+engineer:
+	Buildable:
+		Prerequisites: ~disabled
+
+tany:
+	Health:
+		HP: 250
+	Armor:
+		Type: Flak
+	Buildable:
+		Prerequisites: ~disabled
+
+dog:
+	Buildable:
+		Prerequisites: ~disabled
+
+gacnst:
+	Buildable:
+		Prerequisites: ~disabled
+
+harv:
+	Buildable:
+		Prerequisites: ~disabled
+
+nacnst:
+	Buildable:
+		Prerequisites: ~disabled

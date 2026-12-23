@@ -1,0 +1,17 @@
+Metrics:
+	CashTickFont: YRMenu
+	ButtonTextColor: FFE600
+	ButtonTextColorDisabled: 808080
+	ButtonTextContrast: true
+	ButtonTextContrastColorDark: 000000
+	FactionSuffix-america: allies
+	FactionSuffix-korea: allies
+	FactionSuffix-france: allies
+	FactionSuffix-germany: allies
+	FactionSuffix-england: allies
+	FactionSuffix-libya: soviets
+	FactionSuffix-cuba: soviets
+	FactionSuffix-iraq: soviets
+	FactionSuffix-russia: soviets
+	IncompatibleVersionColor: D3D3D3
+	IncompatibleProtectedGameColor: B22222

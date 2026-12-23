@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="Graphics/NativeTargetingCircles.bin" />
+    <ProjectReference Include="..\OpenRA.Game\OpenRA.Game.csproj">
+      <Private>False</Private>
+    </ProjectReference>
+    <PackageReference Include="OpenRA-FuzzyLogicLibrary" Version="1.0.1" />
+    <PackageReference Include="DiscordRichPresence" Version="1.1.3.18" />
+    <PackageReference Include="MP3Sharp" Version="1.0.5" />
+    <PackageReference Include="NVorbis" Version="0.10.5" />
+    <PackageReference Include="TagLibSharp" Version="2.3.0" />
+    <PackageReference Include="rix0rrr.BeaconLib" Version="1.0.2" />
+    <PackageReference Include="Pfim" Version="0.11.2" />
+  </ItemGroup>
+</Project>

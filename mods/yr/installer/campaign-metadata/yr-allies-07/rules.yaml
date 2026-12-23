@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: It's almost over, Commander. Yuri's plot lies in ruins. However, he still has one last Psychic Dominator located somewhere in his stronghold in Antarctica. Bring the abandoned Soviet Base on Tierra del Fuego back online and build a radar dish so that we can pinpoint Yuri's exact location. Then, with the combined might of Allied and Soviet forces, put an end to Yuri's plans once and for all. \n \n Objective 1: Build a Soviet Radar Dish \n Objective 2: Destroy the Psychic Dominator in Antarctica \n Objective 3: Destroy all Yuri forces
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800a07.shp
+		LoadScreenPalette: ls800a07.pal
+		LoadMessage: Operation: Brain Dead - Location: Antarctica
+		LoadBriefing: Objective 1: Build a Soviet Radar Dish \n Objective 2: Destroy the Psychic Dominator in Antarctica \n Objective 3: Destroy all Yuri forces
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

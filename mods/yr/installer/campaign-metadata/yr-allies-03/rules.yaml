@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: Now that we've destroyed Yuri's primary source of funds, the madman has decided to take a more direct approach. Yuri has set up a Nuclear Silo in Seattle and is using it to extort money and technical expertise from the MassiveSoft corporation. We must save the city and MassiveSoft from Yuri's nuclear threat. \n \n Objective 1: Destroy Yuri's Nuclear Silo \n Objective 2: Liberate the MassiveSoft campus
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800a03.shp
+		LoadScreenPalette: ls800a03.pal
+		LoadMessage: Operation: Power Play - Location: Seattle, Washington
+		LoadBriefing: Objective 1: Destroy Yuri's Nuclear Silo \n Objective 2: Liberate the MassiveSoft campus
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

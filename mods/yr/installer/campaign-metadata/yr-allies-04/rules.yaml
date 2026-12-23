@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: Yuri has captured Einstein in an attempt to expedite the completion of his Psychic Dominator Technology. It is imperative we rescue Einstein immediately and then rid Egypt of all Yuri forces. \n \n Objective 1: Destroy Bio Reactors around Great Pyramid to rescue Einstein. \n Objective 2: Destroy Yuri's Base.
+	RA2CampaignEngine:
+		CampaignSide: Allies
+		LoadScreenImage: ls800a04.shp
+		LoadScreenPalette: ls800a04.pal
+		LoadMessage: Operation: Tomb Raided - Location: Egypt
+		LoadBriefing: Objective 1: Destroy Bio Reactors at Great Pyramid to rescue Einstein. \n Objective 2: Destroy Yuri's Base.
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100

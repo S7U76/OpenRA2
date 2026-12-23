@@ -1,0 +1,62 @@
+yhvr:
+	Inherits: sapc
+	Buildable:
+		Queue: Ship
+		BuildPaletteOrder: 210
+		Prerequisites: ~yayard
+		Description: Yuri amphibious hover transport.\nCan carry infantry and vehicles across land and water.
+	Tooltip:
+		Name: Yuri Amphibious Transport
+	WithRa2VoxelUnit:
+		Body: yhvr
+		ShowShadow: false
+		HoverBob: true
+	Voiced:
+		VoiceSet: YuriHoverVoice
+
+bsub:
+	Inherits: sub
+	Buildable:
+		Queue: Ship
+		BuildPaletteOrder: 220
+		Prerequisites: yapsis, ~yayard
+		Description: Heavy ballistic missile submarine.\nSubmerges to evade detection and fires both torpedoes and long-range cruise missiles.\n  Strong vs Naval, Buildings\n  Weak vs Aircraft
+	Valued:
+		Cost: 2000
+	Tooltip:
+		Name: Boomer
+	Health:
+		HP: 1200
+	Armor:
+		Type: Heavy
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.02
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 5
+	Mobile:
+		TurnSpeed: 8
+		Speed: 75
+		Ra2DriveTurnRate: 2
+		Ra2DriveSpeed: 5
+		Ra2DriveAccelerates: true
+	RevealsShroud:
+		Range: 8c0
+	Armament@primary:
+		Weapon: YrBoomerTorpedo
+		LocalOffset: 512,180,0, 512,-180,0
+	Armament@secondary:
+		Weapon: YrCruiseMissile
+		LocalOffset: 0,0,512
+	WithRa2VoxelUnit:
+		Body: bsub
+		ShowShadow: false
+	Ra2VehicleMoveSound:
+		Event: BoomerMoveStart
+		SoundFiles: vboostaa.wav, vboostab.wav
+		Volume: 45
+		VolumeShift: 15
+		PitchShift: -4, 4
+		RequiresCondition: !chronodisable
+	Voiced:
+		VoiceSet: BoomerVoice

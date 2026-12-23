@@ -1,0 +1,258 @@
+bus:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+		StraightDriveTrack: true
+	Tooltip:
+		Name: School Bus
+	Cargo:
+		Types: Infantry
+		MaxWeight: 20
+		UnloadVoice: Move
+	WithCargoPipsDecoration:
+		Position: BottomLeft
+		RequiresSelection: true
+		PipCount: 5
+		Palette: pips
+		CustomPipSequences:
+			blue: pip-blue
+			yellow: pip-yellow
+			green: pip-green
+			red: pip-red
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+limo:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: Presidential Limousine
+	Cargo:
+		Types: Infantry
+		MaxWeight: 20
+		UnloadVoice: Move
+	WithCargoPipsDecoration:
+		Position: BottomLeft
+		RequiresSelection: true
+		PipCount: 5
+		Palette: pips
+		CustomPipSequences:
+			blue: pip-blue
+			yellow: pip-yellow
+			green: pip-green
+			red: pip-red
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+pick:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: Pickup Truck
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+car:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: Automobile
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+wini:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: Recreational Vehicle
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+propa:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: Propaganda Truck
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+cop:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: Police Car
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+euroc:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: European Car
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+cona:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: Excavator
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+trucka:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.02
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 4
+	Tooltip:
+		Name: Truck
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 2
+		Maximums: 4
+	Health:
+		HP: 200
+
+truckb:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.02
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 4
+	Tooltip:
+		Name: Truck
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 2
+		Maximums: 4
+	Health:
+		HP: 200
+
+suvb:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: Black SUV
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+suvw:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: White SUV
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+stang:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: Mustang
+		GenericName: Sports Car
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+ptruck:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: Pickup Truck
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+
+taxi:
+	Inherits: ^CivVehicle
+	AccelerationModifier:
+		Accel: 0.03
+		Decel: 0.04
+		MinimumStartingSpeed: 0.03
+		ReferenceDriveSpeed: 8
+	Tooltip:
+		Name: Taxi
+	RA2DeathDebris:
+		Weapons: DeathDebrisTIRE
+		Pieces: 0, 3
+		Maximums: 6
+

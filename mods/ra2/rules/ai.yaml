@@ -1,0 +1,41 @@
+Player:
+	ModularBot@ra2_easy:
+		Name: Easy Enemy
+		Type: ra2_easy
+	ModularBot@ra2_medium:
+		Name: Medium Enemy
+		Type: ra2_medium
+	ModularBot@ra2_brutal:
+		Name: Brutal Enemy
+		Type: ra2_brutal
+	ModularBot@ra2_ultimate:
+		Name: Ultimate OpenRA2 AI
+		Type: ra2_ultimate
+	GrantConditionOnBotOwner@ra2_medium:
+		Condition: ra2-ai-medium
+		Bots: ra2_medium
+	GrantConditionOnBotOwner@ra2_brutal:
+		Condition: ra2-ai-brutal
+		Bots: ra2_brutal
+	GrantConditionOnBotOwner@ra2_ultimate:
+		Condition: ra2-ai-ultimate
+		Bots: ra2_ultimate
+	GrantConditionOnBotOwner@ra2_any:
+		Condition: enable-ra2-ai
+		Bots: ra2_easy, ra2_medium, ra2_brutal, ra2_ultimate
+	RA2SkirmishAiModule:
+		RequiresCondition: enable-ra2-ai
+	ResourcePurifier@ra2_medium:
+		RequiresCondition: ra2-ai-medium
+		Modifier: 50
+		ShowTicks: false
+	ResourcePurifier@ra2_brutal:
+		RequiresCondition: ra2-ai-brutal
+		Modifier: 100
+		ShowTicks: false
+	ResourcePurifier@ra2_ultimate:
+		RequiresCondition: ra2-ai-ultimate
+		Modifier: 150
+		ShowTicks: false
+	HarvesterBotModule:
+		RequiresCondition: enable-ra2-ai

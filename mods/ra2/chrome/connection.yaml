@@ -1,0 +1,247 @@
+Background@CONNECTIONFAILED_PANEL:
+	Logic: ConnectionFailedLogic
+	X: (WINDOW_RIGHT - WIDTH) / 2
+	Y: (WINDOW_BOTTOM - HEIGHT) / 2
+	Width: 450
+	Height: 160
+	Children:
+		LogicTicker@CONNECTION_FAILED_TICKER:
+		Label@TITLE:
+			X: 0
+			Y: 21
+			Width: 450
+			Height: 25
+			Align: Center
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+		Label@CONNECTING_DESC:
+			X: 0
+			Y: 46
+			Width: PARENT_RIGHT
+			Height: 25
+			Align: Center
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+		Label@CONNECTION_ERROR:
+			X: 0
+			Y: 76
+			Width: PARENT_RIGHT
+			Height: 25
+			Align: Center
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+		Label@PASSWORD_LABEL:
+			X: PARENT_RIGHT - 360
+			Y: 111
+			Width: 95
+			Height: 25
+			Text: Password:
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+		PasswordField@PASSWORD:
+			X: PARENT_RIGHT - 285
+			Y: 111
+			Width: 190
+			MaxLength: 20
+			Height: 25
+		Button@RETRY_BUTTON:
+			X: PARENT_RIGHT - 430
+			Y: PARENT_BOTTOM - 45
+			Width: 160
+			Height: 25
+			Text: Retry
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			Key: return
+		Button@ABORT_BUTTON:
+			X: PARENT_RIGHT - 180
+			Y: PARENT_BOTTOM - 45
+			Width: 160
+			Height: 25
+			Text: Abort
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			Key: escape
+		Button@QUIT_BUTTON:
+			X: PARENT_RIGHT - 180
+			Y: PARENT_BOTTOM - 45
+			Width: 160
+			Height: 25
+			Text: Quit
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			Key: escape
+
+Container@CONNECTING_PANEL:
+	Logic: ConnectionLogic
+	X: (WINDOW_RIGHT - WIDTH) / 2
+	Y: (WINDOW_BOTTOM - HEIGHT) / 2
+	Width: 800
+	Height: 600
+	Children:
+		ColorBlock@BLACKOUT:
+			X: (800 - WINDOW_RIGHT) / 2
+			Y: (600 - WINDOW_BOTTOM) / 2
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+			Color: 000000
+		Image@BACKDROP:
+			Width: 632
+			Height: 568
+			ImageCollection: ra2-skirmish
+			ImageName: left
+			IgnoreMouseOver: true
+		Image@BOTTOM_TRIM:
+			Y: 568
+			Width: 632
+			Height: 32
+			ImageCollection: ra2-mainmenu
+			ImageName: bottom-trim
+			IgnoreMouseOver: true
+		Image@SIDEBAR:
+			X: 632
+			Width: 168
+			Height: 600
+			ImageCollection: ra2-mainmenu
+			ImageName: extras-sidebar
+			IgnoreMouseOver: true
+		Label@CONNECTING_TITLE:
+			X: 0
+			Y: 240
+			Width: 632
+			Height: 25
+			Text: Connecting
+			Align: Center
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+		Label@CONNECTING_DESC:
+			X: 0
+			Y: 275
+			Width: 632
+			Height: 25
+			Align: Center
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+		Button@ABORT_BUTTON:
+			X: 632
+			Y: 535
+			Width: 168
+			Height: 42
+			Text: Abort
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			VisualHeight: 0
+			LeftMargin: 14
+			RightMargin: 2
+			Background: ra2-retail-menu-button
+			Key: escape
+
+Background@CONNECTION_SWITCHMOD_PANEL:
+	Logic: ConnectionSwitchModLogic
+	X: (WINDOW_RIGHT - WIDTH) / 2
+	Y: (WINDOW_BOTTOM - HEIGHT) / 2
+	Width: 450
+	Height: 191
+	Children:
+		Label@TITLE:
+			X: 0
+			Y: 21
+			Width: 450
+			Height: 25
+			Align: Center
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			Text: Switch Mod
+		Label@DESC:
+			Y: 46
+			Width: PARENT_RIGHT
+			Height: 25
+			Text: This server is running a different mod:
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			Align: Center
+		Container@MOD_CONTAINER:
+			X: 0
+			Y: 72
+			Width: PARENT_RIGHT
+			Children:
+				RGBASprite@MOD_ICON:
+					Y: 4
+					Width: 32
+					Height: 32
+				Label@MOD_TITLE:
+					X: 37
+					Y: 1
+					Width: PARENT_RIGHT - 37
+					Height: 25
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					Align: Left
+				Label@MOD_VERSION:
+					X: 37
+					Y: 16
+					Width: PARENT_RIGHT - 37
+					Height: 25
+					Font: YRMenuSpawn
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					Align: Left
+		Label@DESC2:
+			Y: 111
+			Width: PARENT_RIGHT
+			Height: 25
+			Text: Switch mods and join server?
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			Align: Center
+		Button@SWITCH_BUTTON:
+			X: PARENT_RIGHT - 430
+			Y: PARENT_BOTTOM - 45
+			Width: 160
+			Height: 25
+			Text: Switch
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			Key: return
+		Button@ABORT_BUTTON:
+			X: PARENT_RIGHT - 180
+			Y: PARENT_BOTTOM - 45
+			Width: 160
+			Height: 25
+			Text: Abort
+			Font: YRMenu
+			TextColor: FFFF00
+			Contrast: false
+			Shadow: false
+			Key: escape

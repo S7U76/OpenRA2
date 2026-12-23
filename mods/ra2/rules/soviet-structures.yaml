@@ -1,0 +1,1182 @@
+nacnst:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^4x4Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 10210
+		Prerequisites: ~disabled
+		Description: Allows construction of base structures.
+	Building:
+		Footprint: xxxx xxxx xxxx xxxx
+		Dimensions: 4,4
+	IsometricSelectable:
+		Height: 90
+	ProvidesPrerequisite@soviets:
+		Prerequisite: structures.soviets
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RevealsShroud:
+		Range: 8c0
+	Valued:
+		Cost: 3000
+	Production:
+		Produces: Building, Support
+	Tooltip:
+		Name: Construction Yard
+	BaseBuilding:
+	BaseProvider:
+		Range: 0
+	Transforms:
+		IntoActor: smcv
+		Offset: 1,1
+		Facing: 384
+		DeployCursor: undeploy
+		RequiresCondition: factundeploy && !build-incomplete
+	TransformsIntoMobile:
+		RequiresCondition: factundeploy
+		Locomotor: heavytracked
+		Voice: Move
+		RequiresForceMove: true
+	TransformsIntoRepairable:
+		RequiresCondition: factundeploy
+		RepairActors: nadept, gadept, caoutp
+		Voice: Move
+		RequiresForceMove: true
+	TransformsIntoPassenger:
+		RequiresCondition: factundeploy
+		CargoType: Vehicle
+		Voice: Move
+		RequiresForceMove: true
+	GrantConditionOnPrerequisite@GLOBALFACTUNDEPLOY:
+		Condition: factundeploy
+		Prerequisites: global-factundeploy
+	ProductionBar@Building:
+		ProductionType: Building
+	ProductionBar@Support:
+		ProductionType: Support
+	WithIdleOverlay@top:
+		Sequence: idle-top
+		RequiresCondition: !build-incomplete
+	WithIdleOverlay@normal:
+		Sequence: idle-normal
+		RequiresCondition: !build-incomplete
+	WithBuildingPlacedAnimation:
+	SpawnActorsOnSell@allies:
+		ActorTypes: e1, e1, e1, engineer
+		Factions: america, germany, england, france, korea
+	SpawnActorsOnSell@soviets:
+		ActorTypes: e2, e2, e2, e2, engineer
+		Factions: cuba, libya, iraq, russia
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2, e2, e2, e2, e2
+		Engineer: engineer
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 5, 15
+
+napowr:
+	Explodes:
+		Weapon: SovietPowerPlantExplode
+		EmptyWeapon: SovietPowerPlantExplode
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^3x2Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 5010
+		Prerequisites: ~structures.soviets
+		Description: Provides power for other structures.
+	Valued:
+		Cost: 600
+	Tooltip:
+		Name: Tesla Reactor
+	ProvidesPrerequisite:
+		Prerequisite: power
+	Building:
+		Footprint: xxx xxx
+		Dimensions: 3,2
+	IsometricSelectable:
+		Height: 45
+	Health:
+		HP: 750
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 4c0
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		RequiresCondition: !build-incomplete
+	Power:
+		Amount: 150
+		RequiresCondition: !power-outage
+	InfiltrateForPowerOutage:
+		Types: SpyInfiltrate
+		InfiltrationNotification: BuildingInfiltratedPowerSabotaged
+		InfiltratedNotification: PowerSabotaged
+	AffectedByPowerOutage:
+		Condition: power-outage
+	ScalePowerWithHealth:
+	SoundOnDamageTransition:
+		DestroyedSounds: bpowdiea.wav, bpowdieb.wav
+	PowerTooltip:
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS4LG, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5LG, DeathDebrisDBRIS5SM
+		Pieces: 5, 15
+
+nahand:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^2x2Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 5060
+		Prerequisites: power, ~structures.soviets
+		Description: Produces infantry.
+	Valued:
+		Cost: 500
+	Tooltip:
+		Name: Barracks
+	ProvidesPrerequisite:
+		Prerequisite: barracks
+	ProvidesPrerequisite@cuba:
+		Prerequisite: infantry.cuba
+		Factions: cuba
+	ProvidesPrerequisite@iraq:
+		Prerequisite: infantry.iraq
+		Factions: iraq
+	ProvidesPrerequisite@default:
+	Building:
+		Footprint: xx xx
+		Dimensions: 2,2
+	IsometricSelectable:
+		Height: 135
+	Health:
+		HP: 500
+	Armor:
+		Type: Steel
+	RevealsShroud:
+		Range: 6c0
+	Exit@n1_0:
+		SpawnOffset: 0,0,0
+		ExitCell: -1, 0
+	Exit@0_n1:
+		SpawnOffset: 280,-280,0
+		ExitCell: 0, -1
+	Exit@n1_n1:
+		SpawnOffset: 0,0,0
+		ExitCell: -1, -1
+	Exit@1_n1:
+		SpawnOffset: 0,0,0
+		ExitCell: 1, -1
+	Exit@n1_1:
+		SpawnOffset: -410,-140,0
+		ExitCell: -1, 1
+	Exit@2_0:
+		SpawnOffset: 410,140,0
+		ExitCell: 2, 0
+	Exit@2_n1:
+		SpawnOffset: 0,0,0
+		ExitCell: 2, -1
+	Exit@2_1:
+		SpawnOffset: 0,0,0
+		ExitCell: 2, 1
+	Exit@0_2:
+		SpawnOffset: 0,0,0
+		ExitCell: 0, 2
+	Exit@n1_2:
+		SpawnOffset: 0,0,0
+		ExitCell: -1, 2
+	Exit@1_2:
+		SpawnOffset: -280,280,0
+		ExitCell: 1, 2
+	Exit@2_2:
+		SpawnOffset: 0,0,0
+		ExitCell: 2, 2
+	RocketeerProduction:
+		Produces: Infantry
+	PrimaryBuilding:
+		ProductionQueues: Infantry
+		SelectionNotification: PrimaryBuildingSelected
+	RallyPoint:
+		Cursor: move
+		Image:
+		LineWidth: 0
+		Notification: NewRallyPointEstablished
+	WithRa2RallyPointLines:
+	CommandBarBlacklist:
+		DisableStop: false
+	ProductionBar:
+		ProductionType: Infantry
+	Power:
+		Amount: -10
+	InfiltrateForSupportPower:
+		Types: SpyInfiltrate
+		Proxy: barracks.infiltrated
+		InfiltrationNotification: BuildingInfiltratedTechnologyStolen
+		InfiltratedNotification: TechnologyStolen
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS2SM, DeathDebrisDBRIS3LG, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4LG, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5LG, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7LG, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8LG
+		Pieces: 4, 8
+
+narefn:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^4x3Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 5040
+		Prerequisites: power, ~structures.soviets
+		Description: Processes ore into credits.
+	IsometricSelectable:
+		Height: 90
+	Valued:
+		Cost: 2000
+	Tooltip:
+		Name: Ore Refinery
+	ProvidesPrerequisite:
+		Prerequisite: refinery
+	ProvidesPrerequisite@default:
+	Building:
+		Footprint: xxx= xxx= xxx=
+		Dimensions: 4,3
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 6c0
+	Refinery:
+		DockOffset: 3, 1
+		ShowTicks: True
+		TickLifetime: 30
+		TickVelocity: 1
+		TickRate: 10
+		DockAngle: 640
+		UseStorage: false
+	CustomSellValue:
+		Value: 300
+	InfiltrateForCash:
+		Types: SpyInfiltrate
+		Percentage: 50
+		InfiltrationNotification: BuildingInfiltratedCashStolen
+		InfiltratedNotification: CashStolen
+		Minimum: 500
+	FreeActor:
+		Actor: harv
+		SpawnOffset: 3, 1
+		Facing: 640
+	WithDockedOverlay:
+	WithIdleOverlay@bib:
+		Sequence: idle-bib
+		RequiresCondition: !build-incomplete
+	WithIdleOverlay@drill:
+		Sequence: idle-drill
+		RequiresCondition: !build-incomplete
+	Power:
+		Amount: -50
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 8
+
+naradr:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^2x2Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 5110
+		Prerequisites: power, narefn, ~structures.soviets
+		Description: Provides radar.
+	Valued:
+		Cost: 1000
+	Tooltip:
+		Name: Radar Tower
+	ProvidesPrerequisite:
+		Prerequisite: radar
+	ProvidesPrerequisite@default:
+	Building:
+		Footprint: xx xx
+		Dimensions: 2,2
+	IsometricSelectable:
+		Height: 90
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	ProvidesRadar:
+		RequiresCondition: !lowpower
+	RevealsShroud:
+		Range: 10c0
+	WithIdleOverlay@dish:
+		Sequence: idle-dish
+		PauseOnCondition: lowpower
+		RequiresCondition: !build-incomplete
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	InfiltrateForExploration:
+		Types: SpyInfiltrate
+		InfiltrationNotification: BuildingInfiltratedRadarSabotaged
+		InfiltratedNotification: RadarSabotaged
+	Power:
+		Amount: -50
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2, e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 5, 15
+
+naweap:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^5x3Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 5090
+		Prerequisites: refinery, nahand, ~structures.soviets
+		Description: Produces vehicles.
+	IsometricSelectable:
+		Height: 90
+	Valued:
+		Cost: 2000
+	Tooltip:
+		Name: War Factory
+	ProvidesPrerequisite@libya:
+		Prerequisite: vehicles.libya
+		Factions: libya
+	ProvidesPrerequisite@russia:
+		Prerequisite: vehicles.russia
+		Factions: russia
+	ProvidesPrerequisite@default:
+	Building:
+		Footprint: xxxx= xxxx= xxxx=
+		Dimensions: 5,3
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 4c0
+	RallyPoint:
+		Cursor: move
+		Image:
+		LineWidth: 0
+		Notification: NewRallyPointEstablished
+	WithRa2RallyPointLines:
+	CommandBarBlacklist:
+		DisableStop: false
+	Exit@1:
+		SpawnOffset: -384,-384,0
+		ExitCell: 4,1
+	WarFactoryProduction:
+		Produces: Vehicle
+	PrimaryBuilding:
+		ProductionQueues: Vehicle
+		SelectionNotification: PrimaryBuildingSelected
+	ProductionBar:
+		ProductionType: Vehicle
+	GrantConditionOnProduction@helicopters:
+		Actors: shad
+		Condition: roof-open
+		Duration: 50
+		ShowSelectionBar: false
+	GrantConditionOnProduction@zeppelins:
+		Actors: zep
+		Condition: roof-open
+		Duration: 100
+		ShowSelectionBar: false
+	WithExitOverlay@door:
+		Sequence: build-door
+		RequiresCondition: !roof-open && !build-incomplete
+	WithExitOverlay@top-vehicles:
+		Sequence: build-top
+		Body: body
+		RequiresCondition: !roof-open && !build-incomplete
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		RequiresCondition: !build-incomplete
+	WithIdleOverlay@bib:
+		Sequence: bib
+		RequiresCondition: !build-incomplete
+	WithIdleOverlay@air-open:
+		Sequence: build-air-open
+		RequiresCondition: roof-open && !build-incomplete
+	WithIdleOverlay@air-inside:
+		Sequence: build-air-inside
+		RequiresCondition: roof-open && !build-incomplete
+	Power:
+		Amount: -25
+	InfiltrateForSupportPower:
+		Types: SpyInfiltrate
+		Proxy: warfactory.infiltrated
+		InfiltrationNotification: BuildingInfiltratedTechnologyStolen
+		InfiltratedNotification: ArmorTechnologyStolen
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2, e2, e2, e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 5, 15
+
+nayard:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^4x4Shape
+	Valued:
+		Cost: 1000
+	Tooltip:
+		Name: Naval Yard
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 5070
+		Prerequisites: power, refinery, ~structures.soviets
+		Description: Produces and repairs ships,\nsubmarines, transports, and other naval units.
+	Targetable:
+		TargetTypes: Ground, Water, C4
+	ProvidesPrerequisite@default:
+	Building:
+		Footprint: xxx= xxx= xxx= xxx=
+		Dimensions: 4,4
+		TerrainTypes: Water
+	IsometricSelectable:
+		Height: 120
+	-GivesBuildableArea:
+	Health:
+		HP: 1500
+	Armor:
+		Type: Concrete
+	RevealsShroud:
+		Range: 10c0
+	# Open SE dock slip under crane (RA2 NumberImpassableRows=3: X=3 passable)
+	Exit@front_1:
+		SpawnOffset: 1448,724,0
+		Facing: 640
+		ExitCell: 4,1
+	Exit@front_2:
+		SpawnOffset: 724,1448,0
+		Facing: 640
+		ExitCell: 4,2
+	Exit@front_0:
+		SpawnOffset: 2172,0,0
+		Facing: 640
+		ExitCell: 4,0
+	Exit@front_3:
+		SpawnOffset: 0,2172,0
+		Facing: 640
+		ExitCell: 4,3
+	# 1-cell adjacent water perimeter fallbacks when front slip is occupied
+	Exit@sw_3:
+		SpawnOffset: -724,2896,0
+		Facing: 384
+		ExitCell: 3,4
+	Exit@sw_2:
+		SpawnOffset: -1448,2172,0
+		Facing: 384
+		ExitCell: 2,4
+	Exit@sw_1:
+		SpawnOffset: -2172,1448,0
+		Facing: 384
+		ExitCell: 1,4
+	Exit@sw_0:
+		SpawnOffset: -2896,724,0
+		Facing: 384
+		ExitCell: 0,4
+	Exit@ne_3:
+		SpawnOffset: 2896,-724,0
+		Facing: 896
+		ExitCell: 3,-1
+	Exit@ne_2:
+		SpawnOffset: 2172,-1448,0
+		Facing: 896
+		ExitCell: 2,-1
+	Exit@ne_1:
+		SpawnOffset: 1448,-2172,0
+		Facing: 896
+		ExitCell: 1,-1
+	Exit@ne_0:
+		SpawnOffset: 724,-2896,0
+		Facing: 896
+		ExitCell: 0,-1
+	Exit@nw_1:
+		SpawnOffset: -1448,-2172,0
+		Facing: 128
+		ExitCell: -1,1
+	Exit@nw_2:
+		SpawnOffset: -2172,-1448,0
+		Facing: 128
+		ExitCell: -1,2
+	Exit@nw_0:
+		SpawnOffset: -724,-2896,0
+		Facing: 128
+		ExitCell: -1,0
+	Exit@nw_3:
+		SpawnOffset: -2896,-724,0
+		Facing: 128
+		ExitCell: -1,3
+	Production:
+		Produces: Ship
+	PrimaryBuilding:
+		SelectionNotification: PrimaryBuildingSelected
+	RallyPoint:
+		Cursor: move
+		Path: 4,1
+		Image:
+		LineWidth: 0
+		Notification: NewRallyPointEstablished
+	WithRa2RallyPointLines:
+	CommandBarBlacklist:
+		DisableStop: false
+	RepairsUnits:
+		StartRepairingNotification: Repairing
+		FinishRepairingNotification: UnitRepaired
+	ProductionBar:
+		ProductionType: Ship
+	Power:
+		Amount: -20
+	WithIdleOverlay@crane:
+		Sequence: idle-crane
+		RequiresCondition: !build-incomplete
+	WithIdleOverlay@waves:
+		Sequence: idle-waves
+		RequiresCondition: !build-incomplete
+	WithRepairOverlay:
+		Sequence: repair
+		RequiresCondition: !build-incomplete
+	WithProductionOverlay@lights:
+		Sequence: production-lights
+		RequiresCondition: !build-incomplete
+	-SpawnActorsOnSell@allies:
+	-SpawnActorsOnSell@soviets:
+	RequiresBuildableArea:
+		Adjacent: 13
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS2SM, DeathDebrisDBRIS3LG, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4LG, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5LG, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7LG, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8LG
+		Pieces: 6, 12
+
+nadept:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^4x3Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 5140
+		Prerequisites: naweap, ~structures.soviets
+		Description: Repairs vehicles and removes Terror Drones (for a price).
+	IsometricSelectable:
+		Height: 90
+	Valued:
+		Cost: 800
+	Tooltip:
+		Name: Service Depot
+	ProvidesPrerequisite:
+		Prerequisite: repairpad
+	Building:
+		Footprint: x=== x=== x===
+		Dimensions: 4,3
+	Health:
+		HP: 1200
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 5c0
+	Reservable:
+	RallyPoint:
+		Cursor: move
+		Image:
+		LineWidth: 0
+		Notification: NewRallyPointEstablished
+	WithRa2RallyPointLines:
+	CommandBarBlacklist:
+		DisableStop: false
+	RepairsUnits:
+		Interval: 148
+		HpPerStep: 20
+		StartRepairingNotification: Repairing
+		FinishRepairingNotification: UnitRepaired
+	WithIdleOverlay@normal:
+		Sequence: idle-normal
+		RequiresCondition: !build-incomplete
+	WithIdleOverlay@bib:
+		Sequence: bib
+		RequiresCondition: !build-incomplete
+	WithResupplyAnimation:
+		Sequence: repair
+		RequiresCondition: !build-incomplete
+	Power:
+		Amount: -25
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 5, 15
+
+nanrct:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^4x4Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 5170
+		Prerequisites: natech, ~structures.soviets
+		Description: Provides power for other structures.
+	Valued:
+		Cost: 1000
+	Tooltip:
+		Name: Nuclear Reactor
+	ProvidesPrerequisite:
+		Prerequisite: power
+	Building:
+		Footprint: xxxx xxxx xxxx xxxx
+		Dimensions: 4,4
+	IsometricSelectable:
+		Height: 60
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RevealsShroud:
+		Range: 5c0
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		RequiresCondition: !build-incomplete
+	Explodes:
+		Type: CenterPosition
+		Weapon: NukePayload
+		EmptyWeapon: NukePayload
+	Power:
+		Amount: 2000
+		RequiresCondition: !power-outage
+	InfiltrateForPowerOutage:
+		Types: SpyInfiltrate
+		InfiltrationNotification: BuildingInfiltratedPowerSabotaged
+		InfiltratedNotification: PowerSabotaged
+	AffectedByPowerOutage:
+		Condition: power-outage
+	ScalePowerWithHealth:
+	SoundOnDamageTransition:
+		DestroyedSounds: bpowdiea.wav, bpowdieb.wav
+	PowerTooltip:
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2, e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS4LG, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5LG, DeathDebrisDBRIS5SM
+		Pieces: 5, 15
+
+natech:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^3x3Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 5150
+		Prerequisites: naweap, naradr, ~structures.soviets
+		Description: Allows deployment of advanced units.
+	Valued:
+		Cost: 2000
+	Tooltip:
+		Name: Battle Lab
+	ProvidesPrerequisite@default:
+	Building:
+		Footprint: xxx xxx xxx
+		Dimensions: 3,3
+	IsometricSelectable:
+		Height: 120
+	Health:
+		HP: 500
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 6c0
+	Power:
+		Amount: -100
+	InfiltrateForSupportPower:
+		Types: SpyInfiltrate
+		Proxy: soviets.tech.infiltrated
+		InfiltrationNotification: BuildingInfiltratedTechnologyStolen
+		InfiltratedNotification: TechnologyStolen
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2, e2, e2, e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS2SM, DeathDebrisDBRIS3LG, DeathDebrisDBRIS3SM, DeathDebrisDBRIS7SM
+		Pieces: 5, 10
+
+naclon:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^2x2Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 5180
+		Prerequisites: natech, ~structures.soviets
+		BuildLimit: 1
+		Description: Clones most trained infantry.
+	Valued:
+		Cost: 2500
+	Tooltip:
+		Name: Cloning Vats
+	Building:
+		Footprint: xx xx
+		Dimensions: 2, 2
+	IsometricSelectable:
+		Height: 90
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 5c0
+	Power:
+		Amount: -200
+	Exit@n1_0:
+		SpawnOffset: 0,0,0
+		ExitCell: -1, 0
+	Exit@0_n1:
+		SpawnOffset: 0,0,0
+		ExitCell: 0, -1
+	Exit@n1_n1:
+		SpawnOffset: 280,-280,0
+		ExitCell: -1, -1
+	Exit@1_n1:
+		SpawnOffset: 0,0,0
+		ExitCell: 1, -1
+	Exit@n1_1:
+		SpawnOffset: -410,-140,0
+		ExitCell: -1, 1
+	Exit@2_0:
+		SpawnOffset: 410,140,0
+		ExitCell: 2, 0
+	Exit@2_n1:
+		SpawnOffset: 0,0,0
+		ExitCell: 2, -1
+	Exit@2_1:
+		SpawnOffset: 0,0,0
+		ExitCell: 2, 1
+	Exit@0_2:
+		SpawnOffset: -280,280,0
+		ExitCell: 0, 2
+	Exit@n1_2:
+		SpawnOffset: 0,0,0
+		ExitCell: -1, 2
+	Exit@1_2:
+		SpawnOffset: 0,0,0
+		ExitCell: 1, 2
+	Exit@2_2:
+		SpawnOffset: 0,0,0
+		ExitCell: 2, 2
+	Production:
+		Produces: Cloning
+	RallyPoint:
+		Cursor: move
+		Path: 3,3
+		Image:
+		LineWidth: 0
+		Notification: NewRallyPointEstablished
+	WithRa2RallyPointLines:
+	CommandBarBlacklist:
+		DisableStop: false
+	ClonesProducedUnits:
+		CloneableTypes: infantry
+		ProductionType: Cloning
+	AcceptsDeliveredCash:
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2, e2, e2, e2, e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 5, 15
+
+napsis:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^2x2Shape
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 5120
+		Prerequisites: natech, ~structures.soviets
+		Description: Detects enemy units and strikepoints
+	Valued:
+		Cost: 1000
+	Tooltip:
+		Name: Psychic Sensor
+	Building:
+		Footprint: xx xx
+		Dimensions: 2,2
+	IsometricSelectable:
+		Height: 120
+	Health:
+		HP: 750
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 10c0
+	Ra2RangeCircle:
+		RangeSource: Detection
+		HasRadialIndicator: true
+		ConcentricRadialIndicator: false
+		RequiresCondition: !lowpower && !power-outage && !build-incomplete
+	DetectCloaked:
+		Range: 15c0
+		RequiresCondition: !lowpower && !power-outage && !build-incomplete
+	Ra2PsychicSensor:
+		Range: 15c0
+		RequiresCondition: !lowpower && !power-outage && !build-incomplete
+	WithIdleOverlay@spin:
+		Sequence: idle-spin
+		PauseOnCondition: lowpower || power-outage
+		RequiresCondition: !build-incomplete
+	Power:
+		Amount: -100
+	AffectedByPowerOutage:
+		Condition: power-outage
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2, e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 5, 15
+
+nairon:
+	Inherits: ^SupportBuilding
+	Inherits@shape: ^3x3Shape
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 5140
+		Prerequisites: natech, ~structures.soviets, ~techlevel.unrestricted, ~global-superweapons
+		BuildLimit: 1
+		Description: Grants invulnerability to armored units.\nFries fleshy units.
+	Valued:
+		Cost: 2500
+	Tooltip:
+		Name: Iron Curtain Device
+	Building:
+		Footprint: xxx xxx xxx
+		Dimensions: 3, 3
+	IsometricSelectable:
+		Height: 75
+	Health:
+		HP: 750
+	Armor:
+		Type: Concrete
+	RevealsShroud:
+		Range: 4c0
+	Ra2RevealToAll:
+		Range: 4c0
+		RequiresCondition: !build-incomplete
+		DetectedSpeechNotification: IronCurtainDetected
+	Power:
+		Amount: -200
+	GrantExternalConditionPower@IRONCURTAIN:
+		TargetingCircleRadii: 21, 35, 49, 63, 77
+		Cursor: iron-curtain
+		BlockedCursor: iron-curtain
+		Sequence:
+		Icon: invuln
+		ChargeInterval: 4500
+		SupportPowerPaletteOrder: 20
+		Name: Iron Curtain
+		Description: Temporarily makes a group of units invulnerable.
+		Duration: 750
+		EndChargeSpeechNotification: IronCurtainReady
+		LaunchSpeechNotification: IronCurtainActivated
+		IncomingSpeechNotification: IronCurtainActivated
+		OnFireSound: siroon.wav
+		DisplayTimerRelationships: Ally, Neutral, Enemy
+		Condition: invulnerability
+		PauseOnCondition: lowpower
+		Dimensions: 3, 3
+		Footprint: xxx xxx xxx
+		KillTargetTypes: Infantry
+		KillDamageTypes: BulletDeath
+	WithSuperweaponAnimation:
+		RequiresCondition: !build-incomplete
+		OpeningSound: siroread.wav
+	SupportPowerChargeBar:
+	InfiltrateForSupportPowerReset:
+		Types: SpyInfiltrate
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2, e2, e2, e2, e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5LG, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7LG, DeathDebrisDBRIS7SM
+		Pieces: 5, 15
+
+namisl:
+	Inherits: ^SupportBuilding
+	Inherits@shape: ^3x3Shape
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 5150
+		Prerequisites: natech, ~structures.soviets, ~techlevel.unrestricted, ~global-superweapons
+		BuildLimit: 1
+		Description: Provides an atomic bomb.\nRequires power to operate.\n  Special Ability: Atom Bomb\nMaximum 1 can be built.
+	Valued:
+		Cost: 5000
+	Tooltip:
+		Name: Nuclear Missile Silo
+	Building:
+		Footprint: xxx xxx xxx
+		Dimensions: 3, 3
+	IsometricSelectable:
+		Height: 120
+	Health:
+		HP: 1000
+	Armor:
+		Type: Concrete
+	RevealsShroud:
+		Range: 4c0
+	Ra2RevealToAll:
+		Range: 4c0
+		RequiresCondition: !build-incomplete
+		DetectedSpeechNotification: NuclearSiloDetected
+	Power:
+		Amount: -200
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	SupportPowerChargeBar:
+	InfiltrateForSupportPowerReset:
+		Types: SpyInfiltrate
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	Ra2NukePower:
+		TargetingCircleRadii: 21, 42, 63, 84, 106, 127, 148, 169, 190, 212, 233, 254, 275, 296, 318
+		Cursor: nuke
+		Icon: abomb
+		ChargeInterval: 9000
+		SupportPowerPaletteOrder: 40
+		Name: Nuclear Missile
+		Description: Launches a devastating atomic bomb\nat a target location.
+		EndChargeSpeechNotification: AtomBombReady
+		LaunchSound: nuke-siren.wav
+		IncomingSound: nuke-siren.wav
+		LaunchSpeechNotification: AtomBombLaunchDetected
+		MissileWeapon: atomic
+		MissilePalette: player
+		MissileDelay: 0
+		SpawnOffset: 0,0,-1c0
+		IsPlayerPalette: true
+		DisplayTimerRelationships: Ally, Neutral, Enemy
+		DisplayBeacon: true
+		HideTargetMarkersFromObservers: true
+		CameraRemoveDelay: 70
+		ArrowSequence: arrow
+		CameraRange: 10
+		TrailImage: nukesmoke
+		TrailPalette: effect
+		TrailSequences: idle
+		TrailDelay: 0
+		# Original sprite canvases have different pivots; emit at each tail (14px / -156px).
+		TrailUpOffset: 0,0,-676
+		TrailDownOffset: 0,0,7530
+		TrailInterval: 2
+		PauseOnCondition: lowpower
+		SelectTargetSpeechNotification: SelectTarget
+		MissileImage: atomic
+		# RA2 nuke blast circle: diameter 10 cells (radius 5)
+		CircleRanges: 8c0, 7c0, 6c0, 5c0, 4c0, 3c0, 2c0, 1c0
+	WithSuperweaponAnimation:
+		RequiresCondition: !build-incomplete
+		OpeningSound: snukread.wav
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2, e2, e2, e2, e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 5, 15
+
+nawall:
+	Inherits: ^Wall
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 5020
+		Prerequisites: barracks, ~structures.soviets
+		Description: Light wall.\nCrushable by vehicles.
+	Tooltip:
+		Name: Soviet Wall
+
+naflak:
+	Inherits: ^SupportBuilding
+	Inherits@AUTOTARGET: ^AutoTargetAir
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 5050
+		Prerequisites: barracks, ~structures.soviets
+		Description: Automated anti-aircraft defense.
+	Valued:
+		Cost: 1000
+	Tooltip:
+		Name: Flak Cannon
+	Building:
+		Footprint: x
+		Dimensions: 1, 1
+	Health:
+		HP: 900
+	Armor:
+		Type: Steel
+	RevealsShroud:
+		Range: 5c0
+	IsometricSelectable:
+		Height: 60
+	Turreted:
+		TurnSpeed: 32
+		InitialFacing: 896
+		Offset: -444,-444,0
+	AttackTurreted:
+		Voice: Attack
+		PauseOnCondition: lowpower
+		RequiresCondition: !build-incomplete
+	Armament:
+		Weapon: FlakWeapon
+		LocalOffset: 520,0,740
+		MuzzleSequence: muzzle
+	WithMuzzleOverlay:
+	BodyOrientation:
+		QuantizedFacings: 32
+	Ra2RangeCircle:
+		HasRadialIndicator: true
+	AutoTarget:
+	Power:
+		Amount: -50
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	WithRa2AimedTurret@turret:
+		Aimed: false
+		RequiresCondition: !build-incomplete
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS4LG, DeathDebrisDBRIS4SM, DeathDebrisDBRIS6LG
+		Pieces: 2, 3
+
+tesla:
+	Inherits: ^SupportBuilding
+	Inherits@AUTOTARGET: ^AutoTargetGround
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 5070
+		Prerequisites: naradr, ~structures.soviets
+		Description: Advanced base defense.\nRequires power to operate.\n  Strong vs Infantry, Vehicles\n  Weak vs Aircraft
+	Valued:
+		Cost: 1500
+	Tooltip:
+		Name: Tesla Coil
+	Building:
+		Footprint: x
+		Dimensions: 1, 1
+	Health:
+		HP: 600
+	Armor:
+		Type: Steel
+	RevealsShroud:
+		Range: 8c0
+	IsometricSelectable:
+		Height: 75
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, TeslaBoost
+	WithTeslaChargeOverlay:
+	Armament:
+		Weapon: CoilBolt
+		LocalOffset: 0,0,3072
+		RequiresCondition: !charged
+	Armament@charged:
+		Weapon: OPCoilBolt
+		LocalOffset: 0,0,3072
+		RequiresCondition: charged
+	AttackTesla:
+		Voice: Attack
+		MaxCharges: 3
+		ReloadDelay: 120
+		ChargeAudio: btespow.wav
+		PauseOnCondition: lowpower
+		RequiresCondition: !build-incomplete
+	AutoTarget:
+	GrantConditionOnPowerState@LOWPOWER:
+		RequiresCondition: !charged
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	Ra2RangeCircle:
+		HasRadialIndicator: true
+	Power:
+		Amount: -75
+	WithIdleOverlay@powered:
+		Sequence: idle-powered
+		RequiresCondition: !lowpower && !build-incomplete
+	ExternalCondition@CHARGED:
+		Condition: charged
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 5, 15
+
+nalasr:
+	Inherits: ^SupportBuilding
+	Inherits@AUTOTARGET: ^AutoTargetGround
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 5040
+		Prerequisites: barracks, ~structures.soviets
+		Description: Automated anti-infantry defense.
+	Valued:
+		Cost: 500
+	Tooltip:
+		Name: Sentry Gun
+	Building:
+		Footprint: x
+		Dimensions: 1, 1
+	Health:
+		HP: 400
+	Armor:
+		Type: Steel
+	RevealsShroud:
+		Range: 7c0
+	Turreted:
+		TurnSpeed: 40
+		InitialFacing: 896
+		Offset: 0,0,0
+	AttackTurreted:
+		Voice: Attack
+		RequiresCondition: !build-incomplete
+	Armament:
+		Weapon: vulcan
+		LocalOffset: 544,128,480, 544,-128,480
+		MuzzleSequence: muzzle
+	WithMuzzleOverlay:
+	BodyOrientation:
+		QuantizedFacings: 16
+	WithRa2AimedTurret@turret:
+		Aimed: false
+		RequiresCondition: !build-incomplete
+	Ra2RangeCircle:
+		HasRadialIndicator: true
+	AutoTarget:
+	RequiresBuildableArea:
+		Adjacent: 5
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS4LG, DeathDebrisDBRIS4SM, DeathDebrisDBRIS6LG
+		Pieces: 1, 2
+

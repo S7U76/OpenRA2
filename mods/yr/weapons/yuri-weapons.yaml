@@ -1,0 +1,356 @@
+YrPsychicJab:
+	Inherits: ^MG
+	ReloadDelay: 15
+	Range: 4c512
+	Report: iiniatta.wav
+	Projectile: InstantHit
+	Warhead@1Dam: SpreadDamage
+		Spread: 128
+		Damage: 25
+		Versus:
+			None: 100
+			Flak: 80
+			Plate: 80
+			Light: 50
+			Medium: 25
+			Heavy: 25
+			Wood: 75
+			Steel: 50
+			Concrete: 25
+			Drone: 100
+			Rocket: 100
+		DamageTypes: Prone50Percent, TriggerProne, FireDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: piffpiff
+		ValidTargets: Ground, Water, Air
+
+YrPsychicJabE:
+	Inherits: YrPsychicJab
+	ReloadDelay: 15
+	Range: 6c0
+	Warhead@1Dam: SpreadDamage
+		Damage: 30
+
+YrBrutePunch:
+	ReloadDelay: 60
+	Range: 1c512
+	Report: ibruatta.wav, ibruattb.wav, ibruattc.wav, ibruattd.wav, ibruatte.wav, ibruattf.wav
+	ValidTargets: Ground, Water
+	Projectile: InstantHit
+	Warhead@1Dam: SpreadDamage
+		Spread: 128
+		Damage: 100
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 100
+			Light: 100
+			Medium: 20
+			Heavy: 100
+			Wood: 30
+			Steel: 30
+			Concrete: 20
+			Drone: 200
+			Rocket: 100
+		DamageTypes: Prone50Percent, TriggerProne, ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: small_clsn
+		ValidTargets: Ground, Water
+
+YrBrutePunchE:
+	Inherits: YrBrutePunch
+	ReloadDelay: 60
+	Warhead@1Dam: SpreadDamage
+		Damage: 100
+
+YrVirusGun:
+	ReloadDelay: 100
+	Range: 10c0
+	Report: iviratta.wav
+	ValidTargets: Infantry
+	Projectile: InstantHit
+	Warhead@1Dam: SpreadDamage
+		Spread: 128
+		Damage: 125
+		ValidTargets: Infantry
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 100
+		DamageTypes: Prone50Percent, TriggerProne, RadiationDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: piffpiff
+		ValidTargets: Ground
+
+YrVirusGunE:
+	Inherits: YrVirusGun
+	ReloadDelay: 80
+	Range: 16c0
+	Warhead@1Dam: SpreadDamage
+		Damage: 125
+
+YrShovel:
+	ReloadDelay: 30
+	Range: 1c512
+	ValidTargets: Ground
+	Projectile: InstantHit
+	Warhead@1Dam: SpreadDamage
+		Spread: 128
+		Damage: 30
+		Versus:
+			None: 100
+			Flak: 80
+			Plate: 80
+			Light: 50
+			Medium: 25
+			Heavy: 25
+			Wood: 75
+			Steel: 50
+			Concrete: 25
+			Drone: 100
+			Rocket: 100
+		DamageTypes: Prone50Percent, TriggerProne, BulletDeath
+
+YrLasherCannon:
+	Inherits: 105mm
+	ReloadDelay: 60
+	Range: 5c0
+	Report: vlasatta.wav
+	Warhead@1Dam: SpreadDamage
+		Damage: 65
+
+YrLasherCannonE:
+	Inherits: YrLasherCannon
+	ReloadDelay: 50
+	Range: 5c0
+	Burst: 2
+	BurstDelays: 5
+	Warhead@1Dam: SpreadDamage
+		Damage: 65
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 100
+			Light: 100
+
+YrGattlingGround:
+	Inherits: ^MG
+	ReloadDelay: 16
+	Burst: 2
+	BurstDelays: 4
+	Range: 6c0
+	ValidTargets: Ground, Water
+	Report: vgatlo1a.wav, vgatlo2a.wav, vgatlo2b.wav, vgatlo2c.wav
+	Warhead@1Dam: SpreadDamage
+		Spread: 128
+		Damage: 25
+		Versus:
+			None: 100
+			Flak: 80
+			Plate: 70
+			Light: 50
+			Medium: 30
+			Heavy: 10
+			Wood: 10
+			Steel: 5
+			Concrete: 3
+			Drone: 200
+			Rocket: 50
+		DamageTypes: Prone50Percent, TriggerProne, BulletDeath
+
+YrGattlingAir:
+	Inherits: YrGattlingGround
+	Range: 8c0
+	ValidTargets: Air
+	Warhead@1Dam: SpreadDamage
+		Damage: 25
+		ValidTargets: Air
+
+YrChaosGas:
+	ReloadDelay: 45
+	Range: 3c0
+	Report: vchaatta.wav
+	ValidTargets: Ground
+	Projectile: InstantHit
+	Warhead@1Dam: SpreadDamage
+		Spread: 2c0
+		Falloff: 100, 60, 25
+		Damage: 45
+		ValidTargets: Ground
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 80
+			Light: 40
+			Medium: 25
+			Heavy: 20
+			Wood: 0
+			Steel: 0
+			Concrete: 0
+		DamageTypes: Prone50Percent, TriggerProne, RadiationDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: medium_clsn
+		ValidTargets: Ground
+
+YrMagneShake:
+	ReloadDelay: 110
+	Range: 10c0
+	ValidTargets: Building
+	Report: vmagat2a.wav
+	Projectile: ArcLaserZap
+		Color: CC66FF
+		Width: 64
+		Angle: 60
+		ZOffset: 2047
+	Warhead@1Dam: SpreadDamage
+		Spread: 256
+		Damage: 80
+		ValidTargets: Building
+		Versus:
+			Wood: 100
+			Steel: 100
+			Concrete: 100
+		DamageTypes: ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: medium_clsn
+		ValidTargets: Ground, Building
+
+YrMagneticBeam:
+	ReloadDelay: 20
+	Range: 12c0
+	ValidTargets: Vehicle
+	InvalidTargets: Building, Infantry, Air
+	Report: vmagatta.wav
+	Projectile: ArcLaserZap
+		Color: CC66FF
+		Width: 64
+		Angle: 90
+		ZOffset: 2047
+	Warhead@1Dam: SpreadDamage
+		Spread: 256
+		Damage: 85
+		ValidTargets: Vehicle
+		Versus:
+			Light: 100
+			Medium: 90
+			Heavy: 80
+		DamageTypes: ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: small_clsn
+		ValidTargets: Ground
+
+YrMastermindMC:
+	Inherits: MindControl
+	ReloadDelay: 10
+	Range: 6c0
+
+YrPsychicTowerMC:
+	Inherits: MindControl
+	ReloadDelay: 60
+	Range: 7c0
+
+YrDiskLaser:
+	ReloadDelay: 80
+	Range: 7c0
+	ValidTargets: Ground, Water, Air
+	Report: vfloatta.wav
+	Projectile: Ra2DiskLaser
+		LaserDuration: 15
+		ZOffset: 2047
+	Warhead@1Dam: SpreadDamage
+		Spread: 256
+		Damage: 90
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 100
+			Light: 50
+			Medium: 50
+			Heavy: 50
+			Wood: 100
+			Steel: 100
+			Concrete: 100
+			Drone: 100
+			Rocket: 100
+		DamageTypes: Prone50Percent, TriggerProne, FireDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: small_clsn
+		ValidTargets: Ground, Water, Air
+
+YrDiskLaserE:
+	Inherits: YrDiskLaser
+	ReloadDelay: 80
+	Range: 7c0
+	Warhead@1Dam: SpreadDamage
+		Damage: 90
+
+YrBoomerTorpedo:
+	Inherits: SubTorpedo
+	ReloadDelay: 120
+	Burst: 2
+	BurstDelays: 12
+	Range: 7c0
+	Report: vbooat2a.wav
+	Warhead@1Dam: SpreadDamage
+		Damage: 60
+
+YrCruiseMissile:
+	Inherits: HoverMissile
+	ReloadDelay: 50
+	Burst: 2
+	BurstDelays: 15
+	Range: 20c0
+	MinRange: 4c0
+	Report: vbooat1a.wav
+	Projectile: Missile
+		RangeLimit: 24c0
+	ValidTargets: Ground, Building, Water
+	InvalidTargets: Air
+	Warhead@1Dam: SpreadDamage
+		Spread: 1c512
+		Falloff: 100, 25
+		Damage: 200
+		Versus:
+			None: 100
+			Flak: 90
+			Plate: 80
+			Light: 100
+			Medium: 80
+			Heavy: 80
+			Wood: 85
+			Steel: 65
+			Concrete: 28
+			Drone: 80
+			Rocket: 0
+		DamageTypes: Prone70Percent, TriggerProne, ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: large_clsn
+		ImpactSounds: gexp14a.wav
+		ValidTargets: Ground, Water
+
+YrPsychicDominatorBlast:
+	ReloadDelay: 100
+	Range: 10c0
+	Projectile: InstantHit
+	Warhead@1Dam: SpreadDamage
+		Spread: 3c512
+		Falloff: 100, 20
+		Damage: 1000
+		ValidTargets: Ground, Water, Building
+		Versus:
+			None: 0
+			Flak: 0
+			Plate: 0
+			Light: 0
+			Medium: 0
+			Heavy: 0
+			Wood: 100
+			Steel: 100
+			Concrete: 6
+			Drone: 0
+			Rocket: 0
+		DamageTypes: Prone70Percent, TriggerProne, ExplosionDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: large_clsn
+		ImpactSounds: gexp14a.wav
+		ValidTargets: Ground, Water

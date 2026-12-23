@@ -1,0 +1,53 @@
+ra2-radar:
+	yuri:
+		Filename: yurisidebar|radary.shp
+		Length: 33
+
+overlay:
+	build-valid-desert:
+	build-valid-lunar:
+	build-valid-newurban:
+	target-valid-desert:
+		Start: 2
+	target-valid-lunar:
+		Start: 2
+	target-valid-newurban:
+		Start: 2
+
+icon:
+	forceshield:
+		Filename: forcicon.shp
+	geneticmutator:
+		Filename: muteicon.shp
+	psychicdominator:
+		Filename: pdomicon.shp
+	psychicreveal:
+		Filename: psyricon.shp
+	spyplane:
+		Filename: spypicon.shp
+
+yr-superfx:
+	forceshield:
+		Filename: forcshld.shp
+		Length: 22
+		Tick: 60
+		Offset: 0, -24
+		ZOffset: 4096
+		BlendMode: Additive
+	mutator:
+		Filename: gendeath.shp
+		Length: 60
+		Tick: 50
+		Offset: 0, -40
+		ZOffset: 4096
+	dominator-cloud:
+		Filename: pdfxcld.shp
+		Length: 60
+		Tick: 50
+		Offset: 0, -56
+		ZOffset: 4096
+	dominator-blast:
+		Filename: pdfxloc.shp
+		Length: 21
+		Tick: 50
+		ZOffset: 2048

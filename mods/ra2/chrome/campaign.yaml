@@ -1,0 +1,930 @@
+# Original RA2 1.006 Campaign Select, LS800 Briefing, and Win/Lose/Score Screens
+
+Container@MISSIONBROWSER_PANEL:
+	Logic: RA2CampaignBrowserLogic
+	Width: WINDOW_RIGHT
+	Height: WINDOW_BOTTOM
+	Children:
+		ColorBlock@BLACKOUT:
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+			Color: 000000
+		Container@CAMPAIGN_SELECT_ROOT:
+			X: (WINDOW_RIGHT - 800) / 2
+			Y: (WINDOW_BOTTOM - 600) / 2
+			Width: 800
+			Height: 600
+			Children:
+				RA2ShpImage@FS_BG:
+					X: 0
+					Y: 0
+					Width: 632
+					Height: 568
+					ShpName: fsbkgdlg.shp
+					PalName: fsscrn.pal
+				ColorBlock@DECK_SCRIM:
+					X: 10
+					Y: 10
+					Width: 612
+					Height: 548
+					Color: 0C0202CC
+				RA2ScoreBox@HEADER_BOX:
+					X: 20
+					Y: 16
+					Width: 592
+					Height: 34
+					FillColor: 240608E8
+					BorderColor: C33737
+					BorderWidth: 1
+				Label@SELECTED_CAMPAIGN_LABEL:
+					X: 32
+					Y: 22
+					Width: 410
+					Height: 22
+					Font: YRMenu
+					TextColor: FFEF3C
+					Contrast: false
+					Shadow: false
+					Align: Left
+				Label@HEADER_DIFFICULTY_LABEL:
+					X: 446
+					Y: 24
+					Width: 154
+					Height: 18
+					Font: RA2Skirmish
+					TextColor: EBC88C
+					Contrast: false
+					Shadow: false
+					Align: Right
+				RA2ScoreBox@LIST_PANEL_BG:
+					X: 20
+					Y: 58
+					Width: 272
+					Height: 492
+					FillColor: 120303E8
+					BorderColor: A52D2D
+					BorderWidth: 1
+				RA2ScoreBox@LIST_HEADER_BG:
+					X: 21
+					Y: 59
+					Width: 270
+					Height: 26
+					FillColor: 480A0AFF
+					BorderColor: 8B1E24
+					BorderWidth: 1
+				Label@MISSION_COUNT_LABEL:
+					X: 30
+					Y: 63
+					Width: 252
+					Height: 18
+					Font: YRMenu
+					TextColor: FFEF3C
+					Contrast: false
+					Shadow: false
+					Align: Left
+				RA2BattleScrollPanel@MISSION_LIST:
+					X: 26
+					Y: 90
+					Width: 260
+					Height: 414
+					Background: ra2-battle-blank
+					ScrollBarBackground: ra2-battle-frame
+					ScrollbarWidth: 18
+					BorderWidth: 0
+					TopBottomSpacing: 2
+					ItemSpacing: 4
+					Button: ra2-battle-thumb
+					ButtonDepth: 0
+					Decorations: ra2-battle-blank
+					Children:
+						Container@MISSION_ROW_TEMPLATE:
+							X: 0
+							Y: 0
+							Width: 238
+							Height: 32
+							Children:
+								RA2ScoreBox@ROW_BG:
+									X: 0
+									Y: 0
+									Width: 238
+									Height: 32
+									FillColor: 220606EB
+									BorderColor: 5F1818
+									BorderWidth: 1
+								Label@ROW_TITLE:
+									X: 8
+									Y: 7
+									Width: 184
+									Height: 18
+									Font: RA2Skirmish
+									TextColor: E6D7C8
+									Contrast: false
+									Shadow: false
+									Align: Left
+								Label@ROW_STATUS:
+									X: 192
+									Y: 7
+									Width: 40
+									Height: 18
+									Font: RA2Skirmish
+									TextColor: 6EEB6E
+									Contrast: false
+									Shadow: false
+									Align: Right
+								Button@ROW_BUTTON:
+									X: 0
+									Y: 0
+									Width: 238
+									Height: 32
+									VisualHeight: 0
+									Background: ra2-battle-blank
+				RA2ScoreBox@UNLOCK_ALL_BG:
+					X: 28
+					Y: 512
+					Width: 256
+					Height: 30
+					FillColor: 380808FF
+					BorderColor: AF2D2D
+					BorderWidth: 1
+				Button@UNLOCK_ALL_TEST_BUTTON:
+					X: 28
+					Y: 512
+					Width: 256
+					Height: 30
+					Text: Unlock All for Test
+					Font: RA2Skirmish
+					TextColor: FFE63C
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					Background: ra2-battle-blank
+				RA2ScoreBox@DETAIL_PANEL_BG:
+					X: 300
+					Y: 58
+					Width: 312
+					Height: 492
+					FillColor: 140303E8
+					BorderColor: A52D2D
+					BorderWidth: 1
+				RA2ShpImage@FS_EMBLEM:
+					X: 384
+					Y: 66
+					Width: 144
+					Height: 82
+					ShpName: fsalg.shp
+					PalName: fsscrn.pal
+					TransparentIndex0: true
+					Animate: true
+					AnimationDelayMs: 90
+				RA2ScoreBox@PREVIEW_FRAME:
+					X: 310
+					Y: 154
+					Width: 292
+					Height: 178
+					FillColor: 090202FF
+					BorderColor: B9BEC8
+					BorderWidth: 1
+				MapPreview@MISSION_PREVIEW_MAP:
+					X: 312
+					Y: 156
+					Width: 288
+					Height: 174
+					IgnoreMouseOver: true
+				RA2ShpImage@MISSION_PREVIEW_SHP:
+					X: 312
+					Y: 156
+					Width: 288
+					Height: 174
+					ShpName: ls800a01.shp
+					PalName: ldscrna.pal
+				Label@SELECTED_MISSION_LABEL:
+					X: 312
+					Y: 340
+					Width: 288
+					Height: 22
+					Font: YRMenu
+					TextColor: FFEF3C
+					Contrast: false
+					Shadow: false
+					Align: Left
+				ColorBlock@TITLE_DIVIDER:
+					X: 312
+					Y: 365
+					Width: 288
+					Height: 1
+					Color: 8C2323
+				Label@MISSION_STATUS_LABEL:
+					X: 312
+					Y: 370
+					Width: 288
+					Height: 18
+					Font: RA2Skirmish
+					TextColor: FFD278
+					Contrast: false
+					Shadow: false
+					Align: Left
+				Label@MISSION_SUMMARY_LABEL:
+					X: 312
+					Y: 392
+					Width: 288
+					Height: 112
+					VAlign: Top
+					Font: RA2Skirmish
+					TextColor: E1DCD2
+					Contrast: false
+					Shadow: false
+					Align: Left
+				Label@DIFF_INLINE_LABEL:
+					X: 312
+					Y: 518
+					Width: 66
+					Height: 18
+					Text: Difficulty:
+					Font: RA2Skirmish
+					TextColor: C8B496
+					Contrast: false
+					Shadow: false
+				RA2ScoreBox@DIFF_EASY_BG:
+					X: 382
+					Y: 512
+					Width: 68
+					Height: 30
+					FillColor: 380808FF
+					BorderColor: AF2D2D
+					BorderWidth: 1
+				Button@DIFF_EASY_BTN:
+					X: 382
+					Y: 512
+					Width: 68
+					Height: 30
+					Text: Easy
+					Font: RA2Skirmish
+					TextColor: FFE63C
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					Background: ra2-battle-blank
+				RA2ScoreBox@DIFF_NORMAL_BG:
+					X: 455
+					Y: 512
+					Width: 72
+					Height: 30
+					FillColor: 801212FF
+					BorderColor: FFD746
+					BorderWidth: 1
+				Button@DIFF_NORMAL_BTN:
+					X: 455
+					Y: 512
+					Width: 72
+					Height: 30
+					Text: Normal
+					Font: RA2Skirmish
+					TextColor: FFFFA0
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					Background: ra2-battle-blank
+				RA2ScoreBox@DIFF_HARD_BG:
+					X: 532
+					Y: 512
+					Width: 68
+					Height: 30
+					FillColor: 380808FF
+					BorderColor: AF2D2D
+					BorderWidth: 1
+				Button@DIFF_HARD_BTN:
+					X: 532
+					Y: 512
+					Width: 68
+					Height: 30
+					Text: Harder
+					Font: RA2Skirmish
+					TextColor: FFE63C
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					Background: ra2-battle-blank
+				RA2ShpImage@BOTTOM_TRIM:
+					X: 0
+					Y: 568
+					Width: 632
+					Height: 32
+					ShpName: lwscrnl.shp
+					PalName: shell.pal
+				Label@HELP_LABEL:
+					X: 14
+					Y: 572
+					Width: 604
+					Height: 24
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				Image@SIDEBAR_TOP:
+					X: 632
+					Y: 0
+					Width: 168
+					Height: 199
+					ImageCollection: ra2-menu-panel
+					ImageName: top
+				Image@SIDEBAR_SLOT_0:
+					X: 632
+					Y: 199
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SIDEBAR_SLOT_1:
+					X: 632
+					Y: 241
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SIDEBAR_SLOT_2:
+					X: 632
+					Y: 283
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SIDEBAR_SLOT_3:
+					X: 632
+					Y: 325
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SIDEBAR_SLOT_4:
+					X: 632
+					Y: 367
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SIDEBAR_SLOT_5:
+					X: 632
+					Y: 409
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SIDEBAR_SLOT_6:
+					X: 632
+					Y: 451
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SIDEBAR_SLOT_7:
+					X: 632
+					Y: 493
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SIDEBAR_SLOT_8:
+					X: 632
+					Y: 535
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				ColorBlock@SIDEBAR_BOTTOM_CAP:
+					X: 632
+					Y: 577
+					Width: 168
+					Height: 23
+					Color: 181818
+				Label@SIDEBAR_TITLE:
+					X: 644
+					Y: 6
+					Width: 144
+					Height: 28
+					Text: Campaign
+					Font: YRMenu
+					Align: Center
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				Button@ALLIES_SIDE_BUTTON:
+					X: 632
+					Y: 199
+					Width: 168
+					Height: 42
+					Text: Allied
+					Font: YRMenu
+					TextColor: FFFF00
+					TextColorDisabled: 700000
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@SOVIETS_SIDE_BUTTON:
+					X: 632
+					Y: 241
+					Width: 168
+					Height: 42
+					Text: Soviet
+					Font: YRMenu
+					TextColor: FFFF00
+					TextColorDisabled: 700000
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@BOOTCAMP_SIDE_BUTTON:
+					X: 632
+					Y: 283
+					Width: 168
+					Height: 42
+					Text: Boot Camp
+					Font: YRMenu
+					TextColor: FFFF00
+					TextColorDisabled: 700000
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@DIFFICULTY_BUTTON:
+					X: 632
+					Y: 325
+					Width: 168
+					Height: 42
+					Text: Normal
+					Font: YRMenu
+					TextColor: FFFF00
+					TextColorDisabled: 700000
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@START_MISSION_BUTTON:
+					X: 632
+					Y: 409
+					Width: 168
+					Height: 42
+					Text: Start Mission
+					Font: YRMenu
+					TextColor: FFFF00
+					TextColorDisabled: 700000
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@BRIEFING_BUTTON:
+					X: 632
+					Y: 451
+					Width: 168
+					Height: 42
+					Text: Briefing
+					Font: YRMenu
+					TextColor: FFFF00
+					TextColorDisabled: 700000
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@BACK_BUTTON:
+					X: 632
+					Y: 535
+					Width: 168
+					Height: 42
+					Key: escape
+					Text: Back
+					Font: YRMenu
+					TextColor: FFFF00
+					TextColorDisabled: 700000
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+		Container@BRIEFING_ROOT:
+			X: (WINDOW_RIGHT - 800) / 2
+			Y: (WINDOW_BOTTOM - 600) / 2
+			Width: 800
+			Height: 600
+			Visible: false
+			Children:
+				RA2ShpImage@BRIEF_TITLE_BAR:
+					X: 0
+					Y: 0
+					Width: 800
+					Height: 40
+					ShpName: ttlbr800.shp
+					PalName: ldscrn.pal
+				Label@BRIEF_TITLE_LABEL:
+					X: 20
+					Y: 10
+					Width: 760
+					Height: 22
+					Font: YRMenu
+					Align: Center
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				RA2ShpImage@BRIEF_LS800:
+					X: 0
+					Y: 40
+					Width: 800
+					Height: 520
+					ShpName: ls800a01.shp
+					PalName: ldscrna.pal
+				ColorBlock@BRIEF_TEXT_BG:
+					X: 16
+					Y: 56
+					Width: 320
+					Height: 350
+					Color: 000000C8
+				Label@BRIEF_DIFFICULTY_LABEL:
+					X: 24
+					Y: 64
+					Width: 304
+					Height: 20
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				ScrollPanel@BRIEF_SCROLL:
+					X: 22
+					Y: 88
+					Width: 308
+					Height: 312
+					Background:
+					Children:
+						Label@BRIEF_TEXT:
+							X: 2
+							Y: 2
+							Width: 280
+							Height: 290
+							VAlign: Top
+							Font: RA2Skirmish
+							TextColor: D8EAFF
+							Contrast: false
+							Shadow: false
+				RA2ShpImage@BRIEF_BOTTOM_BAR:
+					X: 0
+					Y: 560
+					Width: 800
+					Height: 40
+					ShpName: spldbrl.shp
+					PalName: spldbr.pal
+				Button@BRIEF_BACK_BUTTON:
+					X: 14
+					Y: 567
+					Width: 125
+					Height: 25
+					Key: escape
+					Text: Back
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					Background: ra2-ingame-native-button-allies
+				Button@BRIEF_START_BUTTON:
+					X: 661
+					Y: 567
+					Width: 125
+					Height: 25
+					Key: return
+					Text: Play
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					Background: ra2-ingame-native-button-allies
+
+Container@RA2_CAMPAIGN_SCORE:
+	Logic: RA2CampaignScoreLogic
+	Width: WINDOW_RIGHT
+	Height: WINDOW_BOTTOM
+	Children:
+		ColorBlock@BLACKOUT:
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+			Color: 000000
+		Container@SCORE_ROOT:
+			X: (WINDOW_RIGHT - 800) / 2
+			Y: (WINDOW_BOTTOM - 600) / 2
+			Width: 800
+			Height: 600
+			Children:
+				RA2ShpImage@SCORE_BG:
+					X: 0
+					Y: 0
+					Width: 632
+					Height: 568
+					ShpName: ascrbkmd.shp
+					PalName: ascore.pal
+				RA2ShpImage@SCORE_TABLE:
+					X: 80
+					Y: 60
+					Width: 472
+					Height: 448
+					ShpName: ascrtmd.shp
+					PalName: ascore.pal
+				# Top recessed box in ASCRTMD/SSCRTMD (offset 37, 6 size 398x154)
+				Label@RESULT_HEADER:
+					X: 125
+					Y: 72
+					Width: 382
+					Height: 28
+					Font: YRMenu
+					Align: Center
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				Label@MISSION_NAME_LABEL:
+					X: 125
+					Y: 102
+					Width: 382
+					Height: 22
+					Font: RA2Skirmish
+					Align: Center
+					TextColor: FFFFFF
+					Contrast: false
+					Shadow: false
+				Label@ELAPSED_TIME_LABEL:
+					X: 125
+					Y: 130
+					Width: 382
+					Height: 20
+					Font: RA2Skirmish
+					Align: Center
+					TextColor: D8EAFF
+					Contrast: false
+					Shadow: false
+				Label@DIFFICULTY_LABEL:
+					X: 125
+					Y: 152
+					Width: 382
+					Height: 20
+					Font: RA2Skirmish
+					Align: Center
+					TextColor: D8EAFF
+					Contrast: false
+					Shadow: false
+				Label@RANK_LABEL:
+					X: 125
+					Y: 180
+					Width: 382
+					Height: 24
+					Font: YRMenu
+					Align: Center
+					TextColor: 80FF80
+					Contrast: false
+					Shadow: false
+				# Bottom-Left recessed box in ASCRTMD/SSCRTMD (offset 76, 368 size 160x67)
+				Label@PLAYER_STATS_TITLE:
+					X: 160
+					Y: 432
+					Width: 152
+					Height: 16
+					Font: RA2Skirmish
+					Align: Center
+					Text: Your Losses
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				Label@PLAYER_STATS_BODY:
+					X: 160
+					Y: 450
+					Width: 152
+					Height: 44
+					Font: RA2Skirmish
+					Align: Center
+					TextColor: FFFFFF
+					Contrast: false
+					Shadow: false
+				# Bottom-Right recessed box in ASCRTMD/SSCRTMD (offset 236, 368 size 175x67)
+				Label@ENEMY_STATS_TITLE:
+					X: 320
+					Y: 432
+					Width: 167
+					Height: 16
+					Font: RA2Skirmish
+					Align: Center
+					Text: Enemy Losses
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				Label@ENEMY_STATS_BODY:
+					X: 320
+					Y: 450
+					Width: 167
+					Height: 44
+					Font: RA2Skirmish
+					Align: Center
+					TextColor: FFFFFF
+					Contrast: false
+					Shadow: false
+				RA2ShpImage@SCORE_BOTTOM_TRIM:
+					X: 0
+					Y: 568
+					Width: 632
+					Height: 32
+					ShpName: lwscrnl.shp
+					PalName: shell.pal
+				Label@SCORE_STATUS_LABEL:
+					X: 14
+					Y: 572
+					Width: 604
+					Height: 24
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				Image@SCORE_SIDEBAR_TOP:
+					X: 632
+					Y: 0
+					Width: 168
+					Height: 199
+					ImageCollection: ra2-menu-panel
+					ImageName: top
+				Image@SCORE_SLOT_0:
+					X: 632
+					Y: 199
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_1:
+					X: 632
+					Y: 241
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_2:
+					X: 632
+					Y: 283
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_3:
+					X: 632
+					Y: 325
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_4:
+					X: 632
+					Y: 367
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_5:
+					X: 632
+					Y: 409
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_6:
+					X: 632
+					Y: 451
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_7:
+					X: 632
+					Y: 493
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				Image@SCORE_SLOT_8:
+					X: 632
+					Y: 535
+					Width: 168
+					Height: 42
+					ImageCollection: ra2-menu-panel
+					ImageName: slot
+				ColorBlock@SCORE_BOTTOM_CAP:
+					X: 632
+					Y: 577
+					Width: 168
+					Height: 23
+					Color: 181818
+				Label@SCORE_SIDEBAR_TITLE:
+					X: 644
+					Y: 6
+					Width: 144
+					Height: 28
+					Text: Results
+					Font: YRMenu
+					Align: Center
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+				Button@CONTINUE_BUTTON:
+					X: 632
+					Y: 199
+					Width: 168
+					Height: 42
+					Text: Continue
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@REPLAY_BUTTON:
+					X: 632
+					Y: 241
+					Width: 168
+					Height: 42
+					Text: Replay
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@RETURN_MAP_BUTTON:
+					X: 632
+					Y: 283
+					Width: 168
+					Height: 42
+					Text: Return to Map
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+				Button@QUIT_BUTTON:
+					X: 632
+					Y: 535
+					Width: 168
+					Height: 42
+					Key: escape
+					Text: Quit
+					Font: YRMenu
+					TextColor: FFFF00
+					Contrast: false
+					Shadow: false
+					VisualHeight: 0
+					LeftMargin: 14
+					RightMargin: 2
+					Background: ra2-menu-button
+
+Container@RA2_CAMPAIGN_VIDEO:
+	Logic: RA2CampaignVideoLogic
+	Width: WINDOW_RIGHT
+	Height: WINDOW_BOTTOM
+	Children:
+		ColorBlock@BLACKOUT:
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+			Color: 000000
+		VideoPlayer@MOVIE_PLAYER:
+			X: 0
+			Y: 0
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+			AspectRatio: 1.0
+			DrawOverlay: false
+			Skippable: true
+		Button@SKIP_CLICK_OVERLAY:
+			X: 0
+			Y: 0
+			Width: WINDOW_RIGHT
+			Height: WINDOW_BOTTOM
+			Background:
+			VisualHeight: 0
+		Label@SKIP_HINT:
+			X: 0
+			Y: WINDOW_BOTTOM - 26
+			Width: WINDOW_RIGHT - 16
+			Height: 20
+			Align: Right
+			Font: TinyBold
+			TextColor: A0A0A0
+			Text: Press ESC or click to skip

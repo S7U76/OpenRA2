@@ -1,0 +1,537 @@
+Container@PLAYER_WIDGETS:
+	Logic: LoadIngameChatLogic
+	Children:
+		Container@WORLD_VIEWPORT_AREA:
+			Logic: RA2IngameViewportLogic
+			Width: WINDOW_RIGHT - 168
+			Height: WINDOW_BOTTOM - 32
+		Container@CHAT_ROOT:
+		WeatherStormWarning@WEATHER_STORM_WARNING:
+			X: 3
+		RA2CampaignMessage@CAMPAIGN_MESSAGES:
+			X: 8
+			Y: 8
+		LogicKeyListener@PLAYER_KEYHANDLER:
+			Logic: RemoveFromControlGroupHotkeyLogic, DeleteBeaconHotkeyLogic, RA2BattlefieldHotkeysLogic
+				RemoveFromControlGroupKey: RemoveFromControlGroup
+				DeleteBeaconKey: DeleteBeacon
+		ControlGroups@CONTROLGROUPS:
+			SelectGroupKeyPrefix: ControlGroupSelect
+			CreateGroupKeyPrefix: ControlGroupCreate
+			AddToGroupKeyPrefix: ControlGroupAddTo
+			CombineWithGroupKeyPrefix: ControlGroupCombineWith
+			JumpToGroupKeyPrefix: ControlGroupJumpTo
+		LogicTicker@SIDEBAR_TICKER:
+		SupportPowerTimer@SUPPORT_POWER_TIMER:
+			X: WINDOW_RIGHT - 170 - WIDTH
+			Y: WINDOW_BOTTOM - 33 - HEIGHT
+			Width: 68
+			Height: 40
+			Font: YRMenu
+			TimeFont: YRMenu
+			PowerOrder: 40, 50, 20, 30
+			TicksPerMinute: 900
+			ShowPlayerName: false
+			UsePlayerColor: true
+			RightAlignTime: true
+			DrawBackground: true
+			BackgroundColor: 000000
+			TextColor: 39D329
+		LogicKeyListener@COMMAND_BAR_KEYS:
+		Image@BAR_STRIP:
+			Logic: AddFactionSuffixLogic
+			X: 0
+			Y: WINDOW_BOTTOM - HEIGHT
+			Width: 32
+			Height: 32
+			ImageCollection: ra2bar
+			ImageName: strip
+			ClickThrough: false
+		Background@BAR_BODY:
+			Logic: AddFactionSuffixLogic
+			X: 32
+			Y: WINDOW_BOTTOM - HEIGHT
+			Width: WINDOW_RIGHT - 228
+			Height: 32
+			Background: ra2bar-body
+		Image@BAR_RCAP:
+			Logic: AddFactionSuffixLogic
+			X: WINDOW_RIGHT - 196
+			Y: WINDOW_BOTTOM - HEIGHT
+			Width: 28
+			Height: 32
+			ImageCollection: ra2bar
+			ImageName: rcap
+			ClickThrough: false
+		RA2CommandBarButton@BAR_THUMB_OPEN:
+			Logic: AddFactionSuffixLogic
+			X: 32
+			Y: WINDOW_BOTTOM - HEIGHT
+			Width: 28
+			Height: 32
+			VisualHeight: 0
+			Background: ra2bar-thumb-open
+			ClickSound: CommandBarToggle
+			TooltipTemplate: RA2_BUTTON_TOOLTIP
+			TooltipText: Click to hide\nadvanced commands
+			TooltipContainer: TOOLTIP_CONTAINER
+		RA2CommandBarButton@BAR_THUMB_CLOSED:
+			Logic: AddFactionSuffixLogic
+			X: WINDOW_RIGHT - 196
+			Y: WINDOW_BOTTOM - HEIGHT
+			Width: 28
+			Height: 32
+			VisualHeight: 0
+			Visible: false
+			Background: ra2bar-thumb-closed
+			ClickSound: CommandBarToggle
+			TooltipTemplate: RA2_BUTTON_TOOLTIP
+			TooltipText: Click to show\nadvanced commands
+			TooltipContainer: TOOLTIP_CONTAINER
+		Container@COMMAND_BAR:
+			Logic: RA2CommandBarLogic
+			X: 0
+			Y: WINDOW_BOTTOM - HEIGHT
+			Width: 430
+			Height: 32
+			Children:
+				RA2CommandBarButton@TEAM_01:
+					Logic: AddFactionSuffixLogic
+					X: 60
+					Y: 0
+					Width: 52
+					Height: 32
+					VisualHeight: 0
+					Background: ra2bar-btn0
+					TooltipTemplate: RA2_BUTTON_TOOLTIP
+					TooltipText: Team 01
+					TooltipContainer: TOOLTIP_CONTAINER
+					Children:
+						Image@ICON:
+							X: 0
+							Y: 0
+							ImageCollection: ra2-nocmd
+							ImageName: team01
+				RA2CommandBarButton@TEAM_02:
+					Logic: AddFactionSuffixLogic
+					X: 112
+					Y: 0
+					Width: 52
+					Height: 32
+					VisualHeight: 0
+					Background: ra2bar-btn1
+					TooltipTemplate: RA2_BUTTON_TOOLTIP
+					TooltipText: Team 02
+					TooltipContainer: TOOLTIP_CONTAINER
+					Children:
+						Image@ICON:
+							X: 0
+							Y: 0
+							ImageCollection: ra2-nocmd
+							ImageName: team02
+				RA2CommandBarButton@SELECT_TYPE:
+					Logic: AddFactionSuffixLogic
+					X: 164
+					Y: 0
+					Width: 52
+					Height: 32
+					VisualHeight: 0
+					Background: ra2bar-btn2
+					TooltipTemplate: RA2_BUTTON_TOOLTIP
+					TooltipText: Type Select
+					TooltipContainer: TOOLTIP_CONTAINER
+					Children:
+						Image@ICON:
+							X: 0
+							Y: 0
+							ImageCollection: ra2-nocmd
+							ImageName: select-type
+				RA2CommandBarButton@DEPLOY:
+					Logic: AddFactionSuffixLogic
+					X: 216
+					Y: 0
+					Width: 52
+					Height: 32
+					VisualHeight: 0
+					Background: ra2bar-btn3
+					TooltipTemplate: RA2_BUTTON_TOOLTIP
+					TooltipText: Deploy
+					TooltipContainer: TOOLTIP_CONTAINER
+					Children:
+						Image@ICON:
+							X: 0
+							Y: 0
+							ImageCollection: ra2-nocmd
+							ImageName: deploy
+				RA2CommandBarButton@GUARD:
+					Logic: AddFactionSuffixLogic
+					X: 268
+					Y: 0
+					Width: 52
+					Height: 32
+					VisualHeight: 0
+					Background: ra2bar-btn4
+					TooltipTemplate: RA2_BUTTON_TOOLTIP
+					TooltipText: Guard
+					TooltipContainer: TOOLTIP_CONTAINER
+					Children:
+						Image@ICON:
+							X: 0
+							Y: 0
+							ImageCollection: ra2-nocmd
+							ImageName: guard
+				RA2CommandBarButton@PLANNING_MODE:
+					Logic: AddFactionSuffixLogic
+					X: 320
+					Y: 0
+					Width: 52
+					Height: 32
+					VisualHeight: 0
+					Background: ra2bar-btn5
+					TooltipTemplate: RA2_BUTTON_TOOLTIP
+					TooltipText: Waypoints
+					TooltipContainer: TOOLTIP_CONTAINER
+					Children:
+						Image@ICON:
+							X: 0
+							Y: 0
+							ImageCollection: ra2-nocmd
+							ImageName: queue-orders
+				RA2CommandBarButton@BEACON:
+					Logic: AddFactionSuffixLogic
+					X: 372
+					Y: 0
+					Width: 52
+					Height: 32
+					VisualHeight: 0
+					Background: ra2bar-btn6
+					TooltipTemplate: RA2_BUTTON_TOOLTIP
+					TooltipText: Beacon
+					TooltipContainer: TOOLTIP_CONTAINER
+					Children:
+						Image@ICON:
+							X: 0
+							Y: 0
+							ImageCollection: ra2-nocmd
+							ImageName: beacon
+		Image@SIDEBAR_BACKGROUND_TOP:
+			Logic: AddFactionSuffixLogic
+			X: WINDOW_RIGHT - 168
+			Y: 0
+			Width: 168
+			Height: 227
+			ImageCollection: sidebar2
+			ImageName: background-top
+			ClickThrough: false
+			Children:
+				Container@TOP_BUTTONS:
+					Logic: MenuButtonsChromeLogic
+					X: 0
+					Y: 0
+					Children:
+						MenuButton@OPTIONS_BUTTON:
+							Logic: AddFactionSuffixLogic, RA2TopButtonLogic
+							Key: OptionsMenu
+							X: 83
+							Y: 20
+							Width: 72
+							Height: 18
+							Background: ra2-ingame-options
+							MenuContainer: RA2_INGAME_MENU
+							ClickSound: ClickSound
+							TooltipText: Options
+							TooltipContainer: TOOLTIP_CONTAINER
+							VisualHeight: 0
+						Container@PLAYERS_BUTTONS:
+							Logic: MenuButtonsChromeLogic
+							Children:
+								MenuButton@OPTIONS_BUTTON:
+									Logic: AddFactionSuffixLogic, RA2TopButtonLogic
+									Key: DiplomacyMenu
+									X: 11
+									Y: 20
+									Width: 72
+									Height: 18
+									Background: ra2-ingame-players
+									MenuContainer: RA2_PLAYERS_MENU
+									ClickSound: ClickSound
+									TooltipText: Players
+									TooltipContainer: TOOLTIP_CONTAINER
+									VisualHeight: 0
+						Button@REPAIR_BUTTON:
+							Logic: RepairOrderButtonLogic, AddFactionSuffixLogic
+							X: 20
+							Y: 165
+							Width: 65
+							Height: 32
+							Background: repair-button
+							Key: Repair
+							TooltipText: Repair
+							TooltipContainer: TOOLTIP_CONTAINER
+							VisualHeight: 0
+							Children:
+								Image@ICON:
+									X: 6
+									Y: 7
+									ImageCollection: order-icons
+						Button@SELL_BUTTON:
+							Logic: SellOrderButtonLogic, AddFactionSuffixLogic
+							X: 84
+							Y: 165
+							Width: 64
+							Height: 32
+							Background: sell-button
+							Key: Sell
+							TooltipText: Sell
+							TooltipContainer: TOOLTIP_CONTAINER
+							VisualHeight: 0
+							Children:
+								Image@ICON:
+									X: 6
+									Y: 7
+									ImageCollection: order-icons
+				Container@RADAR:
+					Logic: RA2RadarDisplayLogic
+					Children:
+						LogicTicker@RADAR_TICKER:
+						Sprite@RADAR_STATIC:
+							X: 0
+							Y: 48
+							Width: 168
+							Height: 110
+						Radar@RADAR_MINIMAP:
+							CameraOnly: true
+							UseVisibleWorldRectangle: true
+							ViewportRectangleColor: A4D2FF
+							MapBorderColor: A4D2FF
+							AnimationLength: 0
+							X: 13
+							Y: 49
+							Width: 140
+							Height: 108
+							SoundUp: RadarUp
+							SoundDown: RadarDown
+							Children:
+						VideoPlayer@PLAYER:
+							X: 12
+							Y: 48
+							Width: 143
+							Height: 110
+							AspectRatio: 1.0
+							DrawOverlay: false
+							Skippable: false
+				Label@GAME_TIMER:
+					Logic: GameTimerLogic
+					X: 106
+					Y: 0
+					Width: 50
+					Height: 16
+					Align: Right
+					Font: TinyBold
+				LabelWithTooltip@CASH:
+					Logic: IngameCashCounterLogic
+					X: 0
+					Y: 4
+					Width: 168
+					Height: 16
+					Align: Center
+					Font: YRMenu
+					TextColor: A5D3FF
+					Text: {0}
+					TooltipContainer: TOOLTIP_CONTAINER
+					TooltipTemplate: SIMPLE_TOOLTIP
+				LabelWithTooltip@POWER:
+					Logic: IngamePowerCounterLogic
+					X: 12
+					Y: 0
+					Width: 32
+					Height: 16
+					Align: Right
+					Font: TinyBold
+					Text: {0}
+					TooltipContainer: TOOLTIP_CONTAINER
+					TooltipTemplate: SIMPLE_TOOLTIP
+					Children:
+						Image@POWER_ICON:
+							Logic: AddFactionSuffixLogic
+							X: PARENT_RIGHT + 2
+							Y: 2
+							ImageCollection: power-icons
+							ImageName: power-normal
+		Container@SIDEBAR_PRODUCTION:
+			Logic: ClassicProductionLogic
+			X: WINDOW_RIGHT - 168
+			Y: 227
+			Width: 168
+			Height: 250
+			Children:
+				Container@PALETTE_BACKGROUND:
+					Children:
+						Image@ROW_TEMPLATE:
+							Logic: AddFactionSuffixLogic
+							Width: 168
+							Height: 50
+							ClickThrough: false
+							ImageCollection: sidebar2
+							ImageName: background-iconrow
+						Image@BOTTOM_CAP:
+							Logic: AddFactionSuffixLogic
+							Width: 168
+							Height: 26
+							ClickThrough: false
+							ImageCollection: sidebar2
+							ImageName: background-bottom
+						Image@BOTTOM_EXTRA:
+							Logic: AddFactionSuffixLogic
+							Width: 168
+							Height: 63
+							ClickThrough: false
+							ImageCollection: sidebar2
+							ImageName: background-bottom-extra
+				PowerMeter:
+					X: 0
+					Y: 0
+					MeterAlongside: ROW_TEMPLATE
+					ParentContainer: PALETTE_BACKGROUND
+					MeterHeight: 3
+					TickWait: 2
+					UseFactionSuffix: true
+					ImageCollection: power-meter
+					NoPowerImage: power-meter-none
+					AvailablePowerImage: power-meter-available
+					UsedPowerImage: power-meter-danger
+					ReservePowerImage: power-meter-reserve
+					OverUsedPowerImage: power-meter-danger
+					FlashPowerImage: power-meter-disabled
+				LogicTicker@PRODUCTION_TICKER:
+				RA2ProductionPalette@PRODUCTION_PALETTE:
+					MergeProductionGroup: true
+					X: 22
+					Y: 1
+					IncludeSupportPowers: true
+					TooltipContainer: TOOLTIP_CONTAINER
+					TooltipTemplate: RA2_PRODUCTION_TOOLTIP
+					SupportPowerTooltipTemplate: RA2_SUPPORT_POWER_TOOLTIP
+					NotBuildableAnimation: clockgrey
+					NotBuildablePalette: disabled
+					DrawTime: false
+					ClockAnimation: ra2-production-clock
+					ReadyText: Ready
+					ReadyTextStyle: Solid
+					HoldText: On Hold
+					IconSize: 60, 48
+					IconMargin: 3, 2
+					Columns: 2
+					MinimumRows: 99
+					MaximumRows: 99
+					HotkeyPrefix: Production
+					HotkeyCount: 24
+				Button@SCROLL_DOWN_BUTTON:
+					Logic: AddFactionSuffixLogic
+					X: 39
+					Y: 7
+					Width: 46
+					Height: 27
+					VisualHeight: 0
+					Background: scrolldown-buttons
+					TooltipText: Scroll down
+					TooltipContainer: TOOLTIP_CONTAINER
+				Button@SCROLL_UP_BUTTON:
+					Logic: AddFactionSuffixLogic
+					X: 85
+					Y: 7
+					Width: 46
+					Height: 27
+					VisualHeight: 0
+					Background: scrollup-buttons
+					TooltipText: Scroll up
+					TooltipContainer: TOOLTIP_CONTAINER
+				Container@PRODUCTION_TYPES:
+					X: 0
+					Y: 0 - 30
+					Width: 168
+					Height: 28
+					Children:
+						RA2ProductionTypeButton@BUILDING:
+							Logic: AddFactionSuffixLogic
+							X: 20
+							Width: 34
+							Height: 28
+							VisualHeight: 0
+							Background: buildings-button
+							ProductionGroup: Building
+							Key: ProductionTypeBuilding
+							Children:
+								Image@ICON:
+									Logic: AddFactionSuffixLogic
+									X: 0
+									Y: 0
+									ImageCollection: production-icons
+						RA2ProductionTypeButton@SUPPORT:
+							Logic: AddFactionSuffixLogic
+							X: 52
+							Width: 32
+							Height: 28
+							VisualHeight: 0
+							Background: support-button
+							ProductionGroup: Support
+							Key: ProductionTypeDefense
+							Children:
+								Image@ICON:
+									Logic: AddFactionSuffixLogic
+									X: 0
+									Y: 0
+									ImageCollection: production-icons
+						RA2ProductionTypeButton@INFANTRY:
+							Logic: AddFactionSuffixLogic
+							X: 84
+							Width: 32
+							Height: 28
+							VisualHeight: 0
+							Background: infantry-button
+							ProductionGroup: Infantry
+							Key: ProductionTypeInfantry
+							Children:
+								Image@ICON:
+									Logic: AddFactionSuffixLogic
+									X: 0
+									Y: 0
+									ImageCollection: production-icons
+						RA2ProductionTypeButton@VEHICLE:
+							Logic: AddFactionSuffixLogic
+							X: 113
+							Width: 35
+							Height: 28
+							VisualHeight: 0
+							Background: vehicles-button
+							ProductionGroup: Vehicle
+							Key: ProductionTypeVehicle
+							Children:
+								Image@ICON:
+									Logic: AddFactionSuffixLogic
+									X: 0
+									Y: 0
+									ImageCollection: production-icons
+		Container@HPF_OVERLAY:
+			Logic: HierarchicalPathFinderOverlayLogic
+			X: WINDOW_RIGHT - WIDTH - 260
+			Y: 40
+			Width: 175
+			Height: 60
+			Children:
+				DropDownButton@HPF_OVERLAY_LOCOMOTOR:
+					Y: PARENT_TOP
+					Width: PARENT_RIGHT
+					Height: 25
+					Text: Select Locomotor
+					Font: Regular
+				DropDownButton@HPF_OVERLAY_CHECK:
+					Y: PARENT_TOP + 35
+					Width: PARENT_RIGHT
+					Height: 25
+					Text: Select BlockedByActor
+					Font: Regular
+
+RA2ProductionTooltip@RA2_PRODUCTION_TOOLTIP:
+
+RA2SupportPowerTooltip@RA2_SUPPORT_POWER_TOOLTIP:

@@ -1,0 +1,1496 @@
+#region Copyright & License Information
+/*
+ * Copyright (c) The OpenRA Developers and Contributors
+ * This file is part of OpenRA, which is free software. It is made
+ * available to you under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of
+ * the License, or (at your option) any later version. For more
+ * information, see COPYING.
+ */
+#endregion
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using OpenRA.Activities;
+using OpenRA.Effects;
+using OpenRA.Graphics;
+using OpenRA.Mods.Common;
+using OpenRA.Mods.Common.Activities;
+using OpenRA.Mods.Common.Effects;
+using OpenRA.Mods.Common.Traits;
+using OpenRA.Mods.Common.Traits.Render;
+using OpenRA.Mods.Common.Widgets;
+using OpenRA.Mods.RA2.AI;
+using OpenRA.Mods.RA2.Effects;
+using OpenRA.Mods.RA2.Traits.AresPhobos;
+using OpenRA.Primitives;
+using OpenRA.Traits;
+using OpenRA.Widgets;
+
+namespace OpenRA.Mods.RA2.Campaign
+{
+	public sealed partial class RA2CampaignEngine
+	{
+		void ExecuteTriggerActions(TriggerRuntime tr, string tagId, Actor sourceActor)
+		{
+			var triggerHouse = ResolvePlayer(tr.Data.House);
+
+			foreach (var act in tr.Data.Actions)
+			{
+				switch (act.Type)
+				{
+					case 0: // NoAction (empty placeholder)
+						break;
+
+					case 1: // Win
+						ExecuteWinLose(act.Param1Int, isWin: true);
+						break;
+
+					case 2: // Lose
+					case 68: // YR Lose immediately
+						ExecuteWinLose(act.Param1Int, isWin: false);
+						break;
+
+					case 70: // YR DestroyTag (destroys/disables tag and its triggers)
+						if (!string.IsNullOrEmpty(act.Param1Raw) && triggersByTag.TryGetValue(act.Param1Raw, out var dTagTrigs))
+						{
+							foreach (var tagTr in dTagTrigs)
+							{
+								tagTr.Enabled = false;
+								tagTr.Destroyed = true;
+							}
+						}
+
+						break;
+
+					case 81: // YR WakeupSelf (wake actors attached to firing tag)
+						if (!string.IsNullOrEmpty(tagId) && actorsByTag.TryGetValue(tagId, out var wakeIds))
+						{
+							foreach (var a in world.Actors)
+							{
+								if (!a.IsDead && a.IsInWorld && wakeIds.Contains(a.ActorID))
+									a.CancelActivity();
+							}
+						}
+
+						break;
+
+					case 3: // BeginProduction
+					{
+						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
+						if (p != null)
+						{
+							productionEnabledHouses.Add(p);
+							if (!aiNextTeamTick.ContainsKey(p))
+								aiNextTeamTick[p] = currentTick + 150;
+						}
+
+						break;
+					}
+
+					case 4: // CreateTeam (recruits existing idle units of house matching TaskForce)
+						CreateTeamRecruit(act.Param1Raw);
+						break;
+
+					case 5: // DestroyTeam (disbands all active teams of TeamType)
+						DestroyTeamsOfType(act.Param1Raw);
+						break;
+
+					case 6: // AllToHunt
+					{
+						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
+						if (p != null)
+							OrderHouseAllToHunt(p);
+						break;
+					}
+
+					case 7: // Reinforce (ALWAYS passes waypoint=-1 -> uses TeamType.Waypoint!)
+						SpawnReinforcementTeam(act.Param1Raw, actionWaypointIndex: -1, forceAtWaypoint: false);
+						break;
+
+					case 9: // FireSale (sell buildings + send units to hunt)
+					{
+						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
+						if (p != null)
+						{
+							foreach (var b in world.Actors.Where(a => !a.IsDead && a.IsInWorld && a.Owner == p && a.Info.HasTraitInfo<BuildingInfo>()).ToArray())
+							{
+								var sellable = b.TraitOrDefault<Sellable>();
+								if (sellable != null)
+									sellable.Sell(b);
+							}
+
+							OrderHouseAllToHunt(p);
+						}
+
+						break;
+					}
+
+					case 10: // PlayMovie
+					{
+						var movieName = ResolveMovieName(act.Param1Int, act.Param1Raw);
+						if (!string.IsNullOrEmpty(movieName))
+							OnPlayIngameMovie?.Invoke(movieName);
+						break;
+					}
+
+					case 11: // TextTrigger (CSF HUD message)
+					{
+						var msg = data.ResolveCsf(act.Param1Raw);
+						if (!string.IsNullOrEmpty(msg))
+							OnTextMessage?.Invoke(act.Param1Raw, msg);
+
+						break;
+					}
+
+					case 12: // DestroyTrigger
+						if (triggers.TryGetValue(act.Param1Raw, out var dtr))
+						{
+							dtr.Enabled = false;
+							dtr.Destroyed = true;
+						}
+
+						break;
+
+					case 14: // ChangeHouse (all actors attached to the firing tag)
+					{
+						var newOwner = ResolvePlayerByIndex(act.Param1Int);
+						if (newOwner != null && !string.IsNullOrEmpty(tagId) && actorsByTag.TryGetValue(tagId, out var ids))
+						{
+							foreach (var id in ids.ToArray())
+							{
+								var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld)
+									?? stagedOffMapActors.FirstOrDefault(x => x.ActorID == id && !x.IsDead);
+								if (a != null && a.Owner != newOwner)
+									a.ChangeOwner(newOwner);
+							}
+						}
+
+						break;
+					}
+
+					case 16: // RevealAllMap
+						HumanPlayer?.Shroud.ExploreAll();
+						break;
+
+					case 17: // RevealAroundWaypoint
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (HumanPlayer != null && data.Waypoints.TryGetValue(wpIdx, out var cell))
+						{
+							var cells = CollectRevealCellsAround(world.Map, cell, radiusCells: 10);
+							HumanPlayer.Shroud.ExploreProjectedCells(cells);
+						}
+
+						break;
+					}
+
+					case 18: // RevealZoneOfWaypoint
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (HumanPlayer != null && data.Waypoints.TryGetValue(wpIdx, out var cell))
+						{
+							var cells = CollectRevealZoneCells(world.Map, cell);
+							HumanPlayer.Shroud.ExploreProjectedCells(cells);
+						}
+
+						break;
+					}
+
+					case 19: // PlaySoundEffect
+						PlayCampaignSound(act.Param1Raw, null);
+						break;
+
+					case 20: // PlayMusicTheme
+					{
+						var themeKey = (act.Param1Raw ?? "").Trim().ToLowerInvariant();
+						if (!string.IsNullOrEmpty(themeKey))
+						{
+							if (!world.Map.Rules.Music.TryGetValue(themeKey, out var music))
+								music = world.Map.Rules.Music.Values.FirstOrDefault(m =>
+									Path.GetFileNameWithoutExtension(m.Filename).Equals(themeKey, StringComparison.OrdinalIgnoreCase));
+
+							if (music != null && music.Exists)
+							{
+								var playlist = world.WorldActor.TraitOrDefault<MusicPlaylist>();
+								if (playlist != null)
+									playlist.Play(music);
+								else
+									Game.Sound?.PlayMusic(music);
+							}
+						}
+
+						break;
+					}
+
+					case 21: // PlaySpeech (EVA)
+						PlayEvaSpeech(act.Param1Raw);
+						break;
+
+					case 22: // ForceTrigger
+						if (triggers.TryGetValue(act.Param1Raw, out var ftr) && !ftr.Destroyed)
+						{
+							var fTagId = FindTagForTrigger(ftr.Data.Id);
+							var fRep = !string.IsNullOrEmpty(fTagId) && data.Tags.TryGetValue(fTagId, out var ft) ? ft.RepeatMode : 0;
+							ftr.HasFired = true;
+							if (fRep == 2)
+							{
+								ftr.EnabledTick = currentTick;
+								Array.Clear(ftr.EventLatched, 0, ftr.EventLatched.Length);
+							}
+							else
+							{
+								ftr.Enabled = false;
+								ftr.Destroyed = true;
+							}
+
+							ExecuteTriggerActions(ftr, fTagId, sourceActor);
+							OnTriggerFired?.Invoke(ftr.Data.Id, ftr.Data.Name);
+						}
+
+						break;
+
+					case 23: // StartMissionTimer
+						missionTimerActive = true;
+						missionTimerRunning = true;
+						break;
+
+					case 24: // StopMissionTimer
+						missionTimerActive = false;
+						missionTimerRunning = false;
+						break;
+
+					case 25: // AddMissionTimerTime
+						missionTimerActive = true;
+						missionTimerTicks = Math.Max(0, missionTimerTicks + act.Param1Int * TicksPerCampaignSecond);
+						break;
+
+					case 27: // SetMissionTimer
+						missionTimerActive = true;
+						missionTimerRunning = true;
+						missionTimerTicks = Math.Max(0, act.Param1Int * TicksPerCampaignSecond);
+						break;
+
+					case 28: // SetGlobal
+						globalVars[act.Param1Int] = true;
+						break;
+
+					case 32: // DestroyAttachedObjects
+					{
+						if (!string.IsNullOrEmpty(tagId) && actorsByTag.TryGetValue(tagId, out var ids))
+						{
+							foreach (var id in ids.ToArray())
+							{
+								var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld);
+								if (a != null && a.Info.HasTraitInfo<IHealthInfo>())
+									a.Kill(world.WorldActor);
+
+								var staged = stagedOffMapActors.FirstOrDefault(x => x.ActorID == id && !x.IsDead);
+								if (staged != null)
+								{
+									stagedOffMapActors.Remove(staged);
+									if (staged.Info.HasTraitInfo<IHealthInfo>())
+										staged.Kill(world.WorldActor);
+								}
+							}
+						}
+
+						break;
+					}
+
+					case 35: // SetSuperweaponTargetWaypoint
+						if (triggerHouse != null)
+							superweaponTargetWaypoints[triggerHouse] = act.Param1Int;
+						break;
+
+					case 36: // AllChangeHouse (all actors of trigger's house -> new house)
+					{
+						var newOwner = ResolvePlayerByIndex(act.Param1Int);
+						if (triggerHouse != null && newOwner != null && triggerHouse != newOwner)
+						{
+							foreach (var a in world.Actors.Where(x => x.Owner == triggerHouse && !x.IsDead && x.IsInWorld).ToArray())
+								a.ChangeOwner(newOwner);
+							foreach (var a in stagedOffMapActors.Where(x => x.Owner == triggerHouse && !x.IsDead).ToArray())
+								a.ChangeOwner(newOwner);
+						}
+
+						break;
+					}
+
+					case 37: // MakeAlly
+					{
+						var other = ResolvePlayerByIndex(act.Param1Int);
+						if (triggerHouse != null && other != null && triggerHouse != other)
+						{
+							triggerHouse.AlliedPlayersMask = triggerHouse.AlliedPlayersMask.Union(other.PlayerMask);
+							triggerHouse.EnemyPlayersMask = triggerHouse.EnemyPlayersMask.Except(other.PlayerMask);
+							other.AlliedPlayersMask = other.AlliedPlayersMask.Union(triggerHouse.PlayerMask);
+							other.EnemyPlayersMask = other.EnemyPlayersMask.Except(triggerHouse.PlayerMask);
+						}
+
+						break;
+					}
+
+					case 38: // MakeEnemy
+					{
+						var other = ResolvePlayerByIndex(act.Param1Int);
+						if (triggerHouse != null && other != null && triggerHouse != other)
+						{
+							triggerHouse.EnemyPlayersMask = triggerHouse.EnemyPlayersMask.Union(other.PlayerMask);
+							triggerHouse.AlliedPlayersMask = triggerHouse.AlliedPlayersMask.Except(other.PlayerMask);
+							other.EnemyPlayersMask = other.EnemyPlayersMask.Union(triggerHouse.PlayerMask);
+							other.AlliedPlayersMask = other.AlliedPlayersMask.Except(triggerHouse.PlayerMask);
+						}
+
+						break;
+					}
+
+					case 40: // ResizePlayerView (RA2 LocalSize: Param2=X, Param3=Y, Param4=W, Param5=H)
+					{
+						ApplyLocalSizeBounds(act.Param2, act.Param3, act.Param4, act.Param5);
+						break;
+					}
+
+					case 41: // PlayAnimAt
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (data.Waypoints.TryGetValue(wpIdx, out var cell))
+							PlayCampaignAnimationAt(act.Param1Int, cell);
+
+						break;
+					}
+
+					case 42: // CreateExplosionAtWaypoint
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (data.Waypoints.TryGetValue(wpIdx, out var cell) &&
+							world.Map.Rules.Weapons.TryGetValue("LargeBarrelExplode", out var expWeapon))
+						{
+							var pos = world.Map.CenterOfCell(cell);
+							expWeapon.Impact(Target.FromPos(pos), world.WorldActor);
+						}
+
+						break;
+					}
+
+					case 44: // LightningStorm / WeatherStrike
+					{
+						PlayCampaignSound("NukeSiren", null);
+						CPos? stormCell = null;
+						if (triggerHouse != null && superweaponTargetWaypoints.TryGetValue(triggerHouse, out var swWp) &&
+							data.Waypoints.TryGetValue(swWp, out var preferredCell))
+							stormCell = preferredCell;
+						else if (HumanPlayer != null)
+						{
+							var targetBldg = world.Actors.FirstOrDefault(a =>
+								!a.IsDead && a.IsInWorld && a.Owner == HumanPlayer && a.Info.HasTraitInfo<BuildingInfo>());
+							if (targetBldg != null)
+								stormCell = targetBldg.Location;
+						}
+
+						if (stormCell.HasValue)
+							TriggerLightningStormCluster(stormCell.Value);
+						break;
+					}
+
+					case 46: // LockInput
+						InputLocked = true;
+						world.Selection.Clear();
+						break;
+
+					case 47: // UnlockInput
+						InputLocked = false;
+						break;
+
+					case 48: // MoveCameraToWaypoint
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (worldRenderer != null && data.Waypoints.TryGetValue(wpIdx, out var cell))
+							worldRenderer.Viewport.Center(world.Map.CenterOfCell(cell));
+						break;
+					}
+
+					case 51: // ReshroudMap (RA2/YR Action 51: reset map exploration / re-shroud entire map)
+						HumanPlayer?.Shroud.ResetExploration();
+						break;
+
+					case 53: // EnableTrigger (MUST check target trigger's Easy/Med/Hard flags!)
+						if (triggers.TryGetValue(act.Param1Raw, out var etr) && !etr.Destroyed &&
+							IsDifficultyAllowed(etr.Data.EnabledEasy, etr.Data.EnabledNormal, etr.Data.EnabledHard))
+						{
+							etr.Enabled = true;
+							etr.EnabledTick = currentTick;
+							Array.Clear(etr.EventLatched, 0, etr.EventLatched.Length);
+							Array.Clear(etr.EventDelayTicks, 0, etr.EventDelayTicks.Length);
+						}
+
+						break;
+
+					case 54: // DisableTrigger
+						if (triggers.TryGetValue(act.Param1Raw, out var xtr))
+							xtr.Enabled = false;
+						break;
+
+					case 55: // CreateRadarEvent
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (data.Waypoints.TryGetValue(wpIdx, out var cell))
+						{
+							var radarPings = world.WorldActor.TraitOrDefault<RadarPings>();
+							var color = act.Param1Int switch
+							{
+								5 => Color.Red, // Enemy / Combat warning
+								3 => Color.Magenta,
+								_ => Color.Yellow
+							};
+							radarPings?.Add(() => true, world.Map.CenterOfCell(cell), color, 150);
+						}
+
+						break;
+					}
+
+					case 56: // SetLocal
+						localVars[act.Param1Int] = true;
+						break;
+
+					case 57: // ClearLocal
+						localVars[act.Param1Int] = false;
+						break;
+
+					case 60: // SellAttachedBuilding
+					{
+						if (!string.IsNullOrEmpty(tagId) && actorsByTag.TryGetValue(tagId, out var ids))
+						{
+							foreach (var id in ids.ToArray())
+							{
+								var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld);
+								var sellable = a?.TraitOrDefault<Sellable>();
+								if (sellable != null)
+									sellable.Sell(a);
+							}
+						}
+
+						break;
+					}
+
+					case 61: // TurnOffBuilding
+					{
+						if (!string.IsNullOrEmpty(tagId) && actorsByTag.TryGetValue(tagId, out var ids))
+						{
+							foreach (var id in ids.ToArray())
+							{
+								var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld);
+								var toggle = a?.TraitOrDefault<ToggleConditionOnOrder>();
+								if (toggle != null && !toggle.IsTraitDisabled)
+									world.IssueOrder(new Order("PowerDown", a, false));
+							}
+						}
+
+						break;
+					}
+
+					case 63: // Damage/Break bridge at waypoint
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (data.Waypoints.TryGetValue(wpIdx, out var cell))
+							DamageBridgeAtWaypoint(cell);
+						break;
+					}
+
+					case 74: // EnableAutoCreate
+					{
+						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
+						if (p != null)
+						{
+							autoCreateEnabledHouses.Add(p);
+							if (!aiNextTeamTick.ContainsKey(p))
+								aiNextTeamTick[p] = currentTick + 150;
+						}
+
+						break;
+					}
+
+					case 75: // DisableAutoCreate / StopBaseBuilding
+					{
+						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
+						if (p != null)
+						{
+							autoCreateEnabledHouses.Remove(p);
+							productionEnabledHouses.Remove(p);
+						}
+
+						break;
+					}
+
+					case 77: // SetHouseAttackThreshold
+						if (triggerHouse != null)
+							houseAttackThresholds[triggerHouse] = act.Param1Int;
+						break;
+
+					case 78: // SetHousePowerThreshold
+						if (triggerHouse != null)
+							housePowerThresholds[triggerHouse] = act.Param1Int;
+						break;
+
+					case 80: // ReinforceAtWaypoint (spawns directly at specified waypoint)
+						SpawnReinforcementTeam(act.Param1Raw, act.WaypointIndex, forceAtWaypoint: true);
+						break;
+
+					case 88: // PlayAnimAtWaypoint (sparks / water explosions / visual effects)
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (data.Waypoints.TryGetValue(wpIdx, out var animCell))
+							PlayCampaignAnimationAt(act.Param1Int, animCell);
+						break;
+					}
+
+					case 90: // LightningStrikeAtWaypoint
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (data.Waypoints.TryGetValue(wpIdx, out var cell))
+						{
+							PlayCampaignSound("LightningStrike", cell);
+							if (world.Map.Rules.Weapons.TryGetValue("LargeBarrelExplode", out var boltWep))
+								boltWep.Impact(Target.FromPos(world.Map.CenterOfCell(cell)), world.WorldActor);
+						}
+
+						break;
+					}
+
+					case 99: // PlaySoundAtWaypoint (ambient sound)
+						if (data.Waypoints.TryGetValue(act.WaypointIndex, out var sCell))
+							PlayCampaignSound(act.Param1Raw, sCell, act.WaypointIndex);
+						break;
+
+					case 100: // PlayIngameMovie (sidebar radar 140x110 PIP; 0-based index into art.ini [Movies])
+					case 117: // PlayIngameMovie (variant)
+					{
+						var movieName = ResolveMovieName(act.Param1Int, act.Param1Raw);
+						if (!string.IsNullOrEmpty(movieName))
+							OnPlayIngameMovie?.Invoke(movieName);
+						break;
+					}
+
+					case 101: // ReshroudAroundWaypoint
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (HumanPlayer != null && data.Waypoints.TryGetValue(wpIdx, out var cell))
+						{
+							var cells = Shroud.ProjectedCellsInRange(world.Map, cell, WDist.FromCells(10));
+							HumanPlayer.Shroud.UnexploreProjectedCells(cells);
+						}
+
+						break;
+					}
+
+					case 102: // StartLightningStormAtWaypoint
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (data.Waypoints.TryGetValue(wpIdx, out var cell))
+						{
+							PlayCampaignSound("NukeSiren", null);
+							TriggerLightningStormCluster(cell);
+						}
+
+						break;
+					}
+
+					case 103: // SetMissionTimerText
+					{
+						var lbl = data.ResolveCsf(act.Param1Raw);
+						missionTimerText = !string.IsNullOrEmpty(lbl) ? lbl : "Time Remaining";
+						break;
+					}
+
+					case 104: // FlashTeam
+						FlashTeamActors(act.Param1Raw, int.TryParse(act.WaypointRaw, out var frames) ? frames : 60);
+						break;
+
+					case 107: // ChronoReinforceAtWaypoint
+					{
+						var teamCountBefore = activeTeams.Count;
+						SpawnReinforcementTeam(act.Param1Raw, act.WaypointIndex, forceAtWaypoint: true);
+						if (data.Waypoints.TryGetValue(act.WaypointIndex, out var chronoCell))
+							PlayCampaignSound("Chronosphere", chronoCell);
+						else
+							PlayCampaignSound("Chronosphere", null);
+
+						if (activeTeams.Count > teamCountBefore)
+						{
+							var spawnedTeam = activeTeams[^1];
+							foreach (var member in spawnedTeam.Members)
+								world.AddFrameEndTask(w =>
+								{
+									if (!member.IsDead && member.IsInWorld)
+										w.Add(new FlashTarget(member, Color.FromArgb(140, 220, 255), 0.75f, 6, 3));
+								});
+						}
+
+						break;
+					}
+
+					case 108: // CreateCrate at Waypoint with exact 1.006 Powerup index
+						if (data.Waypoints.TryGetValue(act.WaypointIndex, out var crateCell))
+							SpawnCrateAt(crateCell, act.Param1Int);
+						break;
+
+					case 111: // EmptyBuilding (eject garrisoned infantry from tagged buildings)
+					{
+						if (!string.IsNullOrEmpty(tagId) && actorsByTag.TryGetValue(tagId, out var ids))
+						{
+							foreach (var id in ids.ToArray())
+							{
+								var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld);
+								var cargo = a?.TraitOrDefault<Cargo>();
+								if (cargo != null && !cargo.IsEmpty())
+									a.QueueActivity(false, new UnloadCargo(a, WDist.FromCells(3)));
+							}
+						}
+
+						break;
+					}
+
+					case 112: // CenterCameraAtWaypoint (:Set_Tactical_Position)
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (worldRenderer != null && data.Waypoints.TryGetValue(wpIdx, out var cell))
+							worldRenderer.Viewport.Center(world.Map.CenterOfCell(cell));
+						break;
+					}
+
+					case 113: // Cheer
+						PlayCampaignSound("Bonus", null);
+						break;
+
+					case 114: // FlashTab (UI hint)
+					case 115: // FlashCameo (UI hint)
+						break;
+
+					case 106: // YR SetTechLevel (safe no-op override in OpenRA rules)
+						break;
+
+					case 116: // StopSoundAtWaypoint
+						if (ambientSoundsByWaypoint.TryGetValue(act.WaypointIndex, out var snd))
+						{
+							Game.Sound?.StopSound(snd);
+							ambientSoundsByWaypoint.Remove(act.WaypointIndex);
+						}
+
+						break;
+
+					case 118: // YR ClearSmudges (safe visual no-op)
+					case 137: // YR SetBaseCenterCell (AI hint)
+					case 139: // YR BlackoutRadar (visual duration hint)
+						break;
+
+					case 119: // YR DestroyAllOfHouse
+					{
+						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
+						if (p != null)
+						{
+							foreach (var a in world.Actors.ToList())
+								if (!a.IsDead && a.IsInWorld && a.Owner == p && a.Info.HasTraitInfo<IHealthInfo>())
+									a.Kill(a);
+							foreach (var a in stagedOffMapActors.Where(x => !x.IsDead && x.Owner == p && x.Info.HasTraitInfo<IHealthInfo>()).ToArray())
+							{
+								stagedOffMapActors.Remove(a);
+								a.Kill(a);
+							}
+						}
+
+						break;
+					}
+
+					case 120: // YR DestroyAllBuildingsOfHouse
+					{
+						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
+						if (p != null)
+						{
+							foreach (var a in world.Actors.ToList())
+								if (!a.IsDead && a.IsInWorld && a.Owner == p && a.Info.HasTraitInfo<BuildingInfo>())
+									a.Kill(a);
+						}
+
+						break;
+					}
+
+					case 121: // YR DestroyAllLandUnitsOfHouse
+					{
+						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
+						if (p != null)
+						{
+							foreach (var a in world.Actors.ToList())
+								if (!a.IsDead && a.IsInWorld && a.Owner == p && a.Info.HasTraitInfo<MobileInfo>() && !IsNavalActor(a))
+									a.Kill(a);
+							foreach (var a in stagedOffMapActors.Where(x => !x.IsDead && x.Owner == p && x.Info.HasTraitInfo<MobileInfo>() && !IsNavalActor(x)).ToArray())
+							{
+								stagedOffMapActors.Remove(a);
+								a.Kill(a);
+							}
+						}
+
+						break;
+					}
+
+					case 122: // YR DestroyAllNavalUnitsOfHouse
+					{
+						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
+						if (p != null)
+						{
+							foreach (var a in world.Actors.ToList())
+								if (!a.IsDead && a.IsInWorld && a.Owner == p && IsNavalActor(a))
+									a.Kill(a);
+							foreach (var a in stagedOffMapActors.Where(x => !x.IsDead && x.Owner == p && IsNavalActor(x)).ToArray())
+							{
+								stagedOffMapActors.Remove(a);
+								a.Kill(a);
+							}
+						}
+
+						break;
+					}
+
+					case 125: // YR CreateBuildingAtWaypoint
+					{
+						var bType = RA2CampaignData.NormalizeActorType(act.Param1Raw);
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param2;
+						if (triggerHouse != null && !string.IsNullOrEmpty(bType) && data.Waypoints.TryGetValue(wpIdx, out var bCell))
+						{
+							var cell = FindNearbySpawnCell(bCell, bType, 0);
+							CreateCampaignActor(triggerHouse, bType, cell, addToWorld: true);
+						}
+
+						break;
+					}
+
+					case 127: // YR ChronoScreenEffect
+						PlayCampaignSound("Chronosphere", null);
+						break;
+
+					case 128: // YR TeleportAllToWaypoint
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (triggerHouse != null && data.Waypoints.TryGetValue(wpIdx, out var tCell))
+						{
+							var candidates = new List<Actor>();
+							foreach (var a in world.Actors)
+							{
+								if (a.IsDead || !a.IsInWorld || a.Owner != triggerHouse || !a.Info.HasTraitInfo<MobileInfo>())
+									continue;
+								candidates.Add(a);
+							}
+
+							if (candidates.Count > 0)
+							{
+								var reservedVehicles = new HashSet<CPos>();
+								var reservedInfantry = new Dictionary<CPos, int>();
+								var toTeleport = new List<(Actor Actor, CPos Dest, SubCell Sub)>();
+								var idx = 0;
+
+								foreach (var a in candidates)
+								{
+									var dest = FindNearbySpawnCell(tCell, a.Info.Name, idx++, reservedVehicles, reservedInfantry, out var sub);
+									toTeleport.Add((a, dest, sub));
+								}
+
+								world.AddFrameEndTask(w =>
+								{
+									foreach (var (a, dest, sub) in toTeleport)
+									{
+										if (a.IsDead || !a.IsInWorld)
+											continue;
+										a.CancelActivity();
+										var mob = a.TraitOrDefault<Mobile>();
+										if (mob != null)
+										{
+											if (mob.Info.LocomotorInfo.SharesCell)
+												mob.SetPosition(a, dest, sub != SubCell.Invalid ? sub : SubCell.Any);
+											else
+												mob.SetPosition(a, dest);
+										}
+									}
+								});
+							}
+						}
+
+						break;
+					}
+
+					case 129: // YR SetSuperweaponCharge (immediately charge house support powers)
+					{
+						var spm = triggerHouse?.PlayerActor.TraitOrDefault<SupportPowerManager>();
+						if (spm != null)
+						{
+							foreach (var inst in spm.Powers.Values)
+								inst.Charge(inst.TotalTicks);
+						}
+
+						break;
+					}
+
+					case 132: // YR SetSuperweaponRechargeTime (set remaining charge time in seconds)
+					{
+						var spm = triggerHouse?.PlayerActor.TraitOrDefault<SupportPowerManager>();
+						if (spm != null && act.Param1Int >= 0)
+						{
+							var targetRemaining = act.Param1Int * TicksPerCampaignSecond;
+							foreach (var inst in spm.Powers.Values)
+							{
+								inst.ResetTimer();
+								if (targetRemaining < inst.TotalTicks)
+									inst.Charge(inst.TotalTicks - targetRemaining);
+							}
+						}
+
+						break;
+					}
+
+					case 130: // YR RestoreStartingBuildings (heal living structures of house)
+					{
+						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
+						if (p != null)
+						{
+							foreach (var a in world.Actors)
+							{
+								if (a.IsDead || !a.IsInWorld || a.Owner != p || !a.Info.HasTraitInfo<BuildingInfo>())
+									continue;
+								var hp = a.TraitOrDefault<IHealth>();
+								if (hp != null && hp.HP < hp.MaxHP)
+									hp.InflictDamage(a, a, new Damage(-(hp.MaxHP - hp.HP)), true);
+							}
+						}
+
+						break;
+					}
+
+					case 131: // YR FlashBuildingsOfType
+					{
+						var bType = RA2CampaignData.NormalizeActorType(act.Param1Raw);
+						if (!string.IsNullOrEmpty(bType))
+						{
+							var requestedFrames = act.WaypointIndex > 0 ? act.WaypointIndex : 75;
+							var (flashes, interval) = ResolveFlashSchedule(requestedFrames);
+							foreach (var a in world.Actors)
+							{
+								if (!a.IsDead && a.IsInWorld && a.Info.Name.Equals(bType, StringComparison.OrdinalIgnoreCase))
+									world.AddFrameEndTask(w => w.Add(new FlashTarget(a, Color.White, 0.75f, flashes, interval, holdHalfInterval: true)));
+							}
+						}
+
+						break;
+					}
+
+					case 135: // YR SetPreferredTargetCell
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (triggerHouse != null && wpIdx >= 0)
+							superweaponTargetWaypoints[triggerHouse] = wpIdx;
+						break;
+					}
+
+					case 136: // YR ClearPreferredTargetCell
+						if (triggerHouse != null)
+							superweaponTargetWaypoints.Remove(triggerHouse);
+						break;
+
+					case 146: // Ares/Phobos FireSuperweaponAtWaypoint (triggers AresSuperweaponPower at Waypoint)
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (triggerHouse != null && wpIdx >= 0 && data.Waypoints.TryGetValue(wpIdx, out var wpCell))
+						{
+							var targetWPos = world.Map.CenterOfCell(wpCell);
+							var sw = world.ActorsWithTrait<AresSuperweaponPower>()
+								.FirstOrDefault(pair => pair.Actor.Owner == triggerHouse && !pair.Actor.IsDead && pair.Actor.IsInWorld);
+							if (sw.Actor != null)
+								sw.Trait.ExecutePayload(sw.Actor, targetWPos);
+						}
+
+						break;
+					}
+
+					case 147: // Ares/Phobos ChargeSuperweapons (instantly charges house support powers)
+					{
+						var spm = triggerHouse?.PlayerActor.TraitOrDefault<SupportPowerManager>();
+						if (spm != null)
+						{
+							foreach (var inst in spm.Powers.Values)
+								inst.Charge(inst.TotalTicks);
+						}
+
+						break;
+					}
+
+					case 148: // Ares/Phobos GiveMoneyToHouse (Param1Int = credits delta)
+					{
+						var res = triggerHouse?.PlayerActor.TraitOrDefault<PlayerResources>();
+						if (res != null && act.Param1Int != 0)
+						{
+							if (act.Param1Int > 0)
+								res.GiveCash(act.Param1Int);
+							else
+								res.TakeCash(-act.Param1Int, false);
+						}
+
+						break;
+					}
+
+					case 149: // Ares ApplyEmpAtWaypoint (Param1Int = duration ticks, Waypoint = center)
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param2;
+						if (wpIdx >= 0 && data.Waypoints.TryGetValue(wpIdx, out var wpCell))
+						{
+							var center = world.Map.CenterOfCell(wpCell);
+							var duration = act.Param1Int > 0 ? act.Param1Int : 150;
+							foreach (var a in world.FindActorsOnCircle(center, WDist.FromCells(4)))
+								a.TraitOrDefault<AresEmpDisable>()?.ApplyEmp(duration, 0, null);
+						}
+
+						break;
+					}
+
+					case 150: // Phobos/Ares AttachEffectAtWaypoint (Param1Int = duration, Param2 = speed%, Param3 = armor%)
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param4;
+						if (wpIdx >= 0 && data.Waypoints.TryGetValue(wpIdx, out var wpCell))
+						{
+							var center = world.Map.CenterOfCell(wpCell);
+							var spec = new RA2AttachEffectSpec
+							{
+								Id = $"trigger_{tr.Data.Id}",
+								Duration = act.Param1Int > 0 ? act.Param1Int : 200,
+								SpeedMultiplier = act.Param2 > 0 ? act.Param2 : 125,
+								ArmorMultiplier = act.Param3 > 0 ? act.Param3 : 125
+							};
+							foreach (var a in world.FindActorsOnCircle(center, WDist.FromCells(4)))
+								a.TraitOrDefault<RA2AttachEffectManager>()?.Attach(spec, null);
+						}
+
+						break;
+					}
+
+					case 151: // Ares/Phobos RevealAreaAtWaypoint (reveals 8-cell radius around waypoint for HumanPlayer)
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (HumanPlayer != null && wpIdx >= 0 && data.Waypoints.TryGetValue(wpIdx, out var wpCell))
+						{
+							var center = world.Map.CenterOfCell(wpCell);
+							var cells = Shroud.ProjectedCellsInRange(world.Map, center, WDist.Zero, WDist.FromCells(8)).ToArray();
+							HumanPlayer.Shroud.AddSource(new object(), Shroud.SourceType.Visibility, cells);
+						}
+
+						break;
+					}
+
+					case 152: // Ares/Phobos ChangeUnitOwnerAtWaypoint (transfers actors near waypoint to triggerHouse)
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (triggerHouse != null && wpIdx >= 0 && data.Waypoints.TryGetValue(wpIdx, out var wpCell))
+						{
+							var center = world.Map.CenterOfCell(wpCell);
+							foreach (var a in world.FindActorsOnCircle(center, WDist.FromCells(3)))
+							{
+								if (!a.IsDead && a.IsInWorld && a.Owner != triggerHouse)
+									a.ChangeOwner(triggerHouse);
+							}
+						}
+
+						break;
+					}
+
+					case 153: // Ares/Phobos DamageAreaAtWaypoint (Param1Int = damage, Waypoint = center)
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param2;
+						if (wpIdx >= 0 && data.Waypoints.TryGetValue(wpIdx, out var wpCell))
+						{
+							var center = world.Map.CenterOfCell(wpCell);
+							var dmg = act.Param1Int > 0 ? act.Param1Int : 250;
+							foreach (var a in world.FindActorsOnCircle(center, WDist.FromCells(3)))
+							{
+								if (!a.IsDead && a.IsInWorld)
+									a.InflictDamage(world.WorldActor, new Damage(dmg));
+							}
+						}
+
+						break;
+					}
+
+					case 154: // Ares/Phobos DisplayCustomMessage (Param1Raw = CSF key or literal message)
+					{
+						var raw = act.Param1Raw?.Trim();
+						if (!string.IsNullOrEmpty(raw))
+						{
+							var msg = data.ResolveCsf(raw);
+							TextNotificationsManager.AddMissionLine("EVA", msg, Color.Yellow);
+						}
+
+						break;
+					}
+
+					default:
+						RecordWarning($"UnhandledAction:{act.Type} in Trigger {tr.Data.Id} ({tr.Data.Name})");
+						break;
+				}
+			}
+		}
+
+		void ExecuteWinLose(int houseIdx, bool isWin)
+		{
+			if (missionEnded || HumanPlayer == null)
+				return;
+
+			var targetPlayer = ResolvePlayerByIndex(houseIdx);
+			if (targetPlayer != null && targetPlayer != HumanPlayer)
+				return;
+
+			missionEnded = true;
+			InputLocked = false;
+			OnMissionEnded?.Invoke(isWin);
+
+			var mo = HumanPlayer.PlayerActor.TraitOrDefault<MissionObjectives>();
+			if (mo != null)
+			{
+				if (mo.Objectives.Count == 0)
+					mo.Add(HumanPlayer, isWin ? "Mission Accomplished" : "Mission Failed", "Primary", true, true);
+
+				for (var i = 0; i < mo.Objectives.Count; i++)
+				{
+					if (!mo.Objectives[i].Required || mo.Objectives[i].State != ObjectiveState.Incomplete)
+						continue;
+
+					if (isWin)
+						mo.MarkCompleted(HumanPlayer, i);
+					else
+					{
+						mo.MarkFailed(HumanPlayer, i);
+						break;
+					}
+				}
+			}
+			else
+			{
+				world.EndGame();
+			}
+		}
+
+		public static (int Count, int Interval) ResolveFlashSchedule(int requestedFrames)
+		{
+			const int Interval = 8;
+			var frames = Math.Max(24, requestedFrames);
+			var count = Math.Clamp((frames + Interval - 1) / Interval, 4, 30);
+			return (count, Interval);
+		}
+
+		public static HashSet<PPos> CollectRevealCellsAround(Map map, CPos center, int radiusCells)
+		{
+			var result = new HashSet<PPos>();
+			if (map == null || radiusCells <= 0)
+				return result;
+
+			foreach (var puv in Shroud.ProjectedCellsInRange(map, center, WDist.FromCells(radiusCells)))
+				result.Add(puv);
+
+			var rSq = radiusCells * radiusCells;
+			for (var dy = -radiusCells; dy <= radiusCells; dy++)
+			{
+				for (var dx = -radiusCells; dx <= radiusCells; dx++)
+				{
+					if (dx * dx + dy * dy > rSq)
+						continue;
+
+					var c = new CPos(center.X + dx, center.Y + dy);
+					var mpos = c.ToMPos(map);
+					if (!map.Contains(mpos))
+						continue;
+
+					foreach (var puv in map.ProjectedCellsCovering(mpos))
+						result.Add(puv);
+				}
+			}
+
+			return result;
+		}
+
+		public static HashSet<PPos> CollectRevealZoneCells(Map map, CPos origin)
+		{
+			var result = CollectRevealCellsAround(map, origin, radiusCells: 20);
+			if (map == null || !map.Contains(origin))
+				return result;
+
+			static bool IsWaterTerrain(Map m, CPos c) =>
+				m.GetTerrainInfo(c).Type.Equals("Water", StringComparison.OrdinalIgnoreCase);
+
+			// For landmass/island waypoints (e.g. Alcatraz), flood-fill the connected non-water zone
+			// within a safe bound so high plateaus and cliffs are fully uncovered without leaking across the ocean.
+			if (IsWaterTerrain(map, origin))
+				return result;
+
+			const int MaxZoneRadiusSq = 28 * 28;
+			const int MaxZoneCells = 900;
+			var visited = new HashSet<CPos> { origin };
+			var queue = new Queue<CPos>();
+			queue.Enqueue(origin);
+			var dirs = new[] { new CVec(1, 0), new CVec(-1, 0), new CVec(0, 1), new CVec(0, -1) };
+
+			while (queue.Count > 0 && visited.Count < MaxZoneCells)
+			{
+				var cur = queue.Dequeue();
+				var mpos = cur.ToMPos(map);
+				if (map.Contains(mpos))
+				{
+					foreach (var puv in map.ProjectedCellsCovering(mpos))
+						result.Add(puv);
+				}
+
+				foreach (var d in dirs)
+				{
+					var next = cur + d;
+					if (!visited.Add(next) || !map.Contains(next))
+						continue;
+					if ((next - origin).LengthSquared > MaxZoneRadiusSq)
+						continue;
+					if (IsWaterTerrain(map, next))
+					{
+						var shoreMpos = next.ToMPos(map);
+						if (map.Contains(shoreMpos))
+							foreach (var puv in map.ProjectedCellsCovering(shoreMpos))
+								result.Add(puv);
+						continue;
+					}
+
+					queue.Enqueue(next);
+				}
+			}
+
+			return result;
+		}
+
+		static readonly Dictionary<string, string> CampaignExplosionAliases = new(StringComparer.OrdinalIgnoreCase)
+		{
+			{ "h2o_exp1", "huge_watersplash" },
+			{ "h2o_exp2", "large_watersplash" },
+			{ "h2o_exp3", "small_watersplash" },
+			{ "wake1", "small_watersplash" },
+			{ "gunfire", "piffpiff" },
+			{ "death_e", "small_explosion" },
+			{ "namisl_hd", "nuke_explosion" },
+			{ "money", "ionring" },
+			{ "xgrysml1", "tiny_grey_explosion" },
+			{ "xgrysml2", "small_grey_explosion" },
+			{ "xgrymed1", "medium_grey_explosion" },
+			{ "xgrymed2", "large_grey_explosion" },
+			{ "twlt026", "tiny_twlt" },
+			{ "twlt036", "small_twlt" },
+			{ "twlt050", "medium_twlt" },
+			{ "twlt070", "large_twlt" },
+			{ "twlt100", "verylarge_twlt" },
+			{ "s_bang16", "tiny_bang" },
+			{ "s_bang24", "small_bang" },
+			{ "s_bang34", "medium_bang" },
+			{ "s_bang48", "large_bang" }
+		};
+
+		public static string ResolveCampaignExplosionSequence(string rawAnimName)
+		{
+			if (string.IsNullOrWhiteSpace(rawAnimName))
+				return null;
+
+			var lower = rawAnimName.Trim().ToLowerInvariant();
+			return CampaignExplosionAliases.TryGetValue(lower, out var mapped) ? mapped : lower;
+		}
+
+		static readonly HashSet<string> ObjectiveArrowAnims = new(StringComparer.OrdinalIgnoreCase)
+		{
+			"arrwn", "arrws", "arrwe", "arrww", "arrwnw", "arrwne", "arrwsw", "arrwse"
+		};
+
+		void PlayCampaignAnimationAt(int animIndex, CPos cell)
+		{
+			var pos = world.Map.CenterOfCell(cell);
+			if (data.AnimationByIndex.TryGetValue(animIndex, out var animName) && !string.IsNullOrWhiteSpace(animName))
+			{
+				var lower = animName.Trim().ToLowerInvariant();
+				if (ObjectiveArrowAnims.Contains(lower) && world.Map.Sequences.HasSequence("campaign-arrows", lower))
+				{
+					world.AddFrameEndTask(w => w.Add(new RA2CampaignAnimEffect(w, pos, "campaign-arrows", lower, "effect", loopCount: 2)));
+					return;
+				}
+
+				var expSeq = ResolveCampaignExplosionSequence(lower);
+				if (!string.IsNullOrEmpty(expSeq) && world.Map.Sequences.HasSequence("explosion", expSeq))
+				{
+					world.AddFrameEndTask(w => w.Add(new SpriteEffect(pos, w, "explosion", expSeq, "effect")));
+					return;
+				}
+			}
+
+			var radarPings = world.WorldActor.TraitOrDefault<RadarPings>();
+			radarPings?.Add(() => true, pos, Color.Yellow, 90);
+		}
+
+		bool HasHumanExitingTeam()
+		{
+			if (!InputLocked || HumanPlayer == null)
+				return false;
+
+			for (var i = 0; i < activeTeams.Count; i++)
+			{
+				var team = activeTeams[i];
+				if (team.Disbanded || team.Owner != HumanPlayer || team.Script == null || team.IsTransportTeam)
+					continue;
+				if (currentTick - team.CreatedTick > 600)
+					continue;
+
+				var hasLeaveStep = false;
+				for (var s = team.StepIndex; s < team.Script.Steps.Count; s++)
+				{
+					if (team.Script.Steps[s].Action == 37)
+					{
+						hasLeaveStep = true;
+						break;
+					}
+				}
+
+				if (!hasLeaveStep)
+					continue;
+
+				for (var m = 0; m < team.Members.Count; m++)
+				{
+					var member = team.Members[m];
+					if (member != null && !member.IsDead && !member.Disposed && member.IsInWorld)
+						return true;
+				}
+			}
+
+			return false;
+		}
+
+		void RunImmediateLeadingVariableSteps(ActiveTeam team)
+		{
+			if (team.Script == null)
+				return;
+
+			while (team.StepIndex < team.Script.Steps.Count)
+			{
+				var step = team.Script.Steps[team.StepIndex];
+				if (step.Action == 39)
+				{
+					localVars[step.Argument] = true;
+					team.StepIndex++;
+					team.StepIssued = false;
+					team.StepStartedTick = currentTick;
+				}
+				else if (step.Action == 40)
+				{
+					localVars[step.Argument] = false;
+					team.StepIndex++;
+					team.StepIssued = false;
+					team.StepStartedTick = currentTick;
+				}
+				else
+				{
+					break;
+				}
+			}
+		}
+
+		void DamageBridgeAtWaypoint(CPos cell)
+		{
+			// Find GroundLevelBridge / BridgePlaceholder actors near the waypoint cell (within 3 cells)
+			var center = world.Map.CenterOfCell(cell);
+			var bridgeActors = world.FindActorsInCircle(center, WDist.FromCells(3))
+				.Where(a => !a.IsDead && a.IsInWorld &&
+					(a.Info.Name.StartsWith("lobrd", StringComparison.OrdinalIgnoreCase) ||
+					a.Info.Name.StartsWith("bridge", StringComparison.OrdinalIgnoreCase)))
+				.ToArray();
+
+			if (bridgeActors.Length > 0)
+			{
+				foreach (var b in bridgeActors)
+				{
+					var health = b.TraitOrDefault<IHealth>();
+					if (health != null && !health.IsDead)
+						b.InflictDamage(world.WorldActor, new Damage(Math.Max(150, health.MaxHP / 3)));
+				}
+
+				return;
+			}
+
+			// Fallback for structure-based bridges (e.g. YR San Francisco Golden Gate Bridge casanf04/casanf09..14)
+			// where Action 63 targets a specific structure cell directly.
+			var structTargets = world.ActorMap.GetActorsAt(cell)
+				.Where(a => !a.IsDead && a.IsInWorld && a.Info.HasTraitInfo<BuildingInfo>())
+				.Distinct()
+				.ToArray();
+
+			if (structTargets.Length == 0)
+			{
+				structTargets = world.FindActorsInCircle(center, WDist.FromCells(2))
+					.Where(a => !a.IsDead && a.IsInWorld && a.Info.HasTraitInfo<BuildingInfo>())
+					.OrderBy(a => (a.CenterPosition - center).HorizontalLengthSquared)
+					.Take(1)
+					.ToArray();
+			}
+
+			foreach (var s in structTargets)
+			{
+				var health = s.TraitOrDefault<IHealth>();
+				if (health != null && !health.IsDead)
+					s.InflictDamage(world.WorldActor, new Damage(Math.Max(350, (health.MaxHP + 2) / 3)));
+			}
+		}
+
+		void SpawnCrateAt(CPos cell, int powerupIndex)
+		{
+			var crateActor = world.Map.Rules.Actors.ContainsKey("crate.campaign") ? "crate.campaign" : "crate";
+			if (!world.Map.Rules.Actors.ContainsKey(crateActor))
+				return;
+
+			if (world.ActorMap.GetActorsAt(cell).Any(a => a.Info.Name.StartsWith("crate", StringComparison.OrdinalIgnoreCase)))
+				return;
+
+			world.AddFrameEndTask(w =>
+			{
+				w.CreateActor(crateActor, new TypeDictionary
+				{
+					new OwnerInit(w.Players.First(p => p.InternalName == "Neutral")),
+					new LocationInit(cell),
+					new RA2CratePowerupInit(powerupIndex)
+				});
+			});
+		}
+
+		void FlashTeamActors(string teamTypeId, int frames)
+		{
+			var (count, interval) = ResolveFlashSchedule(frames);
+			var flashed = false;
+
+			foreach (var team in activeTeams)
+			{
+				if (team.Disbanded || !team.TeamType.Id.Equals(teamTypeId, StringComparison.OrdinalIgnoreCase))
+					continue;
+
+				foreach (var m in team.Members)
+				{
+					if (m != null && !m.IsDead && m.IsInWorld)
+					{
+						world.AddFrameEndTask(w => w.Add(new FlashTarget(m, Color.White, 0.75f, count, interval, holdHalfInterval: true)));
+						flashed = true;
+					}
+				}
+			}
+
+			// Fallback: if TeamType was not yet active, flash matching house+taskforce units on map
+			if (!flashed && data.TeamTypes.TryGetValue(teamTypeId, out var tt) &&
+				data.TaskForces.TryGetValue(tt.TaskForceId, out var tf))
+			{
+				var owner = ResolvePlayer(tt.House);
+				var types = new HashSet<string>(tf.Entries.Select(e => e.ActorType), StringComparer.OrdinalIgnoreCase);
+				foreach (var a in world.Actors)
+				{
+					if (!a.IsDead && a.IsInWorld && (owner == null || a.Owner == owner) && types.Contains(a.Info.Name))
+						world.AddFrameEndTask(w => w.Add(new FlashTarget(a, Color.White, 0.75f, count, interval, holdHalfInterval: true)));
+				}
+			}
+		}
+
+		void PlayEvaSpeech(string evaKey)
+		{
+			if (string.IsNullOrEmpty(evaKey))
+				return;
+
+			var isSoviet = HumanPlayer != null && HumanPlayer.Faction.Side.Equals("Soviets", StringComparison.OrdinalIgnoreCase);
+			string wav = null;
+			if (isSoviet)
+				data.EvaSovietWav.TryGetValue(evaKey, out wav);
+			if (string.IsNullOrEmpty(wav))
+				data.EvaAlliedWav.TryGetValue(evaKey, out wav);
+
+			if (!string.IsNullOrEmpty(wav))
+				TryPlayWav(wav + ".wav", null);
+		}
+
+		void PlayCampaignSound(string keyOrIndex, CPos? cell, int waypointIndex = -1)
+		{
+			if (string.IsNullOrEmpty(keyOrIndex))
+				return;
+
+			var key = keyOrIndex;
+			if (int.TryParse(keyOrIndex, out var idx) && data.SoundKeyByIndex.TryGetValue(idx, out var resolved))
+				key = resolved;
+
+			if (!data.Sounds.TryGetValue(key, out var entry) || entry.Files.Length == 0)
+				return;
+
+			// Skip looping ambient background loops if already playing at waypoint
+			if (entry.IsAmbient && waypointIndex >= 0 && ambientSoundsByWaypoint.ContainsKey(waypointIndex))
+				return;
+
+			var pick = entry.Files[world.SharedRandom.Next(entry.Files.Length)];
+			var file = pick + ".wav";
+			if (!world.Map.Package.Contains(file) && !Game.ModData.DefaultFileSystem.Exists(file))
+				return;
+
+			if (cell.HasValue)
+			{
+				var snd = Game.Sound?.Play(SoundType.World, file, world.Map.CenterOfCell(cell.Value));
+				if (snd != null && waypointIndex >= 0 && (entry.IsLoop || entry.IsAmbient))
+					ambientSoundsByWaypoint[waypointIndex] = snd;
+			}
+			else
+			{
+				Game.Sound?.Play(SoundType.UI, file);
+			}
+		}
+
+		void TryPlayWav(string file, CPos? cell)
+		{
+			if (Game.Sound == null || !Game.ModData.DefaultFileSystem.Exists(file))
+				return;
+
+			if (cell.HasValue)
+				Game.Sound.Play(SoundType.World, file, world.Map.CenterOfCell(cell.Value));
+			else
+				Game.Sound.Play(SoundType.UI, file);
+		}
+
+		void TriggerLightningStormCluster(CPos centerCell)
+		{
+			var weapon = world.Map.Rules.Weapons.TryGetValue("LightningStorm", out var stormWep)
+				? stormWep
+				: (world.Map.Rules.Weapons.TryGetValue("LargeBarrelExplode", out var fallbackWep) ? fallbackWep : null);
+			if (weapon == null)
+				return;
+
+			PlayCampaignSound("LightningStrike", centerCell);
+			var offsets = new[]
+			{
+				new CVec(0, 0),
+				new CVec(-2, 1),
+				new CVec(2, -1),
+				new CVec(1, 2),
+				new CVec(-1, -2)
+			};
+
+			foreach (var offset in offsets)
+			{
+				var cell = centerCell + offset;
+				if (!world.Map.Contains(cell))
+					continue;
+
+				weapon.Impact(Target.FromPos(world.Map.CenterOfCell(cell)), world.WorldActor);
+			}
+		}
+
+		void DestroyTeamsOfType(string teamTypeId)
+		{
+			foreach (var t in activeTeams)
+			{
+				if (!t.Disbanded && t.TeamType.Id.Equals(teamTypeId, StringComparison.OrdinalIgnoreCase))
+					DisbandTeam(t);
+			}
+		}
+	}
+}

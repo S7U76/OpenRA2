@@ -1,0 +1,554 @@
+shad:
+	Inherits: ^Aircraft
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Inherits@MC: ^MindControllable
+	Tooltip:
+		Name: Night Hawk
+	Selectable:
+		Bounds: 1689, 2896, 0, -965
+	Health:
+		HP: 175
+	Armor:
+		Type: Light
+	Armament:
+		Weapon: BlackHawkCannon
+		LocalOffset: 928,0,128
+		MuzzleSequence: muzzle
+		RequiresCondition: !rank-elite
+	Armament@Elite:
+		Weapon: BlackHawkCannonE
+		LocalOffset: 928,0,128
+		MuzzleSequence: muzzle
+		RequiresCondition: rank-elite
+	WithMuzzleOverlay:
+	Voiced:
+		VoiceSet: NighthawkVoice
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 190
+		Prerequisites: ~aircraft.allies
+		Description: Infantry Transport Helicopter\nUndetectable by radar.\n  Strong vs Infantry\n  Weak vs Vehicles, Aircraft
+	Valued:
+		Cost: 1000
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	RevealsShroud:
+		Range: 7c0
+		Type: CenterPosition
+	-AppearsOnRadar:
+	AttackAircraft:
+		Voice: Attack
+		AttackType: Hover
+	Aircraft:
+		CruiseAltitude: 3072
+		LandAltitude: 256
+		LandableTerrainTypes: Clear, Rough, Road, DirtRoad, Ore, Gems
+		TurnSpeed: 24
+		Speed: 140
+		AltitudeVelocity: 120
+		CruisingCondition: cruising
+		IdleBehavior: Land
+		AlignBeforeTerrainLanding: true
+		Crushes: crate
+		CanHover: true
+		VTOL: true
+		CanSlide: false
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: shad
+		AnimateInAir: true
+		AnimationTickRate: 1
+		UseActorPitchRoll: true
+	Hovers@CRUISING:
+		RequiresCondition: cruising
+		BobDistance: -45
+	Cargo:
+		Types: Infantry, Vehicle
+		MaxWeight: 12
+		UnloadVoice: Move
+	Explodes:
+		Weapon: UnitExplode
+		EmptyWeapon: UnitExplode
+	RA2PlaneDamageSmoke:
+	RA2AircraftMoveSound:
+		LoopSounds: vblhlo2a.wav, vblhlo2b.wav, vblhlo2c.wav
+		SoundGroup: BlackOpsMoveLoop
+		Volume: 0.50
+		Limit: 2
+		PlayWhileHovering: true
+	SpawnActorOnDeath:
+		Actor: shadhusk
+	HitShape:
+	ParkOnPad:
+	WithCargoPipsDecoration:
+		Position: BottomLeft
+		RequiresSelection: true
+		Palette: pips
+		CustomPipSequences:
+			blue: pip-blue
+			yellow: pip-yellow
+			green: pip-green
+			red: pip-red
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 3
+
+shadhusk:
+	Inherits: ^HelicopterHusk
+	Tooltip:
+		Name: Night Hawk
+	Aircraft:
+		TurnSpeed: 40
+		Speed: 140
+	FallsToEarth:
+		Explosion: ShadCrashExplode
+	RA2HuskAudio:
+		CrashingSounds: vblhdiea.wav
+		CrashingSoundVolume: 0.55
+		ImpactLandSounds: vaircraa.wav, vaircrab.wav, vaircrac.wav
+		ImpactLandSoundVolume: 0.50
+		ImpactWaterSounds: gexpwala.wav, gexpwalb.wav, gexpwalc.wav
+		ImpactWaterSoundVolume: 0.55
+	RevealsShroud:
+		Range: 7c0
+		Type: CenterPosition
+	WithRa2VoxelUnit:
+		Body: shad
+	BodyOrientation:
+		UseClassicPerspectiveFudge: false
+
+zep:
+	Inherits: ^Aircraft
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Valued:
+		Cost: 2000
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Kirov Airship
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 200
+		Prerequisites: ~naweap, natech
+	Selectable:
+		Bounds: 2413, 2896, 0, -482
+	Aircraft:
+		CruiseAltitude: 5600
+		TurnSpeed: 8
+		Speed: 25
+		Voice: Move
+		AirborneCondition: airborne
+		CanHover: True
+		TakeOffOnResupply: true
+		VTOL: true
+		CanSlide: false
+	Health:
+		HP: 2000
+	Armor:
+		Type: Light
+	RevealsShroud:
+		Range: 8c0
+		Type: CenterPosition
+	Armament:
+		Weapon: BlimpBomb
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: BlimpBombE
+		RequiresCondition: rank-elite
+	AttackFrontal:
+		Voice: Attack
+		FacingTolerance: 512
+	AutoTarget:
+		ScanRadius: 7
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: zep
+		UseActorPitchRoll: true
+	Hovers:
+		BobDistance: -10
+	Explodes:
+		Weapon: UnitExplode
+		Chance: 75
+	RA2AircraftMoveSound:
+		LoopSounds: vkirlo2a.wav, vkirlo2b.wav, vkirlo2c.wav
+		SoundGroup: KirovMoveLoop
+		Volume: 0.40
+		Limit: 2
+		PlayWhileHovering: true
+	VoiceAnnouncement:
+		Voice: Build
+	Voiced:
+		VoiceSet: KirovVoice
+	SpawnActorOnDeath:
+		Actor: zephusk
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 14
+
+zephusk:
+	Inherits: ^HelicopterHusk
+	Tooltip:
+		Name: Kirov Airship
+	Aircraft:
+		TurnSpeed: 20
+		Speed: 25
+	FallsToEarth:
+		Explosion: KirovCrashExplode
+		MaximumSpinSpeed: 0
+	RA2HuskAudio:
+		CrashingSounds: vkirdiea.wav
+		CrashingSoundVolume: 0.90
+		ImpactLandSounds: vkircraa.wav
+		ImpactLandSoundVolume: 0.90
+		ImpactWaterSounds: gexpwala.wav, gexpwalb.wav, gexpwalc.wav
+		ImpactWaterSoundVolume: 0.55
+	RevealsShroud:
+		Range: 8c0
+		Type: CenterPosition
+	WithRa2VoxelUnit:
+		Body: zep
+	BodyOrientation:
+		UseClassicPerspectiveFudge: false
+
+orca:
+	Inherits: ^Plane
+	RA2PlaneDynamics:
+	Valued:
+		Cost: 1200
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Harrier
+	Buildable:
+		Queue: Aircraft
+		BuildPaletteOrder: 180
+		Prerequisites: ~aircraft.harrier
+		Description: Fast assault fighter\n  Strong vs Buildings, Vehicles\n  Weak vs Infantry, Aircraft
+	Aircraft:
+		TurnSpeed: 12
+		Speed: 140
+		CruiseAltitude: 10442
+		CrashIfNoResupplier: true
+	Selectable:
+		Bounds: 724, 1158
+	Health:
+		HP: 150
+	Armor:
+		Type: Light
+	RevealsShroud:
+		Range: 8c0
+		Type: CenterPosition
+	Armament:
+		Weapon: Maverick
+		PauseOnCondition: !ammo
+		RequiresCondition: !rank-elite
+	Armament@Elite:
+		Weapon: MaverickE
+		PauseOnCondition: !ammo
+		RequiresCondition: rank-elite
+	AttackRa2Fighter:
+		FacingTolerance: 80
+		PostFireBreakawayTicks: 10
+		Voice: Attack
+	Voiced:
+		VoiceSet: HarrierVoice
+	AmmoPool:
+		Ammo: 1
+		AmmoCondition: ammo
+		ConsumeAmmoPerBurst: true
+	AutoTarget:
+		InitialStance: HoldFire
+	RA2AircraftPadSound:
+		TakeoffSounds: vintupa.wav
+		TakeoffVolume: 0.30
+		LandingSounds: vintdna.wav
+		LandingVolume: 0.30
+	RA2AircraftMoveSound:
+		LoopSounds: vintlo2a.wav, vintlo2b.wav, vintlo2c.wav
+		SoundGroup: IntruderMoveLoop
+		Volume: 0.20
+		Limit: 2
+		PlayWhileHovering: false
+	RenderSprites:
+		Image: falc
+	WithRa2VoxelUnit:
+		Body: falc
+	SpawnActorOnDeath:
+		Actor: orcahusk
+	HitShape:
+	ParkOnPad:
+	Rearmable:
+		RearmActors: airpad
+	RA2AmmoPips:
+		Position: ActorCenter
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 3
+
+orcahusk:
+	Inherits: ^PlaneHusk
+	Tooltip:
+		Name: Harrier
+	Aircraft:
+		TurnSpeed: 20
+		Speed: 140
+	RA2PlaneCrash:
+		Explosion: PlaneCrashExplode
+		CrashingSounds: vintdiea.wav, vintdieb.wav
+		CrashingSoundVolume: 0.50
+	WithRa2VoxelUnit:
+		Body: falc
+
+beag:
+	Inherits: orca
+	-RA2AircraftPadSound:
+	Tooltip:
+		Name: Black Eagle
+	Buildable:
+		BuildPaletteOrder: 170
+		Prerequisites: ~aircraft.korea
+	SpawnActorOnDeath:
+		Actor: beaghusk
+	Armament:
+		Weapon: Maverick2
+	Armament@Elite:
+		Weapon: Maverick2E
+	Health:
+		HP: 200
+	Voiced:
+		VoiceSet: BlackEagleVoice
+	RenderSprites:
+		Image: beag
+	WithRa2VoxelUnit:
+		Body: beag
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 3
+
+beaghusk:
+	Inherits: ^PlaneHusk
+	Tooltip:
+		Name: Black Eagle
+	Aircraft:
+		TurnSpeed: 20
+		Speed: 140
+	RA2PlaneCrash:
+		Explosion: PlaneCrashExplodeBeag
+		CrashingSounds: vblediea.wav, vbledieb.wav
+		CrashingSoundVolume: 0.50
+	WithRa2VoxelUnit:
+		Body: beag
+
+pdplane:
+	Inherits: ^NeutralAircraft
+	Valued:
+		Cost: 2000
+	-Selectable:
+	Interactable:
+		Bounds: 2413, 3861
+	RejectsOrders:
+	Tooltip:
+		Name: Cargo Plane
+	Aircraft:
+		Repulsable: false
+		CruiseAltitude: 5600
+		TurnSpeed: 8
+		Speed: 225
+	Health:
+		HP: 400
+	Armor:
+		Type: Light
+	RenderSprites:
+	WithRa2VoxelUnit:
+		Body: pdplane
+		ShowShadow: true
+		UseActorPitchRoll: true
+	Cargo:
+		MaxWeight: 10
+	ParaDrop:
+		DropRange: 4c0
+		ChuteSound: sparadra.wav
+	Explodes:
+		Weapon: UnitExplode
+		EmptyWeapon: UnitExplode
+	RA2PlaneDamageSmoke:
+	RA2AircraftMoveSound:
+		LoopSounds: sparlo2a.wav, sparlo2b.wav, sparlo2c.wav
+		SoundGroup: PDPlaneMoveLoop
+		Volume: 0.35
+		Limit: 2
+		PlayWhileHovering: false
+	SpawnActorOnDeath:
+		Actor: pdplanehusk
+	HitShape:
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 2
+
+pdplanehusk:
+	Inherits: ^PlaneHusk
+	Tooltip:
+		Name: Cargo Plane
+	Aircraft:
+		TurnSpeed: 20
+		Speed: 150
+	RA2PlaneCrash:
+		Explosion: PlaneCrashExplodeLarge
+		CrashingSounds: sparlo3.wav
+		CrashingSoundVolume: 0.45
+	WithRa2VoxelUnit:
+		Body: pdplane
+
+cargoplane:
+	Inherits: pdplane
+	Tooltip:
+		Name: Transport Plane
+	WithRa2VoxelUnit:
+		Body: pdplane
+		ShowShadow: true
+		UseActorPitchRoll: true
+
+hornet:
+	Inherits: ^SpawnedPlane
+	Valued:
+		Cost: 50
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	GainsExperience:
+		ExperienceModifier: 500
+	Tooltip:
+		Name: Hornet
+	Interactable:
+		Bounds: 362, 579
+	Health:
+		HP: 75
+	Armor:
+		Type: Light
+	RevealsShroud:
+		Range: 1c512
+		Type: CenterPosition
+	Armament:
+		Weapon: HornetBomb
+		PauseOnCondition: !ammo
+		RequiresCondition: !rank-elite
+	Armament@Elite:
+		Weapon: HornetBombE
+		PauseOnCondition: !ammo
+		RequiresCondition: rank-elite
+	Aircraft:
+		TurnSpeed: 12
+		AltitudeVelocity: 240
+		VTOL: false
+		CanHover: false
+		CanSlide: false
+		Repulsable: false
+		TakeoffSounds: vhortaka.wav, vhortakb.wav
+		LandingSounds: vhorlana.wav, vhorlanb.wav
+	RenderSprites:
+	AttackRa2Strafe:
+		FacingTolerance: 80
+		PostReleaseFlyoverTicks: 12
+		Voice: Attack
+	AmmoPool:
+		Ammo: 1
+		AmmoCondition: ammo
+	SpawnActorOnDeath:
+		Actor: hornethusk
+	HitShape:
+	CarrierChild:
+		LandingDistance: 8c0
+		DamageTypes: DefaultDeath
+	Rearmable:
+		RearmActors: carrier
+	RA2AmmoPips:
+		Position: ActorCenter
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 2
+
+hornethusk:
+	Inherits: ^PlaneHusk
+	RA2PlaneCrash:
+		Explosion: HornetCollision
+		CrashingSounds: vhordiea.wav, vhordieb.wav
+		CrashingSoundVolume: 0.60
+	Tooltip:
+		Name: Hornet
+	Aircraft:
+		TurnSpeed: 20
+		Speed: 180
+	WithRa2VoxelUnit:
+		Body: hornet
+
+asw:
+	Inherits: ^Plane
+	Inherits@EXPERIENCE: ^GainsExperience
+	-GivesExperience:
+	Valued:
+		Cost: 50
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	GainsExperience:
+		ExperienceModifier: 500
+	Tooltip:
+		Name: Osprey
+	Health:
+		HP: 30
+	Armor:
+		Type: Light
+	RevealsShroud:
+		Range: 2c0
+		Type: CenterPosition
+	Armament:
+		Weapon: ASWBomb
+		PauseOnCondition: !ammo
+	AttackRa2Strafe:
+		FacingTolerance: 80
+		PostReleaseFlyoverTicks: 10
+	Aircraft:
+		AltitudeVelocity: 240
+		InitialFacing: 768
+		TurnSpeed: 20
+		Speed: 120
+		RepulsionSpeed: 40
+		TakeoffSounds: vospstaa.wav
+		LandingSounds: vosplana.wav
+	AmmoPool:
+		Ammo: 1
+		AmmoCondition: ammo
+	RejectsOrders:
+	SpawnActorOnDeath:
+		Actor: aswhusk
+	-Selectable:
+	-ActorLostNotification:
+	CarrierChild:
+		LandingDistance: 8c0
+	HitShape:
+	Interactable:
+	RenderSprites:
+	Rearmable:
+		RearmActors: dest, cdest
+	RA2AmmoPips:
+		Position: ActorCenter
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 2
+
+aswhusk:
+	Inherits: ^PlaneHusk
+	RA2PlaneCrash:
+		Explosion: ASWCollision
+		CrashingSounds: vospdiea.wav
+		CrashingSoundVolume: 0.50
+	Tooltip:
+		Name: Osprey
+	Tooltip@NoRow:
+		Name: Osprey
+	Aircraft:
+		TurnSpeed: 20
+		Speed: 180
+		AltitudeVelocity: 240
+	WithRa2VoxelUnit:
+		Body: asw

@@ -1,0 +1,220 @@
+init:
+	Inherits@1: ^Infantry
+	Inherits@2: ^Parachutable
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Infantry
+		Prerequisites: ~yabrck
+		BuildPaletteOrder: 10
+		Description: Psychic infantry wielding fiery telekinetic blasts.\n  Strong vs Infantry\n  Weak vs Vehicles, Aircraft
+	Valued:
+		Cost: 200
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Initiate
+	Selectable:
+		Bounds: 482, 1448, 0, -530
+	Health:
+		HP: 100
+	Armor:
+		Type: None
+	Passenger:
+		CustomPipType: green
+	RevealsShroud:
+		Range: 9c0
+	AttackFrontal:
+		Voice: Attack
+		FacingTolerance: 0
+	Armament@primary:
+		Weapon: YrPsychicJab
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: YrPsychicJabE
+		RequiresCondition: rank-elite
+	WithInfantryBody:
+		DefaultAttackSequence: shoot
+	Voiced:
+		VoiceSet: InitiateVoice
+	QuantizeFacingsFromSequence:
+		Sequence: stand
+
+yeng:
+	Inherits: engineer
+	Buildable:
+		Queue: Infantry
+		Prerequisites: ~yabrck
+		BuildPaletteOrder: 20
+		Description: Captures enemy buildings, repairs friendly structures, and defuses bombs.\n  Unarmed
+	Tooltip:
+		Name: Yuri Engineer
+	Voiced:
+		VoiceSet: YuriEngineerVoice
+
+brute:
+	Inherits@1: ^Infantry
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Buildable:
+		Queue: Infantry
+		Prerequisites: ~yabrck
+		BuildPaletteOrder: 30
+		Description: Genetically engineered heavyweight warrior.\nImmune to mind control and crushing.\n  Strong vs Vehicles, Buildings\n  Weak vs Infantry, Aircraft
+	Valued:
+		Cost: 500
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Brute
+	Selectable:
+		Bounds: 580, 1680, 0, -560
+	Health:
+		HP: 200
+	Armor:
+		Type: Plate
+	-Crushable:
+	-TakeCover:
+	Mobile:
+		Speed: 90
+	Passenger:
+		CustomPipType: yellow
+	RevealsShroud:
+		Range: 8c0
+	AttackFrontal:
+		Voice: Attack
+		FacingTolerance: 0
+	Armament@primary:
+		Weapon: YrBrutePunch
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: YrBrutePunchE
+		RequiresCondition: rank-elite
+	WithInfantryBody:
+		DefaultAttackSequence: shoot
+	Voiced:
+		VoiceSet: BruteVoice
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
+	QuantizeFacingsFromSequence:
+		Sequence: stand
+
+virus:
+	Inherits@1: ^Infantry
+	Inherits@2: ^Parachutable
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Infantry
+		Prerequisites: yapsis, ~yabrck
+		BuildPaletteOrder: 40
+		Description: Long-range anti-infantry sniper firing lethal toxic darts.\n  Strong vs Infantry\n  Weak vs Vehicles, Aircraft
+	Valued:
+		Cost: 700
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Virus
+	Selectable:
+		Bounds: 482, 1448, 0, -530
+	Health:
+		HP: 100
+	Armor:
+		Type: None
+	Passenger:
+		CustomPipType: red
+	RevealsShroud:
+		Range: 9c0
+	AttackFrontal:
+		Voice: Attack
+		FacingTolerance: 0
+	Armament@primary:
+		Weapon: YrVirusGun
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: YrVirusGunE
+		RequiresCondition: rank-elite
+	WithInfantryBody:
+		DefaultAttackSequence: shoot
+	Voiced:
+		VoiceSet: VirusVoice
+	QuantizeFacingsFromSequence:
+		Sequence: stand
+
+yuriclone:
+	Inherits: yuri
+	Buildable:
+		Queue: Infantry
+		BuildPaletteOrder: 50
+		Prerequisites: yapsis, ~yabrck
+		Description: Psychic infantry. Can mind control enemy units.\nDeploy to unleash a psychic shockwave.\n  Strong vs Infantry, Vehicles\n  Weak vs Drones, Aircraft, Buildings
+	Valued:
+		Cost: 800
+	Tooltip:
+		Name: Yuri Clone
+	RevealsShroud:
+		Range: 12c0
+	Voiced:
+		VoiceSet: YrYuriCloneVoice
+
+yuriprime:
+	Inherits: yuripr
+	Buildable:
+		Queue: Infantry
+		BuildLimit: 1
+		BuildPaletteOrder: 60
+		Prerequisites: yatech, ~yabrck
+		Description: Master psychic commando. Long-range mind control and lethal psychic wave.\n  Maximum 1 can be trained.
+	Valued:
+		Cost: 1500
+	Health:
+		HP: 150
+	Armor:
+		Type: Flak
+	Mobile:
+		Speed: 90
+		Locomotor: swimsuit
+	RevealsShroud:
+		Range: 9c0
+	Tooltip:
+		Name: Yuri Prime
+	Voiced:
+		VoiceSet: YuriPrimeVoice
+
+slav:
+	Inherits@1: ^Infantry
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Valued:
+		Cost: 10
+	Tooltip:
+		Name: Slave
+	Selectable:
+		Bounds: 482, 1448, 0, -530
+	Health:
+		HP: 125
+	Armor:
+		Type: None
+	-TakeCover:
+	Mobile:
+		Speed: 45
+	RevealsShroud:
+		Range: 5c0
+	YrSlaveHarvester:
+		SearchRadius: 12
+		MineTicks: 75
+		HarvestBales: 4
+		LiberatedCondition: liberated
+	AttackFrontal:
+		Voice: Attack
+		FacingTolerance: 0
+		RequiresCondition: liberated
+	Armament:
+		Weapon: YrShovel
+		RequiresCondition: liberated
+	WithInfantryBody:
+		DefaultAttackSequence: shoot
+	Voiced:
+		VoiceSet: SlaveVoice
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
+	QuantizeFacingsFromSequence:
+		Sequence: stand

@@ -1,0 +1,881 @@
+#region Copyright & License Information
+/*
+ * Copyright (c) The OpenRA Developers and Contributors
+ * This file is part of OpenRA, which is free software. It is made
+ * available to you under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of
+ * the License, or (at your option) any later version. For more
+ * information, see COPYING.
+ */
+#endregion
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using OpenRA.Activities;
+using OpenRA.Effects;
+using OpenRA.Graphics;
+using OpenRA.Mods.Common;
+using OpenRA.Mods.Common.Activities;
+using OpenRA.Mods.Common.Effects;
+using OpenRA.Mods.Common.Traits;
+using OpenRA.Mods.Common.Traits.Render;
+using OpenRA.Mods.Common.Widgets;
+using OpenRA.Mods.RA2.AI;
+using OpenRA.Mods.RA2.Effects;
+using OpenRA.Mods.RA2.Traits.AresPhobos;
+using OpenRA.Primitives;
+using OpenRA.Traits;
+using OpenRA.Widgets;
+
+namespace OpenRA.Mods.RA2.Campaign
+{
+	[TraitLocation(SystemActors.World)]
+	[Desc("Deterministic data-driven Red Alert 2 (1.006) campaign engine. " +
+		"Reads campaign.ini from the map package and executes original Triggers, Tags, Events, Actions, " +
+		"Teams, TaskForces, Scripts, and AITriggers. Loaded only on campaign maps via campaign-rules.yaml.")]
+	public sealed class RA2CampaignEngineInfo : TraitInfo
+	{
+		public readonly string CampaignFile = "campaign.ini";
+		public readonly string CampaignSide = "Allies";
+		public readonly string LoadScreenImage = "";
+		public readonly string LoadScreenPalette = "";
+		public readonly string LoadMessage = "";
+		public readonly string LoadBriefing = "";
+		public readonly int BriefLocX = 20;
+		public readonly int BriefLocY = 20;
+		public readonly string RankTitle = "";
+
+		public override object Create(ActorInitializer init) => new RA2CampaignEngine(init.World, this);
+	}
+
+	public sealed partial class RA2CampaignEngine : ITick, IWorldLoaded, IResolveOrder, ISync, IWorldInputBlocker
+	{
+		sealed class TriggerRuntime
+		{
+			public readonly CampaignTriggerData Data;
+			public bool Enabled;
+			public bool Destroyed;
+			public bool HasFired;
+			public int EnabledTick;
+			public bool[] EventLatched;
+			public int[] EventDelayTicks;
+
+			public TriggerRuntime(CampaignTriggerData data, bool enabled)
+			{
+				Data = data;
+				Enabled = enabled;
+				EventLatched = new bool[data.Events.Count];
+				EventDelayTicks = new int[data.Events.Count];
+			}
+		}
+
+		sealed class ActiveTeam
+		{
+			public int Id;
+			public CampaignTeamTypeData TeamType;
+			public CampaignScriptData Script;
+			public Player Owner;
+			public readonly List<Actor> Members = new();
+			public int StepIndex;
+			public int StepStartedTick;
+			public int StepWaitUntilTick;
+			public bool StepIssued;
+			public int CreatedTick;
+			public bool IsTransportTeam;
+			public Actor TransportActor;
+			public readonly List<Actor> TransportActors = new();
+			public readonly List<Actor> PendingPassengers = new();
+			public bool Disbanded;
+		}
+
+		readonly World world;
+		readonly RA2CampaignEngineInfo info;
+		WorldRenderer worldRenderer;
+		RA2CampaignData data;
+
+		public RA2CampaignData Data => data;
+		public RA2CampaignEngineInfo Info => info;
+		public CampaignDifficulty Difficulty { get; private set; } = CampaignDifficulty.Normal;
+		public bool InputLocked { get; private set; }
+		bool IWorldInputBlocker.IsWorldInputBlocked => InputLocked;
+		public int StagedOffMapActorCount => stagedOffMapActors.Count;
+		public bool IsActorStagedOffMap(Actor actor) => actor != null && stagedOffMapActors.Contains(actor);
+		public const int ClassicEventTicksPerUnit = 15;
+		public int TicksPerCampaignSecond => TicksPerSecondForTimestep(world?.Timestep ?? 40);
+
+		public static int TicksPerSecondForTimestep(int timestepMs)
+		{
+			var step = Math.Max(1, timestepMs);
+			return Math.Max(15, (1000 + step / 2) / step);
+		}
+		public Player HumanPlayer { get; private set; }
+		public string NextMission => data?.NextMission ?? "";
+
+		// Optional callbacks for thin Lua override layer (mission.lua) and campaign UI
+		public event Action<string, string> OnTriggerFired;
+		public event Action<string, string> OnTextMessage;
+		public event Action<bool> OnMissionEnded;
+		public event Action<string> OnPlayIngameMovie;
+		public event Action<string> OnDiagnosticWarning;
+
+		public static readonly HashSet<int> SupportedEventTypes = new()
+		{
+			1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19, 20, 21, 22, 25, 26, 27, 28,
+			29, 30, 31, 32, 33, 36, 37, 39, 40, 41, 43, 44, 47, 48, 51, 52, 55, 56, 57,
+			58, 59, 60, 61
+		};
+
+		public static readonly HashSet<int> SupportedActionTypes = new()
+		{
+			0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+			27, 28, 32, 35, 36, 37, 38, 40, 41, 42, 44, 46, 47, 48, 51, 53, 54, 55, 56, 57,
+			60, 61, 63, 68, 70, 74, 75, 77, 78, 80, 81, 88, 90, 99, 100, 101, 102, 103, 104,
+			106, 107, 108, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 125,
+			127, 128, 129, 130, 131, 132, 135, 136, 137, 139
+		};
+
+		public static readonly HashSet<int> SupportedScriptActions = new()
+		{
+			0, 1, 3, 5, 6, 8, 9, 10, 11, 13, 14, 16, 17, 19, 20, 21, 24, 25, 34, 37, 39, 40,
+			41, 42, 43, 45, 46, 47, 48, 49, 50, 53, 54, 55, 56, 58, 59, 60, 61, 62, 64
+		};
+
+		public readonly struct TriggerSnapshot
+		{
+			public readonly string Id;
+			public readonly string Name;
+			public readonly string House;
+			public readonly bool Enabled;
+			public readonly bool Destroyed;
+			public readonly bool HasFired;
+			public readonly int RepeatMode;
+			public readonly string EventsSummary;
+			public readonly string ActionsSummary;
+			public readonly string BlockingReason;
+
+			public TriggerSnapshot(string id, string name, string house, bool enabled, bool destroyed, bool hasFired,
+				int repeatMode, string eventsSummary, string actionsSummary, string blockingReason)
+			{
+				Id = id;
+				Name = name;
+				House = house;
+				Enabled = enabled;
+				Destroyed = destroyed;
+				HasFired = hasFired;
+				RepeatMode = repeatMode;
+				EventsSummary = eventsSummary;
+				ActionsSummary = actionsSummary;
+				BlockingReason = blockingReason;
+			}
+		}
+
+		public readonly struct ActiveTeamSnapshot
+		{
+			public readonly int Id;
+			public readonly string TeamName;
+			public readonly string OwnerName;
+			public readonly string ScriptName;
+			public readonly int StepIndex;
+			public readonly int TotalSteps;
+			public readonly int CurrentStepAction;
+			public readonly int MemberCount;
+			public readonly bool IsTransport;
+			public readonly int CargoCount;
+			public readonly int StuckTicks;
+
+			public ActiveTeamSnapshot(int id, string teamName, string ownerName, string scriptName, int stepIndex,
+				int totalSteps, int currentStepAction, int memberCount, bool isTransport, int cargoCount, int stuckTicks)
+			{
+				Id = id;
+				TeamName = teamName;
+				OwnerName = ownerName;
+				ScriptName = scriptName;
+				StepIndex = stepIndex;
+				TotalSteps = totalSteps;
+				CurrentStepAction = currentStepAction;
+				MemberCount = memberCount;
+				IsTransport = isTransport;
+				CargoCount = cargoCount;
+				StuckTicks = stuckTicks;
+			}
+		}
+
+		readonly List<string> recentTriggerLog = new();
+		readonly List<string> recentWarnings = new();
+		readonly HashSet<string> seenWarnings = new(StringComparer.OrdinalIgnoreCase);
+		public IReadOnlyList<string> RecentTriggerLog => recentTriggerLog;
+		public IReadOnlyList<string> RecentWarnings => recentWarnings;
+
+		static List<string> cachedArtMovies;
+
+		readonly Dictionary<string, Player> playersByHouseName = new(StringComparer.OrdinalIgnoreCase);
+		readonly Dictionary<string, Player> playersByCountry = new(StringComparer.OrdinalIgnoreCase);
+		readonly Dictionary<int, Player> playersByHouseIndex = new();
+		readonly Dictionary<Player, CampaignHouseData> houseDataByPlayer = new();
+
+		readonly Dictionary<string, TriggerRuntime> triggers = new(StringComparer.OrdinalIgnoreCase);
+		readonly List<TriggerRuntime> triggerOrder = new();
+		readonly Dictionary<string, List<TriggerRuntime>> triggersByTag = new(StringComparer.OrdinalIgnoreCase);
+
+		readonly Dictionary<uint, string> actorTags = new();
+		readonly Dictionary<string, HashSet<uint>> actorsByTag = new(StringComparer.OrdinalIgnoreCase);
+		readonly Dictionary<int, bool> localVars = new();
+		readonly Dictionary<int, bool> globalVars = new();
+		readonly Dictionary<Player, int> houseBuildingsDestroyed = new();
+		readonly Dictionary<Player, int> houseUnitsDestroyed = new();
+		readonly Dictionary<Player, int> superweaponTargetWaypoints = new();
+
+		readonly HashSet<Player> productionEnabledHouses = new();
+		readonly HashSet<Player> autoCreateEnabledHouses = new();
+		readonly HashSet<Player> discoveredHouses = new();
+		readonly Dictionary<Player, int> houseAttackThresholds = new();
+		readonly Dictionary<Player, int> housePowerThresholds = new();
+		readonly List<(int Y, string TagId)> hLineCellTags = new();
+		readonly List<(int X, string TagId)> vLineCellTags = new();
+		readonly Dictionary<Player, int> aiNextTeamTick = new();
+		readonly Dictionary<string, int> teamTypeActiveCount = new(StringComparer.OrdinalIgnoreCase);
+		readonly List<ActiveTeam> activeTeams = new();
+		readonly List<Actor> stagedOffMapActors = new();
+		readonly Dictionary<int, ISound> ambientSoundsByWaypoint = new();
+
+		int currentTick;
+		int nextTeamId = 1;
+		bool initialized;
+		bool missionEnded;
+
+		// Mission countdown timer (Actions 23/24/25/27/103, Event 14)
+		bool missionTimerActive;
+		bool missionTimerRunning;
+		int missionTimerTicks;
+		string missionTimerText = "Time Remaining";
+		LabelWidget missionTimerWidget;
+
+		[Sync]
+		int syncHash;
+
+		public RA2CampaignEngine(World world, RA2CampaignEngineInfo info)
+		{
+			this.world = world;
+			this.info = info;
+		}
+
+		void IWorldLoaded.WorldLoaded(World w, WorldRenderer wr)
+		{
+			worldRenderer = wr;
+
+			// Determine difficulty from lobby dropdown (easy / normal / hard)
+			var diffStr = w.LobbyInfo.GlobalSettings.OptionOrDefault("difficulty", "normal");
+			Difficulty = diffStr.ToLowerInvariant() switch
+			{
+				"easy" => CampaignDifficulty.Easy,
+				"hard" => CampaignDifficulty.Hard,
+				_ => CampaignDifficulty.Normal
+			};
+
+			if (!w.Map.Package.Contains(info.CampaignFile))
+				return;
+
+			using (var stream = w.Map.Package.GetStream(info.CampaignFile))
+				data = RA2CampaignData.Load(stream, w.Map.MapSize.X, w.Map.MapSize.Y);
+
+			InitializeHousesAndCredits();
+			InitializeVariablesAndTriggers();
+			BindPlacedActors();
+
+			if (data.InitialLocalSize is { } initLocal)
+				ApplyLocalSizeBounds(initLocal.X, initLocal.Y, initLocal.Width, initLocal.Height);
+
+			initialized = true;
+			RecomputeSyncHash();
+		}
+
+		void ApplyLocalSizeBounds(int x, int y, int w, int h)
+		{
+			if (worldRenderer == null || w <= 0 || h <= 0)
+				return;
+
+			// Clamp strictly inside UsableBounds:
+			// - Near the top of the map (y <= 6), skip the 4-row off-map staging margin (hides dummy off-map actors like yr-soviet-01 nanrct/yappet at V=5..12)
+			// - Lower sub-regions (e.g. Dinosaur Island at y=104) start directly at y * 2 so no playable terrain is cropped
+			// - Bottom never exceeds UsableBounds.Bottom - 1 (eliminates the jagged black map-edge shroud strip on Dinosaur Island)
+			var usable = world.Map.UsableBounds;
+			var topPad = y <= 6 ? 4 : 0;
+			var u0 = Math.Clamp(x, usable.Left, Math.Max(usable.Left, usable.Right - 1));
+			var v0 = Math.Clamp(y * 2 + topPad, usable.Top, Math.Max(usable.Top, usable.Bottom - 2));
+			var u1 = Math.Clamp(x + w, u0 + 1, usable.Right);
+			var v1 = Math.Clamp((y + h) * 2, v0 + 1, Math.Max(v0 + 1, usable.Bottom - 1));
+			worldRenderer.Viewport.SetDynamicBounds(new PPos(u0, v0), new PPos(u1, v1));
+		}
+
+		void InitializeHousesAndCredits()
+		{
+			foreach (var kv in data.HousesByIndex)
+			{
+				var hd = kv.Value;
+				var player = world.Players.FirstOrDefault(p =>
+					p.InternalName.Equals(hd.OpenRAPlayerName, StringComparison.OrdinalIgnoreCase) ||
+					p.InternalName.Equals(hd.Name, StringComparison.OrdinalIgnoreCase));
+
+				if (player == null)
+					continue;
+
+				playersByHouseName[hd.Name] = player;
+				playersByHouseIndex[hd.Index] = player;
+				if (!string.IsNullOrEmpty(hd.Country))
+					playersByCountry[hd.Country] = player;
+				houseDataByPlayer[player] = hd;
+
+				if (hd.Name.Equals(data.PlayerHouse, StringComparison.OrdinalIgnoreCase) || (HumanPlayer == null && hd.PlayerControl))
+					HumanPlayer = player;
+
+				// Apply exact 1.006 starting credits + Easy/Hard CampaignMoneyDelta
+				var res = player.PlayerActor.TraitOrDefault<PlayerResources>();
+				if (res != null)
+				{
+					var credits = hd.Credits;
+					if (player == HumanPlayer)
+					{
+						if (Difficulty == CampaignDifficulty.Easy)
+							credits += data.CampaignMoneyDeltaEasy;
+						else if (Difficulty == CampaignDifficulty.Hard)
+							credits += data.CampaignMoneyDeltaHard;
+					}
+
+					var delta = Math.Max(0, credits) - res.Cash;
+					if (delta > 0)
+						res.GiveCash(delta);
+					else if (delta < 0)
+						res.TakeCash(-delta);
+				}
+			}
+
+			HumanPlayer ??= world.LocalPlayer ?? world.Players.FirstOrDefault(p => p.Playable);
+
+			// RA2 1.006 / YR 1.001 MultiplayPassive/NonCombatant houses (Civilian/Neutral/Special,
+			// excluding combatant CivilianArmy) must be Neutral (neither Enemy nor Ally) with all
+			// combat houses: mutually non-hostile AND never leaking shroud vision to HumanPlayer!
+			foreach (var passive in world.Players)
+			{
+				if (passive == HumanPlayer)
+					continue;
+
+				var isPassive = passive.NonCombatant ||
+					passive.InternalName.Equals("Special", StringComparison.OrdinalIgnoreCase) ||
+					passive.InternalName.Equals("Neutral", StringComparison.OrdinalIgnoreCase) ||
+					(passive.InternalName.Contains("Civ", StringComparison.OrdinalIgnoreCase) &&
+					 !passive.InternalName.Contains("Army", StringComparison.OrdinalIgnoreCase));
+				if (!isPassive)
+					continue;
+
+				foreach (var other in world.Players)
+				{
+					if (other == passive)
+						continue;
+
+					other.EnemyPlayersMask = other.EnemyPlayersMask.Except(passive.PlayerMask);
+					other.AlliedPlayersMask = other.AlliedPlayersMask.Except(passive.PlayerMask);
+					passive.EnemyPlayersMask = passive.EnemyPlayersMask.Except(other.PlayerMask);
+					passive.AlliedPlayersMask = passive.AlliedPlayersMask.Except(other.PlayerMask);
+				}
+			}
+		}
+
+		void InitializeVariablesAndTriggers()
+		{
+			foreach (var kv in data.LocalVariables)
+				localVars[kv.Key] = kv.Value.Initial;
+
+			foreach (var td in data.TriggerList)
+			{
+				var diffAllowed = IsDifficultyAllowed(td.EnabledEasy, td.EnabledNormal, td.EnabledHard);
+				var initiallyEnabled = !td.InitiallyDisabled && diffAllowed;
+				var rt = new TriggerRuntime(td, initiallyEnabled) { EnabledTick = 0 };
+				triggers[td.Id] = rt;
+				triggerOrder.Add(rt);
+			}
+
+			foreach (var tag in data.Tags.Values)
+			{
+				// Walk linked trigger chain attached to this Tag (:Spring)
+				var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+				var curId = tag.TriggerId;
+				while (!string.IsNullOrEmpty(curId) && !curId.Equals("<none>", StringComparison.OrdinalIgnoreCase) &&
+					visited.Add(curId) && triggers.TryGetValue(curId, out var tr))
+				{
+					if (!triggersByTag.TryGetValue(tag.Id, out var list))
+					{
+						list = new List<TriggerRuntime>();
+						triggersByTag[tag.Id] = list;
+					}
+
+					if (!list.Contains(tr))
+						list.Add(tr);
+
+					curId = tr.Data.LinkedTriggerId;
+				}
+			}
+
+			// Pre-index CellTags attached to Event 25 (CrossedHLine) and Event 26 (CrossedVLine)
+			// Verified RA2 1.006 FootClass::Per_Cell_Process.
+			hLineCellTags.Clear();
+			vLineCellTags.Clear();
+			var seenH = new HashSet<(int, string)>();
+			var seenV = new HashSet<(int, string)>();
+			foreach (var kv in data.CellTags)
+			{
+				if (!triggersByTag.TryGetValue(kv.Value, out var trList))
+					continue;
+
+				var hasH = false;
+				var hasV = false;
+				foreach (var tr in trList)
+				{
+					foreach (var ev in tr.Data.Events)
+					{
+						if (ev.Type == 25) hasH = true;
+						else if (ev.Type == 26) hasV = true;
+					}
+				}
+
+				if (hasH && seenH.Add((kv.Key.Y, kv.Value)))
+					hLineCellTags.Add((kv.Key.Y, kv.Value));
+				if (hasV && seenV.Add((kv.Key.X, kv.Value)))
+					vLineCellTags.Add((kv.Key.X, kv.Value));
+			}
+		}
+
+		void BindPlacedActors()
+		{
+			// Match placed map actors by Map.ActorDefinitions key -> spawned Actor in world
+			// OpenRA creates map actors in order; we match by type + location deterministically.
+			var mapActorDefs = new Dictionary<string, (string Type, CPos Loc)>(StringComparer.OrdinalIgnoreCase);
+			foreach (var node in world.Map.ActorDefinitions)
+			{
+				var ar = new ActorReference(node.Value.Value, node.Value.ToDictionary());
+				var locInit = ar.GetOrDefault<LocationInit>();
+				if (locInit != null)
+					mapActorDefs[node.Key] = (ar.Type.ToLowerInvariant(), locInit.Value);
+			}
+
+			var usedActorIds = new HashSet<uint>();
+			foreach (var kv in data.PlacedActorTags)
+			{
+				if (!mapActorDefs.TryGetValue(kv.Key, out var def))
+					continue;
+
+				var match = world.Actors.FirstOrDefault(a =>
+					!a.IsDead &&
+					a.IsInWorld &&
+					!usedActorIds.Contains(a.ActorID) &&
+					a.Info.Name.Equals(def.Type, StringComparison.OrdinalIgnoreCase) &&
+					a.Location == def.Loc);
+
+				if (match != null)
+				{
+					usedActorIds.Add(match.ActorID);
+					AttachTag(match, kv.Value);
+				}
+			}
+
+			// Apply initial deployed state for infantry if marked in PlacedActorMissions
+			foreach (var kv in data.PlacedActorMissions)
+			{
+				if (!kv.Value.Equals("Guard", StringComparison.OrdinalIgnoreCase))
+					continue;
+
+				// Placed actors already default to idle/guard in OpenRA.
+			}
+
+			StageOffMapScriptedActors();
+		}
+
+		HashSet<(Player Owner, string ActorType)> BuildAction4RecruitKeys()
+		{
+			var keys = new HashSet<(Player Owner, string ActorType)>();
+			foreach (var td in data.TriggerList)
+			{
+				foreach (var act in td.Actions)
+				{
+					if (act.Type != 4 || string.IsNullOrEmpty(act.Param1Raw))
+						continue;
+					if (!data.TeamTypes.TryGetValue(act.Param1Raw, out var tt))
+						continue;
+					if (!data.TaskForces.TryGetValue(tt.TaskForceId, out var tf))
+						continue;
+
+					var owner = ResolvePlayer(tt.House);
+					if (owner == null)
+						continue;
+
+					foreach (var entry in tf.Entries)
+					{
+						if (!string.IsNullOrEmpty(entry.ActorType))
+							keys.Add((owner, entry.ActorType.ToLowerInvariant()));
+					}
+				}
+			}
+
+			return keys;
+		}
+
+		void StageOffMapScriptedActors()
+		{
+			var recruitKeys = BuildAction4RecruitKeys();
+			var toStage = new List<Actor>();
+			var strandedFriendly = new List<Actor>();
+
+			foreach (var actor in world.Actors)
+			{
+				if (actor.IsDead || !actor.IsInWorld || !actor.Info.HasTraitInfo<MobileInfo>())
+					continue;
+				if (world.Map.ContainsPlayableCell(actor.Location))
+					continue;
+
+				var key = (actor.Owner, actor.Info.Name.ToLowerInvariant());
+				if (recruitKeys.Contains(key))
+					toStage.Add(actor);
+				else if (HumanPlayer != null && !actor.Owner.NonCombatant &&
+					(actor.Owner == HumanPlayer || actor.Owner.IsAlliedWith(HumanPlayer)))
+					strandedFriendly.Add(actor);
+			}
+
+			var resetHumanShroud = false;
+			foreach (var actor in toStage)
+			{
+				if (HumanPlayer != null && (actor.Owner == HumanPlayer || actor.Owner.IsAlliedWith(HumanPlayer)))
+					resetHumanShroud = true;
+
+				world.Remove(actor);
+				stagedOffMapActors.Add(actor);
+			}
+
+			if (resetHumanShroud)
+				HumanPlayer?.Shroud.ResetExploration();
+
+			if (strandedFriendly.Count > 0)
+			{
+				var usedEntryCells = new HashSet<CPos>();
+				for (var i = 0; i < strandedFriendly.Count; i++)
+				{
+					var actor = strandedFriendly[i];
+					var mobile = actor.TraitOrDefault<Mobile>();
+					if (mobile == null)
+						continue;
+
+					var entry = FindNearestPlayableEntryCell(actor.Location, actor.Location, mobile, usedEntryCells);
+					if (entry.HasValue)
+						OrderActorMoveTo(actor, entry.Value, nearEnough: 0, columnIndex: i, reservedEntryCells: usedEntryCells);
+				}
+			}
+		}
+
+		public bool IsDifficultyAllowed(bool easy, bool normal, bool hard)
+		{
+			return Difficulty switch
+			{
+				CampaignDifficulty.Easy => easy,
+				CampaignDifficulty.Normal => normal,
+				CampaignDifficulty.Hard => hard,
+				_ => normal
+			};
+		}
+
+		// Exact 1.006 rules.ini [Easy]/[Normal]/[Difficult] difficulty multipliers:
+		// Human receives selected difficulty; AI enemies receive mirrored difficulty (Easy<->Hard).
+		int DifficultyTableIndex(Player owner)
+		{
+			if (owner == null || owner.NonCombatant || owner == HumanPlayer || (HumanPlayer != null && owner.IsAlliedWith(HumanPlayer)))
+				return (int)Difficulty;
+
+			return 2 - (int)Difficulty;
+		}
+
+		public int GetDamageModifierPercent(Player owner)
+		{
+			if (data == null || owner == null || owner.NonCombatant)
+				return 100;
+
+			var armor = data.DiffArmor[DifficultyTableIndex(owner)];
+			if (armor <= 0.01f)
+				return 100;
+
+			// Higher Armor multiplier in RA2 means less incoming damage (1.2 -> 83%, 0.8 -> 125%).
+			return Math.Clamp((int)Math.Round(100f / armor), 10, 500);
+		}
+
+		public int GetReloadModifierPercent(Player owner)
+		{
+			if (data == null || owner == null || owner.NonCombatant)
+				return 100;
+
+			var rof = data.DiffRof[DifficultyTableIndex(owner)];
+			return Math.Clamp((int)Math.Round(100f * rof), 10, 500);
+		}
+
+		public int GetBuildTimeModifierPercent(Player owner)
+		{
+			if (data == null || owner == null || owner.NonCombatant)
+				return 100;
+
+			var bt = data.DiffBuildTime[DifficultyTableIndex(owner)];
+			return Math.Clamp((int)Math.Round(100f * bt), 10, 500);
+		}
+
+		public bool HasTag(Actor actor) => actor != null && actorTags.ContainsKey(actor.ActorID);
+
+		public void AttachTag(Actor actor, string tagId)
+		{
+			if (actor == null || string.IsNullOrEmpty(tagId) || tagId.Equals("None", StringComparison.OrdinalIgnoreCase))
+				return;
+
+			if (actorTags.TryGetValue(actor.ActorID, out var oldTag) && actorsByTag.TryGetValue(oldTag, out var oldSet))
+				oldSet.Remove(actor.ActorID);
+
+			actorTags[actor.ActorID] = tagId;
+			if (!actorsByTag.TryGetValue(tagId, out var set))
+			{
+				set = new HashSet<uint>();
+				actorsByTag[tagId] = set;
+			}
+
+			set.Add(actor.ActorID);
+		}
+
+		Player ResolvePlayer(string houseOrCountry)
+		{
+			if (string.IsNullOrWhiteSpace(houseOrCountry))
+				return null;
+
+			var k = houseOrCountry.Trim();
+			if (playersByHouseName.TryGetValue(k, out var p))
+				return p;
+			if (playersByCountry.TryGetValue(k, out p))
+				return p;
+			if (int.TryParse(k, out var idx) && playersByHouseIndex.TryGetValue(idx, out p))
+				return p;
+
+			var hd = data?.ResolveHouse(k);
+			if (hd != null && playersByHouseIndex.TryGetValue(hd.Index, out p))
+				return p;
+
+			return null;
+		}
+
+		Player ResolvePlayerByIndex(int index)
+		{
+			if (playersByHouseIndex.TryGetValue(index, out var p))
+				return p;
+
+			return null;
+		}
+
+		public void NotifyActorAdded(Actor actor)
+		{
+			if (!initialized || actor == null || !actor.Info.HasTraitInfo<BuildingInfo>())
+				return;
+
+			// Event 19: BuildBuildingType (fires when a house places/completes a building)
+			if (currentTick <= 1)
+				return;
+
+			var owner = actor.Owner;
+			var type = actor.Info.Name.ToLowerInvariant();
+			foreach (var tr in triggerOrder)
+			{
+				if (!tr.Enabled || tr.Destroyed)
+					continue;
+
+				var trigOwner = ResolvePlayer(tr.Data.House);
+				if (trigOwner != null && trigOwner != owner)
+					continue;
+
+				for (var i = 0; i < tr.Data.Events.Count; i++)
+				{
+					var ev = tr.Data.Events[i];
+					if (ev.Type == 19 && data.BuildingTypeByIndex.TryGetValue(ev.Param2Int, out var bType) && bType == type)
+						tr.EventLatched[i] = true;
+				}
+			}
+		}
+
+		public void NotifyActorKilled(Actor actor, Actor attacker)
+		{
+			if (!initialized || actor == null)
+				return;
+
+			if (actor.Owner != null)
+			{
+				if (actor.Info.HasTraitInfo<BuildingInfo>() && actor.Info.HasTraitInfo<IHealthInfo>())
+					houseBuildingsDestroyed[actor.Owner] = houseBuildingsDestroyed.GetValueOrDefault(actor.Owner) + 1;
+				else if ((actor.Info.HasTraitInfo<MobileInfo>() || actor.Info.HasTraitInfo<AircraftInfo>()) && actor.Info.HasTraitInfo<IHealthInfo>())
+					houseUnitsDestroyed[actor.Owner] = houseUnitsDestroyed.GetValueOrDefault(actor.Owner) + 1;
+			}
+
+			if (actorTags.TryGetValue(actor.ActorID, out var tagId))
+			{
+				if (data.Tags.TryGetValue(tagId, out var tag))
+				{
+					var allDead = true;
+					if (tag.RepeatMode == 1 && actorsByTag.TryGetValue(tagId, out var set))
+					{
+						foreach (var id in set)
+						{
+							if (id == actor.ActorID)
+								continue;
+
+							var other = world.Actors.FirstOrDefault(a => a.ActorID == id && !a.IsDead && a.IsInWorld)
+								?? stagedOffMapActors.FirstOrDefault(a => a.ActorID == id && !a.IsDead);
+							if (other != null)
+							{
+								allDead = false;
+								break;
+							}
+						}
+					}
+
+					if (allDead)
+					{
+						// Event 7 (DestroyedByPlayer), Event 29 (DestroyedByAnybody), Event 48 (DestroyedByAnything)
+						if (attacker != null && attacker.Owner == HumanPlayer)
+							SpringTagEvent(tagId, 7, actor);
+						SpringTagEvent(tagId, 29, actor);
+						SpringTagEvent(tagId, 48, actor);
+					}
+				}
+
+				if (actorsByTag.TryGetValue(tagId, out var s))
+					s.Remove(actor.ActorID);
+				actorTags.Remove(actor.ActorID);
+			}
+
+			// Event 31 (BridgeDestroyed, verified RA2 1.006 MapClass::Destroy_Bridge_At)
+			if (data.CellTags.Count > 0 &&
+				(actor.Info.Name.StartsWith("lobrd", StringComparison.OrdinalIgnoreCase) ||
+				actor.Info.Name.StartsWith("bridge", StringComparison.OrdinalIgnoreCase)))
+			{
+				var loc = actor.Location;
+				foreach (var kv in data.CellTags)
+				{
+					if ((kv.Key - loc).LengthSquared <= 16)
+						SpringTagEvent(kv.Value, 31, actor);
+				}
+			}
+		}
+
+		public void NotifyActorDamaged(Actor actor, Actor attacker)
+		{
+			if (!initialized || actor == null)
+				return;
+
+			if (actorTags.TryGetValue(actor.ActorID, out var tagId))
+			{
+				SpringTagEvent(tagId, 6, actor);
+
+				var attackerHouseIdx = -1;
+				if (attacker != null && attacker.Owner != null && houseDataByPlayer.TryGetValue(attacker.Owner, out var ahd))
+					attackerHouseIdx = ahd.Index;
+				SpringTagEvent(tagId, 41, actor, attackerHouseIdx);
+				if (attackerHouseIdx >= 0)
+					SpringTagEvent(tagId, 44, actor, attackerHouseIdx); // Event 44: AttackedByHouse
+
+				var health = actor.TraitOrDefault<IHealth>();
+				if (health != null && health.MaxHP > 0)
+				{
+					if (health.HP * 2 <= health.MaxHP)
+						SpringTagEvent(tagId, 39, actor); // Yellow / Half health
+					if (health.HP * 4 <= health.MaxHP)
+					{
+						SpringTagEvent(tagId, 40, actor); // Red / Quarter health
+						SpringTagEvent(tagId, 43, actor); // YR QuarterHealth (<= 25%)
+					}
+				}
+			}
+		}
+
+		public void NotifyActorDiscovered(Actor actor, Player discoverer)
+		{
+			if (!initialized || actor == null || discoverer != HumanPlayer)
+				return;
+
+			if (actor.Owner != null)
+				discoveredHouses.Add(actor.Owner);
+
+			if (actorTags.TryGetValue(actor.ActorID, out var tagId))
+				SpringTagEvent(tagId, 4, actor);
+		}
+
+		public void NotifyActorInfiltrated(Actor actor, Actor infiltrator)
+		{
+			if (!initialized || actor == null)
+				return;
+
+			if (actorTags.TryGetValue(actor.ActorID, out var tagId))
+			{
+				var idx = -1;
+				if (infiltrator?.Owner != null && houseDataByPlayer.TryGetValue(infiltrator.Owner, out var ihd))
+					idx = ihd.Index;
+				SpringTagEvent(tagId, 2, actor, idx); // Event 2: SpiedBy
+			}
+		}
+
+		public void NotifyUnitProduced(Actor producer, Actor produced)
+		{
+			if (!initialized || produced == null)
+				return;
+
+			var owner = produced.Owner;
+			var type = produced.Info.Name.ToLowerInvariant();
+
+			foreach (var tr in triggerOrder)
+			{
+				if (!tr.Enabled || tr.Destroyed)
+					continue;
+
+				var trigOwner = ResolvePlayer(tr.Data.House);
+				if (trigOwner != null && trigOwner != owner)
+					continue;
+
+				for (var i = 0; i < tr.Data.Events.Count; i++)
+				{
+					var ev = tr.Data.Events[i];
+					if (ev.Type == 20 && data.VehicleTypeByIndex.TryGetValue(ev.Param2Int, out var vType) && vType == type)
+						tr.EventLatched[i] = true;
+					else if (ev.Type == 21 && data.InfantryTypeByIndex.TryGetValue(ev.Param2Int, out var iType) && iType == type)
+						tr.EventLatched[i] = true;
+					else if (ev.Type == 22 && data.AircraftTypeByIndex.TryGetValue(ev.Param2Int, out var aType) && aType == type)
+						tr.EventLatched[i] = true;
+				}
+			}
+		}
+
+		public void NotifyOwnerChanged(Actor actor, Player oldOwner, Player newOwner)
+		{
+			if (!initialized || actor == null || oldOwner == newOwner || newOwner == null)
+				return;
+
+			// Mind Control / Capture also fires Event 44 (e.g. soviet-09 President captured by Yuri)
+			if (actorTags.TryGetValue(actor.ActorID, out var tagId) &&
+				houseDataByPlayer.TryGetValue(newOwner, out var nhd))
+				SpringTagEvent(tagId, 44, actor, nhd.Index);
+		}
+
+		void IResolveOrder.ResolveOrder(Actor self, Order order)
+		{
+			if (!initialized)
+				return;
+
+			if (order.OrderString == "RA2CampaignSelect")
+			{
+				var subject = order.Subject;
+				if (subject == null || subject.IsDead)
+					return;
+
+				if (actorTags.TryGetValue(subject.ActorID, out var tagId))
+					SpringTagEvent(tagId, 33, subject);
+				return;
+			}
+		}
+	}
+}

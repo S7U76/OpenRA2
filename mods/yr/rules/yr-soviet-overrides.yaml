@@ -1,0 +1,449 @@
+# Yuri's Revenge Soviet overrides, removals, and additions (isolated to mods/yr; mods/ra2 stays untouched).
+
+# Remove RA2 units/buildings that left the Soviets in Yuri's Revenge.
+yuri:
+	-Buildable:
+
+naclon:
+	-Buildable:
+
+napsis:
+	-Buildable:
+
+boris:
+	Inherits@1: ^Infantry
+	Inherits@2: ^Parachutable
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	AutoTargetPriority@DEFAULT:
+		ValidTargets: Infantry, Vehicle, Water
+		InvalidTargets: NoAutoTarget, Defense, Building, Structure
+	Buildable:
+		Queue: Infantry
+		BuildLimit: 1
+		BuildPaletteOrder: 130
+		Prerequisites: natech, ~nahand
+		Description: Elite Soviet hero commando armed with a heavy AKM\nand anti-building laser airstrike designator.\nImmune to mind control.\n  Strong vs Infantry, Vehicles, Buildings\n  Weak vs Aircraft\n\nMaximum 1 can be trained.
+	Valued:
+		Cost: 1500
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Boris
+	Selectable:
+		Bounds: 482, 1448, 0, -530
+	Health:
+		HP: 200
+	ChangesHealth:
+		Step: 5
+		Delay: 100
+		StartIfBelow: 100
+	Armor:
+		Type: Flak
+	Mobile:
+		Speed: 75
+	Passenger:
+		CustomPipType: red
+	RevealsShroud:
+		Range: 9c0
+	AttackFrontal:
+		Voice: Attack
+		FacingTolerance: 0
+	Armament@primary:
+		Weapon: YrBorisAKM
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: YrBorisAKME
+		RequiresCondition: rank-elite
+	Armament@buildings:
+		Name: secondary
+		Weapon: YrBorisAirStrike
+	YrBorisAirstrike@normal:
+		UnitType: bpln
+		ArmamentName: secondary
+		SquadSize: 2
+		RechargeTime: 100
+		RequiresCondition: !rank-elite
+	YrBorisAirstrike@elite:
+		UnitType: bpln
+		ArmamentName: secondary
+		SquadSize: 4
+		RechargeTime: 50
+		RequiresCondition: rank-elite
+	WithInfantryBody:
+		DefaultAttackSequence: shoot
+	Voiced:
+		VoiceSet: BorisVoice
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
+	QuantizeFacingsFromSequence:
+		Sequence: stand
+
+nabnkr:
+	Inherits: ^SupportBuilding
+	Inherits@shape: ^2x2Shape
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 5035
+		Prerequisites: ~structures.soviets
+		Description: Fortified defensive bunker.\nGarrison up to 5 infantry to fire from cover.
+	Valued:
+		Cost: 500
+	Tooltip:
+		Name: Battle Bunker
+	Building:
+		Footprint: xx xx
+		Dimensions: 2,2
+	IsometricSelectable:
+		Height: 55
+	Health:
+		HP: 600
+	Armor:
+		Type: Steel
+	RevealsShroud:
+		Range: 6c0
+	Turreted:
+		TurnSpeed: 1023
+	BodyOrientation:
+		QuantizedFacings: 8
+	Cargo:
+		Types: Infantry
+		MaxWeight: 5
+		EjectOnDeath: true
+	WithCargoPipsDecoration:
+		Position: BottomLeft
+		RequiresSelection: true
+		Palette: pips
+		CustomPipSequences:
+			blue: pip-blue
+			yellow: pip-yellow
+			green: pip-green
+			red: pip-red
+	YrBattleFortress:
+		FireWhileMoving: false
+		Voice: Attack
+		PassengerCondition: in-bunker
+		DisallowedPassengers: engineer, sengineer, yeng, ivan, civan, dog, adog, spy, terror, dron
+		PortOffsets: 384,0,160, 224,-341,160, -224,-341,160, -384,0,160, -224,341,160, 224,341,160
+		PortYaws: 0, 176, 341, 512, 682, 853
+		PortCones: 86, 86, 86, 86, 86, 86
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM
+		Pieces: 2, 6
+
+naindp:
+	Inherits: ^BaseBuilding
+	Inherits@shape: ^3x3Shape
+	Buildable:
+		Queue: Building
+		BuildPaletteOrder: 5130
+		BuildLimit: 1
+		Prerequisites: natech, refinery, ~structures.soviets
+		Description: Reduces the cost of all Soviet vehicles and naval units by 25%.\n  Maximum 1 can be built.
+	Valued:
+		Cost: 2500
+	Tooltip:
+		Name: Industrial Plant
+	ProvidesPrerequisite@indplant:
+		Prerequisite: indplant
+	Building:
+		Footprint: xxx xxx xxx
+		Dimensions: 3,3
+	IsometricSelectable:
+		Height: 110
+	Health:
+		HP: 1000
+	Armor:
+		Type: Wood
+	RevealsShroud:
+		Range: 4c0
+	Power:
+		Amount: -200
+	WithIdleOverlay@lights:
+		Sequence: idle-lights
+		RequiresCondition: !build-incomplete
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: e2, e2, e2
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG
+		Pieces: 4, 10
+
+schp:
+	Inherits: ^Aircraft
+	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	Inherits@MC: ^MindControllable
+	Buildable:
+		Queue: Vehicle
+		BuildPaletteOrder: 185
+		Prerequisites: ~naweap, natech
+		Description: Heavy assault helicopter.\nFires anti-infantry machine guns in flight and\nlong-range 160mm siege artillery when deployed.\n  Strong vs Infantry, Buildings\n  Weak vs Anti-Air
+	Valued:
+		Cost: 1100
+	UpdatesPlayerStatistics:
+		AddToArmyValue: true
+	Tooltip:
+		Name: Siege Chopper
+	Selectable:
+		Bounds: 1689, 2500, 0, -965
+	Health:
+		HP: 300
+	Armor:
+		Type: Light
+	RevealsShroud:
+		Range: 7c0
+		Type: CenterPosition
+	Turreted:
+		RealignDelay: 0
+		TurnSpeed: 20
+	AttackAircraft:
+		Voice: Attack
+		AttackType: Hover
+		Armaments: primary
+		RequiresCondition: !deployed && !deploying
+	AttackTurreted@artillery:
+		Voice: Attack
+		Armaments: artillery
+		RequiresCondition: deployed
+	Armament@primary:
+		Name: primary
+		Weapon: BlackHawkCannon
+		LocalOffset: 450,0,-100
+		RequiresCondition: !deployed && !rank-elite
+	Armament@primary-elite:
+		Name: primary
+		Weapon: BlackHawkCannonE
+		LocalOffset: 450,0,-100
+		RequiresCondition: !deployed && rank-elite
+	Armament@artillery:
+		Name: artillery
+		Weapon: YrSiegeCannon
+		LocalOffset: 450,0,180
+		RequiresCondition: deployed && !rank-elite
+	Armament@artillery-elite:
+		Name: artillery
+		Weapon: YrSiegeCannonE
+		LocalOffset: 450,0,180
+		RequiresCondition: deployed && rank-elite
+	YrSiegeChopperDeploy:
+		DeployedCondition: deployed
+		DeployingCondition: deploying
+		DeploySound: vchodepa.wav
+		UndeploySound: vchodepa.wav
+		Voice: Move
+	RejectsOrders@deployed:
+		Reject: Move
+		RequiresCondition: deployed
+	Aircraft:
+		CruiseAltitude: 3072
+		LandAltitude: 0
+		LandableTerrainTypes: Clear, Rough, Road, DirtRoad, Ore, Gems
+		TurnSpeed: 24
+		Speed: 165
+		AltitudeVelocity: 120
+		CruisingCondition: cruising
+		CanHover: true
+		VTOL: true
+		CanSlide: true
+		PauseOnCondition: deployed
+	Hovers@CRUISING:
+		RequiresCondition: cruising && !deployed && !deploying
+		BobDistance: -40
+	RenderSprites:
+	WithRa2VoxelUnit@flying:
+		Body: schp
+		AnimateInAir: true
+		AnimationTickRate: 1
+		UseActorPitchRoll: true
+		RequiresCondition: !deployed
+		Preview: true
+	WithRa2VoxelUnit@deployed:
+		Body: schd
+		Turret: schdtur
+		RequiresCondition: deployed
+		Preview: false
+	Voiced:
+		VoiceSet: SiegeChopperVoice
+	Explodes:
+		Weapon: UnitExplode
+		EmptyWeapon: UnitExplode
+	RA2PlaneDamageSmoke:
+	RA2AircraftMoveSound:
+		LoopSounds: vcholo2a.wav, vcholo2b.wav, vcholo2c.wav
+		SoundGroup: SeigeChopperMoveLoop
+		Volume: 0.45
+		Limit: 2
+		PlayWhileHovering: true
+	SpawnActorOnDeath:
+		Actor: schphusk
+	RA2DeathDebris:
+		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG, DeathDebrisDBRIS4LG, DeathDebrisDBRIS5LG, DeathDebrisDBRIS6LG, DeathDebrisDBRIS7LG, DeathDebrisDBRIS8LG, DeathDebrisDBRIS9LG, DeathDebrisDBRS10LG, DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM, DeathDebrisDBRIS3SM, DeathDebrisDBRIS4SM, DeathDebrisDBRIS5SM, DeathDebrisDBRIS6SM, DeathDebrisDBRIS7SM, DeathDebrisDBRIS8SM, DeathDebrisDBRIS9SM, DeathDebrisDBRS10SM
+		Pieces: 0, 3
+	HitShape:
+
+schphusk:
+	Inherits: ^HelicopterHusk
+	Tooltip:
+		Name: Siege Chopper
+	Aircraft:
+		TurnSpeed: 40
+		Speed: 165
+	FallsToEarth:
+		Explosion: ShadCrashExplode
+	RA2HuskAudio:
+		CrashingSounds: vchodiea.wav
+		CrashingSoundVolume: 0.80
+		ImpactLandSounds: vaircraa.wav, vaircrab.wav, vaircrac.wav
+		ImpactLandSoundVolume: 0.50
+		ImpactWaterSounds: gexpwala.wav, gexpwalb.wav, gexpwalc.wav
+		ImpactWaterSoundVolume: 0.55
+	RevealsShroud:
+		Range: 7c0
+		Type: CenterPosition
+	WithRa2VoxelUnit:
+		Body: schp
+	BodyOrientation:
+		UseClassicPerspectiveFudge: false
+
+bpln:
+	Inherits: pdplane
+	Tooltip:
+		Name: MiG
+	Health:
+		HP: 200
+	Armor:
+		Type: Light
+	Aircraft:
+		Repulsable: false
+		CruiseAltitude: 4096
+		TurnSpeed: 12
+		Speed: 280
+	-Cargo:
+	-ParaDrop:
+	AmmoPool:
+		Ammo: 2
+	Armament:
+		Weapon: YrMigMaverick
+		LocalOffset: 400,200,-100, 400,-200,-100
+		AmmoUsage: 1
+	AttackBomber:
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
+	RA2AircraftMoveSound:
+		LoopSounds: vintlo2a.wav, vintlo2b.wav, vintlo2c.wav
+		SoundGroup: IntruderMoveLoop
+		Volume: 0.20
+		Limit: 2
+		PlayWhileHovering: false
+	SpawnActorOnDeath:
+		Actor: bplnhusk
+	WithRa2VoxelUnit:
+		Body: bpln
+		ShowShadow: true
+		UseActorPitchRoll: true
+
+bplnhusk:
+	Inherits: ^PlaneHusk
+	Tooltip:
+		Name: MiG
+	Aircraft:
+		TurnSpeed: 20
+		Speed: 200
+	RA2PlaneCrash:
+		Explosion: PlaneCrashExplodeMig
+		CrashingSounds: vintdiea.wav, vintdieb.wav
+		CrashingSoundVolume: 0.50
+	WithRa2VoxelUnit:
+		Body: bpln
+
+spyp:
+	Inherits: pdplane
+	Tooltip:
+		Name: Spy Plane
+	Health:
+		HP: 600
+	RevealsShroud:
+		Range: 12c0
+		Type: CenterPosition
+	-Cargo:
+	-ParaDrop:
+	Armament:
+		Weapon: YrSpyCamera
+	AttackBomber:
+	RA2AircraftMoveSound:
+		LoopSounds: vspylo2a.wav, vspylo2b.wav, vspylo2c.wav
+		SoundGroup: SpyPlaneMoveLoop
+		Volume: 0.35
+		Limit: 2
+		PlayWhileHovering: false
+	SpawnActorOnDeath:
+		Actor: spyphusk
+	WithRa2VoxelUnit:
+		Body: spyp
+		ShowShadow: true
+		UseActorPitchRoll: true
+
+spyphusk:
+	Inherits: ^PlaneHusk
+	Tooltip:
+		Name: Spy Plane
+	Aircraft:
+		TurnSpeed: 20
+		Speed: 180
+	RA2PlaneCrash:
+		Explosion: SpypCrashExplode
+		CrashingSounds: vspylo3a.wav
+		CrashingSoundVolume: 0.45
+	WithRa2VoxelUnit:
+		Body: spyp
+
+naradr:
+	AirstrikePower@SPYPLANE:
+		OrderName: SpyPlane
+		Icon: spyplane
+		ChargeInterval: 3600
+		Name: Spy Plane
+		Description: Sends a reconnaissance plane to reveal a shrouded area of the map.
+		UnitType: spyp
+		SquadSize: 1
+		CameraActor: CAMERA
+		CameraRemoveDelay: 150
+		Cursor: spy-plane
+		DisplayTimerRelationships: Ally
+		AllowMultiple: false
+		SelectTargetSpeechNotification: SelectTarget
+		PauseOnCondition: lowpower
+
+natech:
+	AffectedByPowerOutage:
+		Condition: power-outage
+	GrantConditionOnPowerState@FORCESHIELDLOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	YrForceShieldPower:
+		TargetingCircleRadii: 21, 42, 63, 84, 106
+		OrderName: ForceShield
+		Icon: forceshield
+		ChargeInterval: 7500
+		Name: Force Shield
+		Description: Temporarily makes allied buildings invulnerable while shutting down base power.
+		EndChargeSpeechNotification: ForceShieldReady
+		LaunchSpeechNotification: ForceShieldActivated
+		SelectTargetSpeechNotification: SelectTarget
+		OnFireSound: sforceon.wav
+		Condition: force-shield
+		Duration: 500
+		PowerOutageDuration: 1000
+		Dimensions: 7,7
+		Footprint: __xxx__ _xxxxx_ xxxxxxx xxxxxxx xxxxxxx _xxxxx_ __xxx__
+		ValidRelationships: Ally
+		AllowMultiple: false
+		DisplayTimerRelationships: Ally
+		Cursor: force-shield
+		BlockedCursor: force-shield-blocked
+		Sequence:
+		EffectImage: yr-superfx
+		EffectSequence: forceshield
+		EffectPalette: effect
+		PauseOnCondition: lowpower || power-outage

@@ -1,0 +1,18 @@
+World:
+	MissionData:
+		Briefing: We lost the battle here in the Black Forest the first time around and were eventually defeated by the Allies with the help of Einstein's Chronosphere. This time, we must not fail. Destroy Einstein's Laboratory and Chronosphere to ensure Soviet victory in our war against the Allies. \n \n Objective 1: Destroy the outposts guarding the German border. \n Objective 2: Destroy Einstein's Laboratory and Chronosphere.
+	RA2CampaignEngine:
+		CampaignSide: Soviets
+		LoadScreenImage: ls800s02.shp
+		LoadScreenPalette: ls800s02.pal
+		LoadMessage: Operation: Deja Vu - Location: Black Forest, Germany
+		LoadBriefing: Objective 1: Destroy the outposts guarding the German border. \n Objective 2: Destroy Einstein's Laboratory and Chronosphere
+		BriefLocX: 20
+		BriefLocY: 20
+		RankTitle: Your rank is: Commander
+
+Player:
+	PlayerResources:
+		ResourceValues:
+			Ore: 50
+			Gems: 100
