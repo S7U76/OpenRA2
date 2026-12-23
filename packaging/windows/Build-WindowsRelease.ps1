@@ -163,8 +163,12 @@ try {
         Copy-Tree $localCommon (Join-Path $runtime 'mods/common') @('/XF', '*.bak', '*.pdb', '*.cs', '*.csproj')
     }
     Copy-Tree (Join-Path $repoRoot 'engine/glsl') (Join-Path $runtime 'glsl')
-    foreach ($name in @('VERSION', 'AUTHORS', 'COPYING', 'global mix database.dat', 'IP2LOCATION-LITE-DB1.IPV6.BIN.ZIP')) {
+    foreach ($name in @('VERSION', 'AUTHORS', 'COPYING', 'global mix database.dat')) {
         Copy-Item -LiteralPath (Join-Path $repoRoot "engine/$name") -Destination $runtime -Force
+    }
+    $geoIpZip = Join-Path $repoRoot 'engine/IP2LOCATION-LITE-DB1.IPV6.BIN.ZIP'
+    if (Test-Path -LiteralPath $geoIpZip -PathType Leaf) {
+        Copy-Item -LiteralPath $geoIpZip -Destination $runtime -Force
     }
     Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE') -Destination (Join-Path $runtime 'MOD-LICENSE') -Force
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'CONTENT_IMPORT.txt') -Destination (Join-Path $runtime 'CONTENT_IMPORT.txt') -Force

@@ -102,9 +102,12 @@ if [[ -d "$REPO_ROOT/mods/common" ]]; then
   cp -R "$REPO_ROOT/mods/common/." "$RUNTIME/mods/common/"
 fi
 cp -R "$REPO_ROOT/engine/glsl" "$RUNTIME/glsl"
-for f in VERSION AUTHORS COPYING "global mix database.dat" IP2LOCATION-LITE-DB1.IPV6.BIN.ZIP; do
+for f in VERSION AUTHORS COPYING "global mix database.dat"; do
   cp -f "$REPO_ROOT/engine/$f" "$RUNTIME/$f"
 done
+if [[ -f "$REPO_ROOT/engine/IP2LOCATION-LITE-DB1.IPV6.BIN.ZIP" ]]; then
+  cp -f "$REPO_ROOT/engine/IP2LOCATION-LITE-DB1.IPV6.BIN.ZIP" "$RUNTIME/IP2LOCATION-LITE-DB1.IPV6.BIN.ZIP"
+fi
 cp -f "$REPO_ROOT/LICENSE" "$RUNTIME/MOD-LICENSE"
 cp -f "$REPO_ROOT/BRANDING.md" "$RUNTIME/BRANDING.md"
 cp -f "$REPO_ROOT/packaging/windows/CONTENT_IMPORT.txt" "$RUNTIME/CONTENT_IMPORT.txt"

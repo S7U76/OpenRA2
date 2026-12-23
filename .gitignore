@@ -1,7 +1,7 @@
 # Build outputs
 bin/
 obj/
-Release/
+/Release/
 packages/
 build/
 dist/
