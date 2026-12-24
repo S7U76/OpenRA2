@@ -1,36 +1,76 @@
+<div align="center">
+
+<img src="OpenRA.RA2Launcher/Assets/openra2-icon.png" alt="OpenRA2 Icon" width="104" />
+
 # OpenRA2
 
-An independent community project bringing Command & Conquer: Red Alert 2 and Yuri's Revenge to the OpenRA engine, featuring single-player campaigns, skirmish AI, external INI mod support, and a cross-platform Avalonia launcher.
+**An independent, open-source Command & Conquer: Red Alert 2 & Yuri's Revenge project built on the OpenRA engine (.NET 10).**
 
-This is an unofficial community fork built on top of [OpenRA](https://www.openra.net/) and [OpenRA/ra2](https://github.com/OpenRA/ra2). It is not affiliated with or endorsed by the OpenRA team or Electronic Arts.
+[![Latest Release](https://img.shields.io/github/v/release/S7U76/OpenRA2?style=flat-square&color=c62828&label=Release)](https://github.com/S7U76/OpenRA2/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/S7U76/OpenRA2/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/S7U76/OpenRA2/actions/workflows/ci.yml)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
+[![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square)](https://dotnet.microsoft.com/download)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-333333?style=flat-square)](https://github.com/S7U76/OpenRA2/releases/latest)
+
+[Download Latest Release](https://github.com/S7U76/OpenRA2/releases/latest) · [Project Status](#project-status) · [Quick Start](#quick-start) · [Building from Source](#building-from-source) · [Report a Bug](https://github.com/S7U76/OpenRA2/issues)
+
+</div>
+
+---
+
+OpenRA2 is an unofficial community fork built on top of [OpenRA](https://www.openra.net/) and [OpenRA/ra2](https://github.com/OpenRA/ra2), featuring both **Red Alert 2** and **Yuri's Revenge**, custom RA2 pathfinding and movement physics, single-player campaigns, skirmish AI, classic post-match score screens, and a cross-platform Avalonia launcher.
+
+It is not affiliated with or endorsed by the OpenRA team or Electronic Arts.
+
+> [!IMPORTANT]
+> **Zero-EA Repository Policy:** This repository contains open-source code and configuration only — **no original Electronic Arts game files or assets are included.** You must own a legitimate copy of *Red Alert 2* and *Yuri's Revenge* (Steam, EA App, or original discs). Required sprites, audio, maps, and videos are extracted or generated locally on your machine.
+
+---
+
+## Quick Start
+
+1. Download the latest release for your OS from [**GitHub Releases**](https://github.com/S7U76/OpenRA2/releases/latest):
+   - **Windows (x64):** `OpenRA2-Setup-<version>.exe`
+   - **Linux (x64):** `OpenRA2-<version>-linux-x64.tar.gz`
+   - **macOS (Apple Silicon):** `OpenRA2-<version>-osx-arm64.tar.gz`
+2. Import your official Red Alert 2 & Yuri's Revenge installation folder:
+   - **Windows Installer:** Select your game folder during setup when prompted.
+   - **Launcher:** Open `RA2Launcher` and click **Import Game Files...**
+   - **Command Line:**
+     ```bash
+     OpenRA.AssetGenerator --import-game "/path/to/RedAlert2"
+     ```
+3. Launch **Red Alert 2** or **Yuri's Revenge** from `RA2Launcher`.
+
+Generated assets are stored locally in your user support directory:
+- **Windows:** `%LOCALAPPDATA%\OpenRA2`
+- **Linux:** `~/.config/openra2`
+- **macOS:** `~/Library/Application Support/OpenRA2`
+
+---
 
 ## Project Status
 
 OpenRA2 is playable and under active development.
 
-### What's Working
-- **Skirmish & Multiplayer:** Red Alert 2 and Yuri's Revenge skirmish and multiplayer, including the Yuri faction, Skirmish AI, and classic post-match score screen.
-- **Campaigns:** Official Red Alert 2, Boot Camp (RA2), and Yuri's Revenge campaign missions with progression unlock saving *(some missions still have issues under active investigation)*.
-- **Classic Maps & Mods:** Direct loading of retail `.mpr` / `.yrm` maps and basic external `.ini` mod loading.
-- **Cross-Platform Launcher & Asset Importer:** Avalonia launcher (`RA2Launcher`) and local `OpenRA.AssetGenerator` for Windows, Linux, and macOS with zero EA assets in this repository.
+| Area | Status | Notes |
+| :--- | :--- | :--- |
+| **Skirmish & Multiplayer (RA2 & YR)** | Working | Includes Allies, Soviets, Yuri faction, Skirmish AI, and classic post-match score screen. |
+| **RA2 Pathfinding & Movement** | Working | Custom RA2 pathfinder, vehicle drive/acceleration physics, classic Chronoshift and combat rules. |
+| **Campaigns (RA2, Boot Camp & YR)** | Playable (WIP) | Mission unlock progression saving included; several missions still have scripting, trigger, or visual bugs being fixed incrementally. |
+| **Classic Retail Maps (`.mpr` / `.yrm`)** | Working | Direct loading of retail and custom RA2/YR maps. |
+| **External Mods (`.ini` / Ares / Phobos)** | Limited (WIP) | Basic external `.ini` mod loading works, but Ares/Phobos extension support is still limited and not fully working. |
+| **Mid-Mission Save / Load** | Not Yet Implemented | Mission unlock progression is saved between missions; mid-mission game state saves are planned. |
+| **Linux & macOS Packages** | Preview (CI Built) | Built automatically via CI (`linux-x64`, `osx-arm64`) and needs broader real-hardware testing. |
 
-### Known Limitations & Work in Progress
-- **Campaign Issues:** Campaigns are playable, but several missions still have scripting, trigger, or visual bugs that are being fixed incrementally.
-- **External Mod Support (Ares / Phobos):** Support for external `.ini` mods — especially Ares and Phobos extensions — is still limited and not fully working.
-- **Mid-Mission Save/Load:** Mission unlock progression is saved between missions, but saving and loading mid-mission game state is not yet implemented.
-- **Linux & macOS Releases:** Release archives for Linux (`linux-x64`) and macOS (`osx-arm64`) are built via CI and need broader real-hardware testing alongside the Windows installer.
+---
 
-## Game Assets Requirement
-
-This repository contains code and open-source configuration only. **No original Electronic Arts assets are included.**
-
-To play, you must own an official copy of Red Alert 2 and Yuri's Revenge (for example from Steam, EA App, or original discs). Required sprites, audio, maps, and videos are extracted or generated locally on your machine from your installation.
-
-## Building
+## Building from Source
 
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
-### Windows
+<details>
+<summary><strong>Windows build &amp; test commands</strong></summary>
 
 ```powershell
 # Build the engine, mod, and asset generator
@@ -41,9 +81,15 @@ dotnet build OpenRA.RA2Launcher/OpenRA.RA2Launcher.csproj -c Release
 
 # Run the test suite
 dotnet test engine/OpenRA.Test/OpenRA.Test.csproj
+
+# Import retail game files from the command line
+dotnet run --project OpenRA.AssetGenerator/OpenRA.AssetGenerator.csproj -c Release -- --import-game "C:\Path\To\RedAlert2"
 ```
 
-### Linux / macOS
+</details>
+
+<details>
+<summary><strong>Linux / macOS build &amp; test commands</strong></summary>
 
 ```bash
 # Build the engine, mod, and asset generator
@@ -54,36 +100,30 @@ dotnet build OpenRA.RA2Launcher/OpenRA.RA2Launcher.csproj -c Release
 
 # Run the test suite
 dotnet test engine/OpenRA.Test/OpenRA.Test.csproj
-```
 
-## Importing Retail Game Files
-
-You can import your Red Alert 2 / Yuri's Revenge installation in either of two ways:
-
-1. **From the launcher:** Run `RA2Launcher` and click **Import Game Files...** to select your retail game folder.
-2. **From the command line:**
-
-```bash
+# Import retail game files from the command line
 dotnet run --project OpenRA.AssetGenerator/OpenRA.AssetGenerator.csproj -c Release -- --import-game "/path/to/RedAlert2"
 ```
 
-Generated assets are stored locally in your user support directory (`%LOCALAPPDATA%\OpenRA2` on Windows, `~/.config/openra2` on Linux, `~/Library/Application Support/OpenRA2` on macOS).
+</details>
 
-## Packaging (Windows / Linux / macOS)
+<details>
+<summary><strong>Packaging standalone releases (Windows / Linux / macOS)</strong></summary>
 
-### Windows Installer (requires NSIS `makensis.exe`)
+**Windows Installer** (requires NSIS `makensis.exe`):
 ```powershell
 .\packaging\windows\Build-WindowsRelease.ps1 -Version "1.0.23"
 ```
 
-### Linux (`linux-x64`) & macOS (`osx-arm64`) Release Archives
+**Linux (`linux-x64`) & macOS (`osx-arm64`) Archives:**
 ```bash
-# Linux x64 (.tar.gz)
 ./packaging/build-unix-release.sh 1.0.23 linux-x64
-
-# macOS Apple Silicon (.tar.gz)
 ./packaging/build-unix-release.sh 1.0.23 osx-arm64
 ```
+
+</details>
+
+---
 
 ## Development Notes
 
@@ -93,11 +133,11 @@ This repository does not include any original game files or assets; a legitimate
 
 ## Contributing
 
-Bug reports are welcome via GitHub Issues. Pull requests are accepted on a limited basis (please open an issue to discuss changes first); see [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+Bug reports are welcome via [GitHub Issues](https://github.com/S7U76/OpenRA2/issues). Pull requests are accepted on a limited basis (please open an issue to discuss changes first); see [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 ## Credits & Attribution
 
-OpenRA2 is developed and maintained by Sami Saad (S7U76), building upon the work of the OpenRA Developers and Contributors and the OpenRA/ra2 community. See [mods/ra2/CREDITS](mods/ra2/CREDITS) and [engine/AUTHORS](engine/AUTHORS) for contributors.
+OpenRA2 is developed and maintained by **Sami Saad (S7U76)**, building upon the work of the OpenRA Developers and Contributors and the OpenRA/ra2 community. See [mods/ra2/CREDITS](mods/ra2/CREDITS) and [engine/AUTHORS](engine/AUTHORS) for contributors.
 
 ## License & Branding Rights
 
