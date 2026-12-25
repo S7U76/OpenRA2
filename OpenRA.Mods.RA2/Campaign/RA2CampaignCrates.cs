@@ -19,7 +19,7 @@ using OpenRA.Traits;
 namespace OpenRA.Mods.RA2.Campaign
 {
 	/// <summary>
-	/// Original RA2 1.006 Powerup enum.exe.
+	/// Classic Red Alert 2 crate powerup enum values.
 	/// </summary>
 	public enum RA2PowerupType
 	{

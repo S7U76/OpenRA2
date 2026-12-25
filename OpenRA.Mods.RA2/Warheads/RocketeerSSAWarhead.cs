@@ -83,7 +83,7 @@ namespace OpenRA.Mods.RA2.Warheads
 			var center = Rocketeer.FromWorld(world.Map.CenterOfCell(cell));
 			var ground = world.ActorMap.GetActorsAt(query).ToList();
 			bool Building(Actor victim) { return profiles.TryGetValue(victim.Info, out var profile) && profile.Kind == 6; }
-			// Native0x473B30 prepends units and appends buildings; ActorMap prepends both.
+			// Classic cell occupancy prepends units and appends buildings; ActorMap prepends both.
 			foreach (var victim in ground.Where(v => !Building(v)).Concat(ground.Where(Building).Reverse()))
 				if (victim != firedBy && Eligible(victim) && profiles.TryGetValue(victim.Info, out var profile))
 				{
@@ -110,7 +110,7 @@ namespace OpenRA.Mods.RA2.Warheads
 				var victim = hit.Victim;
 				if (!Eligible(victim) || !profiles.TryGetValue(victim.Info, out var profile)) continue;
 				if (curtain && !victim.IsConditionActive("invulnerability")) continue;
-				// Original0x47EA40 reads airborne state after earlier receiver callbacks.
+				// Re-read airborne state after earlier receiver callbacks.
 				var distance = profile.Kind == 2 && RocketeerTargetRules.InAir(victim) ? hit.Distance / 2 : hit.Distance;
 				if (distance > 0) continue;
 				var damage = new Damage(raw, DamageTypes);

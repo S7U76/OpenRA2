@@ -14,6 +14,7 @@ mods/*/OpenRA.Mods.RA2.dll
 
 # Local config, runtime data, and logs
 mem.md
+AGENTS.md
 user.config
 /Support/
 /Content/
@@ -24,6 +25,7 @@ OpenRA.RA2Launcher/launcher-settings.json
 
 # Scratch files
 scratch/
+graphify-out/
 
 # Original game assets (must not be committed)
 *.vxl
