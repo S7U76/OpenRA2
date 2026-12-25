@@ -297,23 +297,35 @@ naweap:
 		TilesetFilenames:
 			SNOW: naweap_3.shp
 		ShadowStart: 2
+		ZOffset: -1536
+		Offset: -30, -60, 1
+		DepthSprite:
 	damaged-air-open:
 		Filename: ngweap_3.shp
 		TilesetFilenames:
 			SNOW: naweap_3.shp
 		Start: 1
 		ShadowStart: 3
+		ZOffset: -1536
+		Offset: -30, -60, 1
+		DepthSprite:
 	build-air-inside:
 		Filename: ngweap_4.shp
 		TilesetFilenames:
 			SNOW: naweap_4.shp
 		ShadowStart: 2
+		ZOffset: 256
+		Offset: -30, -60, 56
+		DepthSprite:
 	damaged-air-inside:
 		Filename: ngweap_4.shp
 		TilesetFilenames:
 			SNOW: naweap_4.shp
 		Start: 1
 		ShadowStart: 3
+		ZOffset: 256
+		Offset: -30, -60, 56
+		DepthSprite:
 	bib:
 		Filename: ngweapbb.shp
 		TilesetFilenames:

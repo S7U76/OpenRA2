@@ -197,7 +197,7 @@ namespace OpenRA.Test
 			var revealsMap = spysat["RevealsMap"].ToDictionary();
 			Assert.That(FieldLoader.GetValue<bool>("OwnerOnly", revealsMap["OwnerOnly"].Value), Is.True);
 			Assert.That(revealsMap["RequiresCondition"].Value, Does.Contain("!lowpower"));
-			Assert.That(revealsMap["RequiresCondition"].Value, Does.Contain("!build-incomplete"));
+			Assert.That(revealsMap["RequiresCondition"].Value, Does.Not.Contain("build-incomplete"));
 		}
 
 		[Test]
@@ -400,7 +400,7 @@ namespace OpenRA.Test
 			Assert.That(FieldLoader.GetValue<bool>("OwnerOnly", spyDisguisePip["OwnerOnly"].Value), Is.True);
 
 			var rocketeerProdSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Traits", "Jumpjet", "RocketeerProduction.cs"));
-			Assert.That(rocketeerProdSrc, Does.Contain("new CreationExitSpeedPercentageInit(50)"));
+			Assert.That(rocketeerProdSrc, Does.Not.Contain("CreationExitSpeedPercentageInit(50)"));
 		}
 
 		[Test]
@@ -493,8 +493,8 @@ namespace OpenRA.Test
 			foreach (var seq in new[] { "shoot", "prone-run", "liedown", "standup" })
 				AssertTick(yrOverridesSeq, "boris", seq, 80, "yr-overrides");
 
-			// 5. Barracks exit 0.5x speed & doorway offset invariant.
-			Assert.That(new CreationExitSpeedPercentageInit(50).Value, Is.EqualTo(50));
+			// 5. Barracks doorway offset & normal full-speed infantry exit invariant.
+			Assert.That(new CreationExitSpeedPercentageInit(100).Value, Is.EqualTo(100));
 
 			var alliedStructs = LoadYaml(Path.Combine(root.FullName, "mods", "ra2", "rules", "allied-structures.yaml"));
 			var sovietStructs = LoadYaml(Path.Combine(root.FullName, "mods", "ra2", "rules", "soviet-structures.yaml"));
@@ -505,11 +505,116 @@ namespace OpenRA.Test
 
 			var rocketeerProdSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Traits", "Jumpjet", "RocketeerProduction.cs"));
 			Assert.That(rocketeerProdSrc, Does.Contain("preferredExit == offset && nativeExitOffset != WVec.Zero"));
-			Assert.That(rocketeerProdSrc, Does.Contain("new CreationExitSpeedPercentageInit(50)"));
+			Assert.That(rocketeerProdSrc, Does.Not.Contain("CreationExitSpeedPercentageInit(50)"));
 
 			var mobileSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Traits", "Mobile.cs"));
 			Assert.That(mobileSrc, Does.Contain("init.GetValue<CreationExitSpeedPercentageInit, int>(100)"));
-			Assert.That(mobileSrc, Does.Contain("new ReturnToCellActivity(self, creationActivityDelay, returnToCellOnCreationRecalculateSubCell, creationExitSpeedPercentage)"));
+			Assert.That(mobileSrc, Does.Contain("SkipsCreationReturnToCell"));
+		}
+
+		[Test]
+		public void HarvesterQueueTemporalChronoAndAircraftFixesNeverRegress()
+		{
+			var root = FindRepoRoot();
+
+			// 1. Harvesters fall back to map-wide / immovable-only search and ClosestProc falls back when all refineries hit MaxUnloadQueue.
+			var findDeliverSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Activities", "FindAndDeliverResources.cs"));
+			Assert.That(findDeliverSrc, Does.Contain("SearchHarvestableCell(self, procLoc ?? self.Location, procLoc, null, BlockedByActor.Stationary)"));
+			Assert.That(findDeliverSrc, Does.Contain("SearchHarvestableCell(self, procLoc ?? self.Location, procLoc, null, BlockedByActor.Immovable)"));
+
+			var harvesterSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Traits", "Harvester.cs"));
+			Assert.That(harvesterSrc, Does.Contain("preferred.Count > 0 ? preferred : allRefineries"));
+
+			// 2. Selling an Airfield trims and refunds excess queued aircraft above ProducerCapacity().
+			var prodQueueSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Traits", "Player", "ProductionQueue.cs"));
+			Assert.That(prodQueueSrc, Does.Contain("var capacity = ProducerCapacity();"));
+			Assert.That(prodQueueSrc, Does.Contain("if (capacity != int.MaxValue && Queue.Count > capacity)"));
+
+			// 3. RadBeam passes GuidedTarget directly and Attack overrides GetTargets so Ra2TemporalTarget freezes buildings reliably.
+			var radBeamSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Projectiles", "RadBeam.cs"));
+			Assert.That(radBeamSrc, Does.Contain("args.GuidedTarget.IsValidFor(args.SourceActor) ? args.GuidedTarget : Target.FromPos(target)"));
+
+			var attackSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Activities", "Attack.cs"));
+			Assert.That(attackSrc, Does.Contain("public override IEnumerable<Target> GetTargets(Actor self)"));
+
+			// 4. RA2 & YR infantry subcell offsets match original spacing (0.50-0.71 cells).
+			var ra2ModYaml = File.ReadAllText(Path.Combine(root.FullName, "mods", "ra2", "mod.yaml"));
+			var yrModYaml = File.ReadAllText(Path.Combine(root.FullName, "mods", "yr", "mod.yaml"));
+			Assert.That(ra2ModYaml, Does.Contain("SubCellsOffsets: 0,0,0, -362,0,0, 0,362,0, 362,0,0"));
+			Assert.That(yrModYaml, Does.Contain("SubCellsOffsets: 0,0,0, -362,0,0, 0,362,0, 362,0,0"));
+
+			// 5. Chrono units skip creation ReturnToCellActivity walking and ignore self when validating teleport destination.
+			var chronoSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Cnc", "Traits", "PortableChrono.cs"));
+			Assert.That(chronoSrc, Does.Contain("public bool SkipsCreationReturnToCell => !IsTraitDisabled && Info.TeleportOnMove;"));
+
+			var teleportSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Cnc", "Activities", "Teleport.cs"));
+			Assert.That(teleportSrc, Does.Contain("pos.CanEnterCell(tile, self)"));
+
+			// 6. Fixed-wing planes (^Plane & pdplane) do not bob or climb over buildings, while VTOL takeoff respects AltitudeVelocity.
+			var defaultsRules = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "rules", "defaults.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			var planeDict = defaultsRules["^Plane"].ToDictionary();
+			Assert.That(planeDict.ContainsKey("Hovers@CRUISING"), Is.False);
+			Assert.That(FieldLoader.GetValue<bool>("UseBuildingClearance", planeDict["Aircraft"].ToDictionary()["UseBuildingClearance"].Value), Is.False);
+
+			var aircraftRules = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "rules", "aircraft.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(FieldLoader.GetValue<bool>("UseBuildingClearance", aircraftRules["pdplane"].ToDictionary()["Aircraft"].ToDictionary()["UseBuildingClearance"].Value), Is.False);
+			Assert.That(FieldLoader.GetValue<int>("AltitudeVelocity", aircraftRules["zep"].ToDictionary()["Aircraft"].ToDictionary()["AltitudeVelocity"].Value), Is.EqualTo(45));
+
+			var takeOffSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Activities", "Air", "TakeOff.cs"));
+			Assert.That(takeOffSrc, Does.Contain("var climbRate = aircraft.Info.VTOL"));
+
+			// 7. War Factory hides closed-roof body during roof-open and sandwiches rising aircraft between back interior and front wall overlays.
+			var warFactorySrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Traits", "WarFactoryProduction.cs"));
+			Assert.That(warFactorySrc, Does.Contain("return WVec.Zero;"));
+
+			var alliedStructs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "rules", "allied-structures.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			var sovietStructs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "rules", "soviet-structures.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			var yuriStructs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "rules", "yuri-structures.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(FieldLoader.GetValue<int>("Duration", alliedStructs["gaweap"].ToDictionary()["GrantConditionOnProduction@zeppelins"].ToDictionary()["Duration"].Value), Is.GreaterThanOrEqualTo(130));
+			Assert.That(FieldLoader.GetValue<int>("Duration", sovietStructs["naweap"].ToDictionary()["GrantConditionOnProduction@zeppelins"].ToDictionary()["Duration"].Value), Is.GreaterThanOrEqualTo(130));
+			Assert.That(alliedStructs["gaweap"].ToDictionary()["WithSpriteBody"].ToDictionary()["HideIdleCondition"].Value, Is.EqualTo("roof-open"));
+			Assert.That(sovietStructs["naweap"].ToDictionary()["WithSpriteBody"].ToDictionary()["HideIdleCondition"].Value, Is.EqualTo("roof-open"));
+			Assert.That(yuriStructs["yaweap"].ToDictionary()["WithSpriteBody"].ToDictionary()["HideIdleCondition"].Value, Is.EqualTo("roof-open"));
+			Assert.That(alliedStructs["gaweap"].ToDictionary()["WithSpriteBody"].ToDictionary().ContainsKey("RequiresCondition"), Is.False);
+			Assert.That(sovietStructs["naweap"].ToDictionary()["WithSpriteBody"].ToDictionary().ContainsKey("RequiresCondition"), Is.False);
+			Assert.That(yuriStructs["yaweap"].ToDictionary()["WithSpriteBody"].ToDictionary().ContainsKey("RequiresCondition"), Is.False);
+
+			var alliedSeq = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "sequences", "allied-structures.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value)["gaweap"].ToDictionary();
+			var sovietSeq = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "sequences", "soviet-structures.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value)["naweap"].ToDictionary();
+			var yuriSeq = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "sequences", "yuri-structures.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value)["yaweap"].ToDictionary();
+			Assert.That(alliedSeq["build-air-open"].ToDictionary()["Offset"].Value, Is.EqualTo("-30, -60, 56"));
+			Assert.That(alliedSeq["build-air-inside"].ToDictionary()["Offset"].Value, Is.EqualTo("-30, -60, 1"));
+			Assert.That(sovietSeq["build-air-open"].ToDictionary()["Offset"].Value, Is.EqualTo("-30, -60, 1"));
+			Assert.That(sovietSeq["build-air-inside"].ToDictionary()["Offset"].Value, Is.EqualTo("-30, -60, 56"));
+			Assert.That(yuriSeq["build-air-open"].ToDictionary()["Offset"].Value, Is.EqualTo("-30, -60, 56"));
+			Assert.That(yuriSeq["build-air-inside"].ToDictionary()["Offset"].Value, Is.EqualTo("-30, -60, 1"));
+
+			var exitOverlaySrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Traits", "Render", "WithExitOverlay.cs"));
+			Assert.That(exitOverlaySrc, Does.Contain("if (IsTraitDisabled || other == null || other.IsDead || other.Info.HasTraitInfo<AircraftInfo>())"));
+
+			// 8. Chrono units distribute group destinations and teleport (instead of walking) when approaching attack/C4/attack-move targets.
+			var orderGenSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Orders", "UnitOrderGenerator.cs"));
+			Assert.That(orderGenSrc, Does.Contain("o.Order.OrderID is \"Move\" or \"PortableChronoTeleport\""));
+
+			Assert.That(chronoSrc, Does.Contain("public bool UsesTeleportMovement => !IsTraitDisabled && Info.TeleportOnMove;"));
+			Assert.That(chronoSrc, Does.Contain("public Activity CreateTeleportActivity("));
+
+			var moveAdjacentSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Activities", "Move", "MoveAdjacentTo.cs"));
+			Assert.That(moveAdjacentSrc, Does.Contain("ITeleportMover"));
+
+			var moveWithinRangeSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Activities", "Move", "MoveWithinRange.cs"));
+			Assert.That(moveWithinRangeSrc, Does.Contain("SelectTeleportDestination"));
+
+			var attackMoveSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Traits", "AttackMove.cs"));
+			Assert.That(attackMoveSrc, Does.Contain("ITeleportMover"));
 		}
 	}
 }

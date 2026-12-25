@@ -160,7 +160,7 @@ namespace OpenRA.Mods.RA2.Traits.Render
 		IEnumerable<IRenderable> IActorPreview.Render(WorldRenderer wr, WPos pos)
 		{
 			return WithRa2VoxelUnit.BuildRenderables(
-				rendererWorld, info, bodyName, info.Turret, 0, pos, pos, bodyFacing, turretFacing, 0, WAngle.Zero, WAngle.Zero, palette);
+				rendererWorld, info, bodyName, info.Turret, 0, pos, pos, 0, bodyFacing, turretFacing, 0, WAngle.Zero, WAngle.Zero, palette);
 		}
 
 		static int2 CenteredUiPos(int2 pos, Sprite sprite, float2 offsetPx, float scale)
@@ -424,7 +424,7 @@ namespace OpenRA.Mods.RA2.Traits.Render
 
 			return BuildRenderables(
 				rendererWorld, Info, CurrentBodyName, CurrentTurretName, animFrame,
-				pos, groundPos, bodyFacing, turretFacing, rampIndex, pitch, roll, palette);
+				pos, groundPos, height, bodyFacing, turretFacing, rampIndex, pitch, roll, palette);
 		}
 
 		IEnumerable<Rectangle> IRender.ScreenBounds(Actor self, WorldRenderer wr)
@@ -482,6 +482,13 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			return MathF.Max(baseDepthOffset, bodyBottomY + 1f);
 		}
 
+		public static float ResolveAirborneDepthOffset(float groundDepth, int heightAboveTerrain)
+		{
+			// WorldRenderer.Screen3DPosition keeps screenZ fixed to ground pos.Y while shifting screenY up by pos.Z;
+			// advance GPU depth with altitude so rising/flying voxel aircraft clear tall buildings cleanly.
+			return heightAboveTerrain > 0 ? groundDepth + heightAboveTerrain * 30f / 1448f : groundDepth;
+		}
+
 		public static IEnumerable<IRenderable> BuildRenderables(
 			Ra2VoxelRendererWorld rendererWorld,
 			WithRa2VoxelUnitInfo info,
@@ -490,6 +497,7 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			int frame,
 			WPos pos,
 			WPos groundPos,
+			int heightAboveTerrain,
 			WAngle bodyFacing,
 			WAngle turretFacing,
 			byte rampIndex,
@@ -505,14 +513,15 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			var bodyBottomY = bodySprite != null && !bodySprite.Bounds.IsEmpty
 				? bodySprite.Offset.Y + 0.5f * bodySprite.Size.Y
 				: 0f;
-			var depth = ResolveDepthOffset(info.DepthOffset, bodyBottomY);
+			var groundDepth = ResolveDepthOffset(info.DepthOffset, bodyBottomY);
+			var depth = ResolveAirborneDepthOffset(groundDepth, heightAboveTerrain);
 
 			if (info.ShowShadow && !string.IsNullOrEmpty(bodyName))
 			{
 				var shadowSprite = rendererWorld.GetSprite(bodyName, frame, bodyFacing, facings, rampIndex, true, pitch, roll);
 				if (shadowSprite != null && !shadowSprite.Bounds.IsEmpty)
 				{
-					shadowSprite = WithOffset(shadowSprite, visualOffset, depth - 0.5f);
+					shadowSprite = WithOffset(shadowSprite, visualOffset, groundDepth - 0.5f);
 					yield return new SpriteRenderable(
 						shadowSprite, groundPos, WVec.Zero, info.ZOffset - 4, palette,
 						1f, 1f, float3.Ones, TintModifiers.IgnoreWorldTint, false);

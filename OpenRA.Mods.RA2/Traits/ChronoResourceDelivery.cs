@@ -9,6 +9,7 @@
  */
 #endregion
 
+using System.Linq;
 using OpenRA.Mods.Common.Activities;
 using OpenRA.Mods.Common.Traits;
 using OpenRA.Mods.RA2.Activities;
@@ -152,12 +153,15 @@ namespace OpenRA.Mods.RA2.Traits
 			var pos = self.Trait<IPositionable>();
 			if (pos.CanEnterCell(dest))
 			{
+				var savedHarvestCell = self.CurrentActivity?
+					.ActivitiesImplementing<FindAndDeliverResources>()
+					.Select(a => a.LastHarvestedCell)
+					.FirstOrDefault(c => c.HasValue);
+
 				self.CancelActivity();
 				self.QueueActivity(new ChronoResourceTeleport(dest, deliveryAngle, info));
-
-				// HACK: Manually queue a delivery and new find since we just cancelled all activities
 				self.QueueActivity(new DeliverResources(self, targetRefinery));
-				self.QueueActivity(new FindAndDeliverResources(self, targetRefinery));
+				self.QueueActivity(new FindAndDeliverResources(self, resumeHarvestCell: savedHarvestCell));
 				Reset();
 			}
 		}

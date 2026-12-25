@@ -333,23 +333,35 @@ gaweap:
 		TilesetFilenames:
 			SNOW: gaweap_3.shp
 		ShadowStart: 2
+		ZOffset: 256
+		Offset: -30, -60, 56
+		DepthSprite:
 	damaged-air-open:
 		Filename: ggweap_3.shp
 		TilesetFilenames:
 			SNOW: gaweap_3.shp
 		Start: 1
 		ShadowStart: 3
+		ZOffset: 256
+		Offset: -30, -60, 56
+		DepthSprite:
 	build-air-inside:
 		Filename: ggweap_4.shp
 		TilesetFilenames:
 			SNOW: gaweap_4.shp
 		ShadowStart: 2
+		ZOffset: -1024
+		Offset: -30, -60, 1
+		DepthSprite:
 	damaged-air-inside:
 		Filename: ggweap_4.shp
 		TilesetFilenames:
 			SNOW: gaweap_4.shp
 		Start: 1
 		ShadowStart: 3
+		ZOffset: -1024
+		Offset: -30, -60, 1
+		DepthSprite:
 	bib:
 		Filename: ggweapbb.shp
 		TilesetFilenames:

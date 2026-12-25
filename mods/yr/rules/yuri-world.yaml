@@ -2,7 +2,7 @@
 	MusicPlaylist:
 		ShellmapMusic: drok
 	Faction@random:
-		RandomFactionMembers: random-allies, random-soviets, yuri
+		RandomFactionMembers: america, germany, england, france, korea, cuba, libya, iraq, russia, yuri
 	Faction@10:
 		Name: Yuri
 		InternalName: yuri

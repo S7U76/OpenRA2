@@ -50,8 +50,41 @@ namespace OpenRA.Mods.Common.Activities
 			this.useClassicApproach = useClassicApproach;
 		}
 
+		protected override CPos? SelectTeleportDestination(Actor self)
+		{
+			CPos? best = null;
+			var bestDistSq = long.MaxValue;
+			var searchMaxCells = maxCells + 3;
+			foreach (var cell in map.FindTilesInAnnulus(lastVisibleTargetLocation, minCells, searchMaxCells))
+			{
+				if (!map.ContainsPlayableCell(cell) || (!self.Owner.IsBot && !self.Owner.Shroud.IsExplored(cell)))
+					continue;
+
+				if (!Mobile.CanStayInCell(cell) || !Mobile.CanEnterCell(cell, self))
+					continue;
+
+				if (!AtCorrectRange(map.CenterOfSubCell(cell, Mobile.FromSubCell)))
+					continue;
+
+				var distSq = (map.CenterOfCell(cell) - self.CenterPosition).HorizontalLengthSquared;
+				if (distSq < bestDistSq)
+				{
+					bestDistSq = distSq;
+					best = cell;
+				}
+			}
+
+			if (!best.HasValue)
+				PathNotFound = true;
+
+			return best;
+		}
+
 		protected override Activity CreateMoveActivity(Actor self)
 		{
+			if (TeleportMover is { UsesTeleportMovement: true })
+				return base.CreateMoveActivity(self);
+
 			if (!useClassicApproach)
 				return base.CreateMoveActivity(self);
 

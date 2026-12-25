@@ -95,7 +95,8 @@ namespace OpenRA.Mods.RA2.Projectiles
 				else
 					animationComplete = true;
 
-				args.Weapon.Impact(Target.FromPos(target), new WarheadArgs(args));
+				var impactTarget = args.GuidedTarget.IsValidFor(args.SourceActor) ? args.GuidedTarget : Target.FromPos(target);
+				args.Weapon.Impact(impactTarget, new WarheadArgs(args));
 				doneDamage = true;
 			}
 

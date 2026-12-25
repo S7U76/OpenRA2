@@ -123,7 +123,16 @@ namespace OpenRA.Mods.Cnc.Activities
 			Game.Sound.Play(SoundType.World, sound, self.CenterPosition);
 			Game.Sound.Play(SoundType.World, sound, self.World.Map.CenterOfCell(destination));
 
-			self.Trait<IPositionable>().SetPosition(self, destination);
+			if (self.OccupiesSpace is Mobile mobile)
+			{
+				var subCell = mobile.GetAvailableSubCell(destination, SubCell.Any, self);
+				if (subCell != SubCell.Invalid)
+					mobile.SetPosition(self, destination, subCell);
+				else
+					self.Trait<IPositionable>().SetPosition(self, destination);
+			}
+			else
+				self.Trait<IPositionable>().SetPosition(self, destination);
 			self.Generation++;
 			teleported = true;
 
@@ -323,7 +332,16 @@ namespace OpenRA.Mods.Cnc.Activities
 				destination = restrictTo.MinBy(x => (x - destination).LengthSquared);
 
 			var pos = self.Trait<IPositionable>();
-			if (pos.CanEnterCell(destination) && teleporter.Owner.Shroud.IsExplored(destination))
+			var mobile = self.OccupiesSpace as Mobile;
+			bool CanOccupy(CPos tile)
+			{
+				if (!pos.CanEnterCell(tile, self))
+					return false;
+
+				return mobile == null || mobile.GetAvailableSubCell(tile, SubCell.Any, self) != SubCell.Invalid;
+			}
+
+			if (CanOccupy(destination) && teleporter.Owner.Shroud.IsExplored(destination))
 				return destination;
 
 			var max = maximumDistance != null ? maximumDistance.Value : teleporter.World.Map.Grid.MaximumTileSearchRange;
@@ -331,7 +349,7 @@ namespace OpenRA.Mods.Cnc.Activities
 			{
 				if (teleporter.Owner.Shroud.IsExplored(tile)
 					&& (restrictTo == null || restrictTo.Contains(tile))
-					&& pos.CanEnterCell(tile))
+					&& CanOccupy(tile))
 					return tile;
 			}
 

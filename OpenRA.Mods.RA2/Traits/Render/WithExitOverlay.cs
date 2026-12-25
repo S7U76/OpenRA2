@@ -96,10 +96,13 @@ namespace OpenRA.Mods.RA2.Traits
 		void INotifyProduction.UnitProduced(Actor self, Actor other, CPos exit)
 		{
 			this.exit = exit;
-			if (other != null && !other.IsDead)
+			if (IsTraitDisabled || other == null || other.IsDead || other.Info.HasTraitInfo<AircraftInfo>())
+				return;
+
+			if (other.OccupiesSpace is Mobile)
 				exitingActors[other] = new ExitingActorState(exit);
 
-			SetEnabled(self, !IsTraitDisabled);
+			SetEnabled(self, exitingActors.Count > 0);
 		}
 
 		void ITick.Tick(Actor self)
@@ -141,7 +144,7 @@ namespace OpenRA.Mods.RA2.Traits
 					exitingActors.Remove(a);
 			}
 
-			var rampOccupied = self.World.ActorMap.GetActorsAt(exit).Any(a => a != self);
+			var rampOccupied = self.World.ActorMap.GetActorsAt(exit).Any(a => a != self && !a.Info.HasTraitInfo<AircraftInfo>());
 			SetEnabled(self, exitingActors.Count > 0 || rampOccupied);
 		}
 

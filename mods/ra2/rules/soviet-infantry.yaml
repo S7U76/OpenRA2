@@ -115,7 +115,7 @@ shk:
 	Buildable:
 		Queue: Infantry
 		Prerequisites: ~nahand
-		BuildPaletteOrder: 90
+		BuildPaletteOrder: 50
 		Description: Special armored unit using electricity.\n  Strong vs Infantry, Light armor\n  Weak vs Tanks, Aircraft\nSpecial ability: Charge tesla coils
 	Valued:
 		Cost: 500
@@ -176,7 +176,7 @@ terror:
 	Inherits@MC: ^MindControllable
 	Buildable:
 		Queue: Infantry
-		BuildPaletteOrder: 80
+		BuildPaletteOrder: 70
 		Prerequisites: naradr, ~infantry.cuba
 		Description: Carries C4 charges taped to his body and kamikazes enemies\nblowing them up quickly and efficiently.\n  Strong vs Ground units\n  Weak vs Aircraft
 	Valued:
@@ -231,7 +231,7 @@ deso:
 	Inherits@MC: ^MindControllable
 	Buildable:
 		Queue: Infantry
-		BuildPaletteOrder: 120
+		BuildPaletteOrder: 80
 		Prerequisites: naradr, ~infantry.iraq
 		Description: Carries a radiation-emitting weapon.\nCan deploy for area-of-effect damage.\n  Strong vs Infantry, Light armor\n  Weak vs Tanks, Aircraft
 	Valued:
@@ -301,7 +301,7 @@ ivan:
 	Inherits@MC: ^MindControllable
 	Buildable:
 		Queue: Infantry
-		BuildPaletteOrder: 100
+		BuildPaletteOrder: 60
 		Prerequisites: naradr, ~nahand
 		Description: Specialist for explosives. Can plant a Bomb on anything, even Cows.
 	Valued:
@@ -353,7 +353,7 @@ ivan:
 civan:
 	Inherits: ivan
 	Buildable:
-		BuildPaletteOrder: 180
+		BuildPaletteOrder: 110
 		Prerequisites: ~nahand, ~allies.tech.infiltrated
 		Description: Specialist for explosives. Can plant a Bomb on anything, even Cows. Can teleport on anywhere on the map.
 	Tooltip:
@@ -398,7 +398,7 @@ yuri:
 	Inherits@2: ^Parachutable
 	Buildable:
 		Queue: Infantry
-		BuildPaletteOrder: 140
+		BuildPaletteOrder: 100
 		Prerequisites: natech, ~nahand
 		Description: Psychic infantry. Can mind control enemy units.\nCan be deployed to unleash a powerful psychic wave.\n  Strong vs Infantry, Vehicles\n  Weak vs Terror Drones, Aircraft, Buildings
 	Valued:

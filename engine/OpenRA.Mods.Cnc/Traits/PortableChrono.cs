@@ -12,6 +12,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenRA.Activities;
 using OpenRA.Graphics;
 using OpenRA.Mods.Cnc.Activities;
 using OpenRA.Mods.Common.Activities;
@@ -109,7 +110,7 @@ namespace OpenRA.Mods.Cnc.Traits
 		public override object Create(ActorInitializer init) { return new PortableChrono(init.Self, this); }
 	}
 
-	sealed class PortableChrono : PausableConditionalTrait<PortableChronoInfo>, IIssueOrder, IResolveOrder, ITick, ISelectionBar, IOrderVoice, ISync
+	sealed class PortableChrono : PausableConditionalTrait<PortableChronoInfo>, IIssueOrder, IResolveOrder, ITick, ISelectionBar, IOrderVoice, IProductionRallyMover, ITeleportMover, ISync
 	{
 		readonly Actor self;
 		readonly IMove move;
@@ -193,6 +194,40 @@ namespace OpenRA.Mods.Cnc.Traits
 					self.QueueActivity(move.MoveTo(cell, 5, targetLineColor: Info.TargetLineColor));
 				self.ShowTargetLines();
 			}
+		}
+
+		public bool SkipsCreationReturnToCell => !IsTraitDisabled && Info.TeleportOnMove;
+
+		public bool UsesTeleportMovement => !IsTraitDisabled && Info.TeleportOnMove;
+
+		public Activity CreateTeleportActivity(Actor self, CPos destination, Color? targetLineColor = null)
+		{
+			var maxDistance = Info.HasDistanceLimit ? Info.MaxDistance : (int?)null;
+			var wait = new WaitFor(() => CanTeleport);
+			if (maxDistance != null)
+				wait.Queue(move.MoveWithinRange(Target.FromCell(self.World, destination), WDist.FromCells(maxDistance.Value),
+					targetLineColor: targetLineColor ?? Info.TargetLineColor));
+
+			wait.Queue(new Teleport(self, destination, maxDistance, Info.KillCargo, Info.FlashScreen, Info.ChronoshiftSound));
+			return wait;
+		}
+
+		public bool QueueRallyMove(Actor self, List<CPos> exitLocations)
+		{
+			if (IsTraitDisabled || !Info.TeleportOnMove || exitLocations.Count == 0)
+				return false;
+
+			var maxDistance = Info.HasDistanceLimit ? Info.MaxDistance : (int?)null;
+			foreach (var cell in exitLocations)
+			{
+				self.QueueActivity(new WaitFor(() => CanTeleport));
+				if (maxDistance != null)
+					self.QueueActivity(move.MoveWithinRange(Target.FromCell(self.World, cell), WDist.FromCells(maxDistance.Value), targetLineColor: Info.TargetLineColor));
+
+				self.QueueActivity(new Teleport(self, cell, maxDistance, Info.KillCargo, Info.FlashScreen, Info.ChronoshiftSound));
+			}
+
+			return true;
 		}
 
 		string IOrderVoice.VoicePhraseForOrder(Actor self, Order order)

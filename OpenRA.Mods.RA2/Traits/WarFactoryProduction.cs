@@ -63,12 +63,26 @@ namespace OpenRA.Mods.RA2.Traits
 			return leavingFactory || distance >= 576 || Math.Abs(heightDifference) >= 208;
 		}
 
+		protected override WVec GetSpawnOffset(Actor self, ActorInfo producee, ExitInfo exitinfo)
+		{
+			// Aircraft produced from War Factories (Kirov, Night Hawk, Floating Disc) rise from the center of the open bay,
+			// sandwiched between the back interior overlay (UnderRoofDoorAnim) and front wall overlay (RoofDeployingAnim).
+			if (producee.HasTraitInfo<AircraftInfo>())
+				return WVec.Zero;
+
+			return base.GetSpawnOffset(self, producee, exitinfo);
+		}
+
 		protected override void QueueProductionMove(Actor self, Actor newUnit, IMove move, List<CPos> exitLocations)
 		{
 			// BuildingClass::Mission_Unload: clear the door (4,1) before following the rally order.
 			if (newUnit.OccupiesSpace is Mobile mobile)
 			{
 				newUnit.QueueActivity(mobile.WrapMove(new FactoryMove(newUnit, self.Location + new CVec(5, 1), true)));
+				// Harvesters auto-harvest after clearing the factory door rather than driving to a combat rally point.
+				if (newUnit.Info.HasTraitInfo<HarvesterInfo>())
+					return;
+
 				// The default production move would return a ground unit to the door when no rally is set.
 				if (Rally == null || Rally.Path.Count == 0) return;
 			}
@@ -210,7 +224,12 @@ namespace OpenRA.Mods.RA2.Traits
 					: JumpjetCellPosition.Nearby(point, world.WorldTick, map.MapSize.X + map.MapSize.Y, CanEnter, Preferred);
 				if (destination.HasValue)
 				{
+					var resumeHarvest = actor.TraitOrDefault<Harvester>() != null
+						&& actor.CurrentActivity != null
+						&& actor.CurrentActivity.ActivitiesImplementing<FindAndDeliverResources>().Any();
 					actor.QueueActivity(false, mobile.WrapMove(new FactoryMove(actor, Cell(destination.Value), false)));
+					if (resumeHarvest)
+						actor.QueueActivity(true, new FindAndDeliverResources(actor));
 				}
 			}
 

@@ -191,20 +191,25 @@ namespace OpenRA.Mods.Common.Traits
 		public Actor ClosestProc(Actor self, Actor ignore)
 		{
 			// Find all refineries and their occupancy count:
-			// Exclude refineries with too many harvesters clogging the delivery location.
-			var refineries = self.World.ActorsWithTrait<IAcceptResources>()
-				.Where(r => r.Actor != ignore && r.Actor.Owner == self.Owner && IsAcceptableProcType(r.Actor))
+			// Prefer refineries below MaxUnloadQueue, falling back to all owned refineries if every dock is busy.
+			var allRefineries = self.World.ActorsWithTrait<IAcceptResources>()
+				.Where(r => r.Actor != ignore && !r.Actor.IsDead && r.Actor.IsInWorld && r.Actor.Owner == self.Owner && IsAcceptableProcType(r.Actor))
 				.Select(r => new
 				{
 					Location = r.Actor.World.Map.CellContaining(r.Trait.DeliveryPosition),
 					Actor = r.Actor,
 					Occupancy = self.World.ActorsHavingTrait<Harvester>(h => h.LinkedProc == r.Actor).Count()
 				})
-				.Where(r => r.Occupancy < Info.MaxUnloadQueue)
-				.ToDictionary(r => r.Location);
+				.ToList();
 
-			if (refineries.Count == 0)
+			if (allRefineries.Count == 0)
 				return null;
+
+			var preferred = allRefineries.Where(r => r.Occupancy < Info.MaxUnloadQueue).ToList();
+			var candidates = preferred.Count > 0 ? preferred : allRefineries;
+			var refineries = candidates
+				.GroupBy(r => r.Location)
+				.ToDictionary(g => g.Key, g => g.OrderBy(r => r.Occupancy).First());
 
 			// Start a search from each refinery's delivery location:
 			var path = mobile.PathFinder.FindPathToTargetCells(

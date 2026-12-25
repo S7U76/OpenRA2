@@ -497,6 +497,12 @@ namespace OpenRA.Mods.Common.Traits
 		Activity WrapMove(Activity moveInner);
 	}
 
+	public interface ITeleportMover
+	{
+		bool UsesTeleportMovement { get; }
+		Activity CreateTeleportActivity(Actor self, CPos destination, Color? targetLineColor = null);
+	}
+
 	public interface IAircraftCenterPositionOffset
 	{
 		WVec PositionOffset { get; }

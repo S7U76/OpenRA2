@@ -49,5 +49,27 @@ namespace OpenRA.Test
 			var info = new WithRa2VoxelUnitInfo();
 			Assert.That(WithRa2VoxelUnit.ResolveDepthOffset(info.DepthOffset, bodyBottomY), Is.EqualTo(expectedDepth));
 		}
+
+		[Test]
+		public void ResolveAirborneDepthOffsetClearsBuildingsWithoutAffectingGroundUnits()
+		{
+			const float GroundDepth = 33f;
+
+			// Ground units (height == 0) keep exact infantry-parity depth.
+			Assert.That(WithRa2VoxelUnit.ResolveAirborneDepthOffset(GroundDepth, 0), Is.EqualTo(GroundDepth));
+
+			// Rising Kirov clearing War Factory roof (height = 2000) clears War Factory Offset.Z = 70.
+			var roofClearDepth = WithRa2VoxelUnit.ResolveAirborneDepthOffset(GroundDepth, 2000);
+			Assert.That(roofClearDepth, Is.GreaterThan(70f));
+
+			// Cruising Kirov (height = 5600) clears even tallest civilian/tech skyscrapers (Offset.Z = 100).
+			var cruiseDepth = WithRa2VoxelUnit.ResolveAirborneDepthOffset(GroundDepth, 5600);
+			Assert.That(cruiseDepth, Is.GreaterThan(100f));
+
+			// Trimmed Kirov (groundDepth ~24.5) spawns behind War Factory front wall (Offset.Z = 56) at height = 0,
+			// then clears Offset.Z = 56 cleanly once above the glass wall rim (height = 1600).
+			Assert.That(WithRa2VoxelUnit.ResolveAirborneDepthOffset(24.5f, 0), Is.LessThan(56f));
+			Assert.That(WithRa2VoxelUnit.ResolveAirborneDepthOffset(24.5f, 1600), Is.GreaterThan(56f));
+		}
 	}
 }

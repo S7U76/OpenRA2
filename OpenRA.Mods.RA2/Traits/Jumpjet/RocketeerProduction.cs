@@ -207,15 +207,6 @@ namespace OpenRA.Mods.RA2.Traits
 					? self.World.Map.CenterOfCell(Rally.Path[0]) : spawnPosition));
 				inits = specific;
 			}
-			else if (exitinfo != null && producee.HasTraitInfo<MobileInfo>())
-			{
-				// Match RA2 BuildingClass::Mission_Unload 0.5x factory exit speed (same as WarFactoryProduction).
-				var specific = new TypeDictionary();
-				foreach (var init in inits)
-					specific.Add(init);
-				specific.Add(new CreationExitSpeedPercentageInit(50));
-				inits = specific;
-			}
 
 			base.DoProduction(self, producee, exitinfo, productionType, inits);
 		}

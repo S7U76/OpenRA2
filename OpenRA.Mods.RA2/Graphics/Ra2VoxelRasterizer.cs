@@ -693,14 +693,46 @@ namespace OpenRA.Mods.RA2.Graphics
 			var dstX = (int)centerX - (w / 2);
 			var dstY = (int)centerY - (h / 2);
 
-			var pixels = new byte[w * h];
+			// Trim empty transparent borders around the projected 3D bounding box so GPU depth
+			// (bodyBottomY in WithRa2VoxelUnit), mouse bounds, and atlas packing match actual pixels.
+			var minX = w;
+			var minY = h;
+			var maxX = -1;
+			var maxY = -1;
 			for (var y = 0; y < h; y++)
-				Buffer.BlockCopy(canvas, (srcY + y) * canvasDim + srcX, pixels, y * w, w);
+			{
+				var rowOff = (srcY + y) * canvasDim + srcX;
+				for (var x = 0; x < w; x++)
+				{
+					if (canvas[rowOff + x] == 0)
+						continue;
 
-			// SpriteRenderable places sprite top-left at: actorCenter - (w/2, h/2) + sprite.Offset.
-			// Setting sprite.Offset = (dstX + w/2, dstY + h/2) = ((int)centerX, (int)centerY) lands top-left at (dstX, dstY).
-			var spriteOffset = new float3(dstX + (w / 2), dstY + (h / 2), 0f);
-			return new Ra2VoxelRasterResult(pixels, new Size(w, h), spriteOffset, dstX, dstY);
+					if (x < minX)
+						minX = x;
+					if (x > maxX)
+						maxX = x;
+					if (y < minY)
+						minY = y;
+					if (y > maxY)
+						maxY = y;
+				}
+			}
+
+			if (maxX < minX || maxY < minY)
+				return new Ra2VoxelRasterResult(Array.Empty<byte>(), new Size(0, 0), float3.Zero, 0, 0);
+
+			var trimW = maxX - minX + 1;
+			var trimH = maxY - minY + 1;
+			var trimDstX = dstX + minX;
+			var trimDstY = dstY + minY;
+
+			var pixels = new byte[trimW * trimH];
+			for (var y = 0; y < trimH; y++)
+				Buffer.BlockCopy(canvas, (srcY + minY + y) * canvasDim + srcX + minX, pixels, y * trimW, trimW);
+
+			// SpriteRenderable places sprite top-left at: actorCenter - (trimW/2, trimH/2) + sprite.Offset.
+			var spriteOffset = new float3(trimDstX + (trimW / 2), trimDstY + (trimH / 2), 0f);
+			return new Ra2VoxelRasterResult(pixels, new Size(trimW, trimH), spriteOffset, trimDstX, trimDstY);
 		}
 
 		static uint PackFixed(int x, int y)

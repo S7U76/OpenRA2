@@ -134,6 +134,7 @@ zep:
 		Bounds: 2413, 2896, 0, -482
 	Aircraft:
 		CruiseAltitude: 5600
+		AltitudeVelocity: 45
 		TurnSpeed: 8
 		Speed: 25
 		Voice: Move
@@ -223,7 +224,7 @@ orca:
 	Buildable:
 		Queue: Aircraft
 		BuildPaletteOrder: 180
-		Prerequisites: ~aircraft.harrier
+		Prerequisites: ~aircraft.allies, ~!aircraft.korea
 		Description: Fast assault fighter\n  Strong vs Buildings, Vehicles\n  Weak vs Infantry, Aircraft
 	Aircraft:
 		TurnSpeed: 12
@@ -354,6 +355,7 @@ pdplane:
 	Aircraft:
 		Repulsable: false
 		CruiseAltitude: 5600
+		UseBuildingClearance: false
 		TurnSpeed: 8
 		Speed: 225
 	Health:

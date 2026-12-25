@@ -17,6 +17,12 @@ using OpenRA.Traits;
 
 namespace OpenRA.Mods.Common.Traits
 {
+	public interface IProductionRallyMover
+	{
+		bool SkipsCreationReturnToCell => false;
+		bool QueueRallyMove(Actor self, List<CPos> exitLocations);
+	}
+
 	[Desc("This unit has access to build queues.")]
 	public class ProductionInfo : PausableConditionalTraitInfo
 	{
@@ -59,7 +65,7 @@ namespace OpenRA.Mods.Common.Traits
 			if (exitinfo != null && self.OccupiesSpace != null && producee.HasTraitInfo<IOccupySpaceInfo>())
 			{
 				exit = self.Location + exitinfo.ExitCell;
-				var spawn = self.CenterPosition + exitinfo.SpawnOffset;
+				var spawn = self.CenterPosition + GetSpawnOffset(self, producee, exitinfo);
 				var to = self.World.Map.CenterOfCell(exit);
 
 				WAngle initialFacing;
@@ -107,8 +113,17 @@ namespace OpenRA.Mods.Common.Traits
 			});
 		}
 
+		protected virtual WVec GetSpawnOffset(Actor self, ActorInfo producee, ExitInfo exitinfo)
+		{
+			return exitinfo.SpawnOffset;
+		}
+
 		protected virtual void QueueProductionMove(Actor self, Actor newUnit, IMove move, List<CPos> exitLocations)
 		{
+			var rallyMover = newUnit.TraitOrDefault<IProductionRallyMover>();
+			if (rallyMover != null && rallyMover.QueueRallyMove(newUnit, exitLocations))
+				return;
+
 			foreach (var cell in exitLocations)
 				newUnit.QueueActivity(new AttackMoveActivity(newUnit, () =>
 					move is Mobile { UsesRa2GroundMovement: true } mobile

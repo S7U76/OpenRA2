@@ -42,6 +42,10 @@ namespace OpenRA.Mods.Common.Traits.Render
 		[Desc("Palette is a player palette BaseName.")]
 		public readonly bool IsPlayerPalette = false;
 
+		[ConsumedConditionReference]
+		[Desc("Hide the default idle sprite while this condition is active (make/sell animations still render).")]
+		public readonly string HideIdleCondition = null;
+
 		public override object Create(ActorInitializer init) { return new WithSpriteBody(init, this); }
 
 		public virtual IEnumerable<IActorPreview> RenderPreviewSprites(ActorPreviewInitializer init, string image, int facings, PaletteReference p)
@@ -82,8 +86,13 @@ namespace OpenRA.Mods.Common.Traits.Render
 			if (info.ForceToGround)
 				subtractDAT = () => new WVec(0, 0, -init.Self.World.Map.DistanceAboveTerrain(init.Self.CenterPosition).Length);
 
+			bool Hidden() => IsTraitDisabled
+				|| (info.HideIdleCondition != null
+					&& init.Self.IsConditionActive(info.HideIdleCondition)
+					&& DefaultAnimation.CurrentSequence?.Name == NormalizeSequence(init.Self, info.Sequence));
+
 			DefaultAnimation = new Animation(init.World, rs.GetImage(init.Self), baseFacing, Paused);
-			rs.Add(new AnimationWithOffset(DefaultAnimation, subtractDAT, () => IsTraitDisabled), info.Palette, info.IsPlayerPalette, isBody: !info.ForceToGround);
+			rs.Add(new AnimationWithOffset(DefaultAnimation, subtractDAT, Hidden), info.Palette, info.IsPlayerPalette, isBody: !info.ForceToGround);
 
 			// Cache the bounds from the default sequence to avoid flickering when the animation changes
 			boundsAnimation = new Animation(init.World, rs.GetImage(init.Self), baseFacing, Paused);

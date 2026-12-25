@@ -355,6 +355,17 @@ namespace OpenRA.Mods.Common.Traits
 				playerResources.GiveCash(Queue[i].TotalCost - Queue[i].RemainingCost);
 				EndProduction(Queue[i]);
 			}
+
+			// Cancel and refund excess queued items when producer capacity drops (e.g. selling an Air Force HQ).
+			var capacity = ProducerCapacity();
+			if (capacity != int.MaxValue && Queue.Count > capacity)
+			{
+				for (var i = Queue.Count - 1; i >= capacity; i--)
+				{
+					playerResources.GiveCash(Queue[i].TotalCost - Queue[i].RemainingCost);
+					EndProduction(Queue[i]);
+				}
+			}
 		}
 
 		// Producers (e.g. aircraft HQs) may cap how many items can be waiting in this queue.

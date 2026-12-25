@@ -738,8 +738,6 @@ namespace OpenRA.Mods.Common.Widgets
 					}
 
 					var state = queueStates[icon.ProductionQueue];
-					if (state.AtCapacity && icon.Queued.Count > 0)
-						WidgetUtils.DrawSpriteCentered(cantBuild.Image, icon.IconDarkenPalette, icon.Pos + iconOffset);
 
 					// Build progress
 					if (icon.Queued.Count > 0)

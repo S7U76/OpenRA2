@@ -151,7 +151,7 @@
 	Faction@random:
 		Name: Random
 		InternalName: Random
-		RandomFactionMembers: random-allies, random-soviets
+		RandomFactionMembers: america, germany, england, france, korea, cuba, libya, iraq, russia
 		Side: Randoms
 		Description: Random Country\nA random country will be chosen when the game starts.
 	Faction@allies:

@@ -18,6 +18,8 @@ namespace OpenRA.Mods.Common.Traits
 	/// <summary>Use as base class for *Info to subclass of PausableConditionalTrait. (See PausableConditionalTrait.)</summary>
 	public abstract class PausableConditionalTraitInfo : ConditionalTraitInfo
 	{
+		public const string TemporalFrozenCondition = "temporal-frozen";
+
 		[ConsumedConditionReference]
 		[Desc("Boolean expression defining the condition to pause this trait.")]
 		public readonly BooleanExpression PauseOnCondition = null;
@@ -41,16 +43,20 @@ namespace OpenRA.Mods.Common.Traits
 		[Sync]
 		public bool IsTraitPaused { get; private set; }
 
+		bool pauseConditionActive;
+		bool temporalFrozen;
+
 		protected PausableConditionalTrait(InfoType info)
 			: base(info)
 		{
-			IsTraitPaused = info.PausedByDefault;
+			pauseConditionActive = info.PausedByDefault;
+			IsTraitPaused = pauseConditionActive;
 		}
 
 		protected override void Created(Actor self)
 		{
 			base.Created(self);
-			if (Info.PauseOnCondition == null)
+			if (Info.PauseOnCondition == null && !temporalFrozen)
 				TraitResumed(self);
 		}
 
@@ -62,12 +68,26 @@ namespace OpenRA.Mods.Common.Traits
 
 			if (Info.PauseOnCondition != null)
 				yield return new VariableObserver(PauseConditionsChanged, Info.PauseOnCondition.Variables);
+
+			yield return new VariableObserver(TemporalFrozenChanged, new[] { PausableConditionalTraitInfo.TemporalFrozenCondition });
 		}
 
 		void PauseConditionsChanged(Actor self, IReadOnlyDictionary<string, int> conditions)
 		{
+			pauseConditionActive = Info.PauseOnCondition.Evaluate(conditions);
+			UpdatePausedState(self);
+		}
+
+		void TemporalFrozenChanged(Actor self, IReadOnlyDictionary<string, int> conditions)
+		{
+			temporalFrozen = conditions.TryGetValue(PausableConditionalTraitInfo.TemporalFrozenCondition, out var count) && count > 0;
+			UpdatePausedState(self);
+		}
+
+		void UpdatePausedState(Actor self)
+		{
 			var wasPaused = IsTraitPaused;
-			IsTraitPaused = Info.PauseOnCondition.Evaluate(conditions);
+			IsTraitPaused = pauseConditionActive || temporalFrozen;
 
 			if (IsTraitPaused != wasPaused)
 			{

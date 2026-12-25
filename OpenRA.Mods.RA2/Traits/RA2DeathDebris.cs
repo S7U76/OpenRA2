@@ -76,6 +76,9 @@ namespace OpenRA.Mods.RA2.Traits
 
 		void INotifyKilled.Killed(Actor self, AttackInfo attack)
 		{
+			if (attack.Damage.DamageTypes.Contains("TemporalErase"))
+				return;
+
 			SpawnDebris(self);
 		}
 

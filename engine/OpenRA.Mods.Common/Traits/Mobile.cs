@@ -1143,6 +1143,9 @@ namespace OpenRA.Mods.Common.Traits
 
 		Activity ICreationActivity.GetCreationActivity()
 		{
+			if (self.TraitOrDefault<IProductionRallyMover>() is { SkipsCreationReturnToCell: true })
+				return null;
+
 			return returnToCellOnCreation
 				? new ReturnToCellActivity(self, creationActivityDelay, returnToCellOnCreationRecalculateSubCell, creationExitSpeedPercentage)
 				: null;

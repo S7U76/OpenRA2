@@ -399,8 +399,10 @@ naweap:
 	GrantConditionOnProduction@zeppelins:
 		Actors: zep
 		Condition: roof-open
-		Duration: 100
+		Duration: 130
 		ShowSelectionBar: false
+	WithSpriteBody:
+		HideIdleCondition: roof-open
 	WithExitOverlay@door:
 		Sequence: build-door
 		RequiresCondition: !roof-open && !build-incomplete

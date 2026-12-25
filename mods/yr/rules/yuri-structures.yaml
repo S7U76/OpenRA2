@@ -269,6 +269,8 @@ yaweap:
 		Condition: roof-open
 		Duration: 80
 		ShowSelectionBar: false
+	WithSpriteBody:
+		HideIdleCondition: roof-open
 	WithExitOverlay@door:
 		Sequence: build-door
 		RequiresCondition: !roof-open && !build-incomplete

@@ -113,8 +113,11 @@ namespace OpenRA.Mods.Common.Traits
 				}
 
 				var assaultMoving = order.OrderString == "AssaultMove";
+				var teleportMover = self.TraitOrDefault<ITeleportMover>();
 
-				self.QueueActivity(order.Queued, new AttackMoveActivity(self, () => useRa2GroupDrive
+				self.QueueActivity(order.Queued, new AttackMoveActivity(self, () => teleportMover is { UsesTeleportMovement: true }
+					? teleportMover.CreateTeleportActivity(self, targetLocation, Info.TargetLineColor)
+					: useRa2GroupDrive
 					? ra2Mobile.MoveToRa2GroupDrive(targetLocation, WDist.FromCells(8), targetLineColor: Info.TargetLineColor)
 					: move.MoveTo(targetLocation, 8, targetLineColor: Info.TargetLineColor), assaultMoving));
 				self.ShowTargetLines();

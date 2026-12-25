@@ -64,6 +64,7 @@ namespace OpenRA.Mods.Common.Traits
 		const uint ForceSet = 1;
 
 		public List<CPos> Path;
+		public bool HasCustomPath { get; private set; }
 
 		public RallyPointInfo Info;
 		public string PaletteName { get; private set; }
@@ -72,6 +73,7 @@ namespace OpenRA.Mods.Common.Traits
 		public void ResetPath(Actor self)
 		{
 			Path = Info.Path.Select(p => self.Location + p).ToList();
+			HasCustomPath = false;
 		}
 
 		public RallyPoint(Actor self, RallyPointInfo info)
@@ -121,6 +123,7 @@ namespace OpenRA.Mods.Common.Traits
 			if (order.OrderString == "Stop")
 			{
 				Path.Clear();
+				HasCustomPath = false;
 				return;
 			}
 
@@ -131,6 +134,7 @@ namespace OpenRA.Mods.Common.Traits
 				Path.Clear();
 
 			Path.Add(self.World.Map.CellContaining(order.Target.CenterPosition));
+			HasCustomPath = true;
 		}
 
 		public static bool IsForceSet(Order order)

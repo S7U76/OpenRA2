@@ -8,7 +8,7 @@ ggi:
 	Buildable:
 		Queue: Infantry
 		Prerequisites: ~gapile
-		BuildPaletteOrder: 25
+		BuildPaletteOrder: 45
 		Description: Anti-armor and anti-aircraft infantry.\nDeploy to fire heavy missiles at tanks and aircraft.\n  Strong vs Vehicles, Aircraft (deployed)\n  Weak vs Infantry
 	Valued:
 		Cost: 400
@@ -104,7 +104,7 @@ ggi:
 ghost:
 	Buildable:
 		Prerequisites: radar, ~gapile
-		BuildPaletteOrder: 120
+		BuildPaletteOrder: 70
 
 tany:
 	Buildable:

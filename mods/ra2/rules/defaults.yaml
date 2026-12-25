@@ -279,6 +279,7 @@
 		PauseOnCondition: chronodisable
 	ExternalCondition@CHRONODISABLE:
 		Condition: chronodisable
+	Ra2TemporalTarget:
 
 ^MindControllable:
 	MindControllable:
@@ -385,6 +386,7 @@
 		RequiresCondition: chronodisable
 	ExternalCondition@CHRONODISABLE:
 		Condition: chronodisable
+	Ra2TemporalTarget:
 	Explodes:
 		Type: Footprint
 		Weapon: BuildingExplode
@@ -1047,10 +1049,6 @@
 		CanSlide: false
 		IdealSeparation: 1024
 		RepulsionSpeed: 32
-	Hovers@CRUISING:
-		RequiresCondition: cruising
-		BobDistance: -96
-		Ticks: 12
 	WithRa2VoxelUnit:
 		UseActorPitchRoll: true
 	Explodes:

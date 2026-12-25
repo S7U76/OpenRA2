@@ -103,7 +103,7 @@ namespace OpenRA.Mods.Common.Traits
 
 		void INotifyKilled.Killed(Actor self, AttackInfo e)
 		{
-			if (IsTraitDisabled || !self.IsInWorld)
+			if (IsTraitDisabled || !self.IsInWorld || e.Damage.DamageTypes.Contains("TemporalErase"))
 				return;
 
 			if (self.World.SharedRandom.Next(100) > Info.Chance)

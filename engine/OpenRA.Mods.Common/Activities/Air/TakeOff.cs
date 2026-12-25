@@ -59,8 +59,10 @@ namespace OpenRA.Mods.Common.Activities
 
 			if (dat.Length < targetAltitude)
 			{
-				// Quick distinct takeoff climb rate: reaches CruiseAltitude in ~20 ticks (under 1 second)
-				var climbRate = Math.Max(aircraft.Info.AltitudeVelocity.Length * 2, targetAltitude / 20);
+				// VTOL aircraft climb at their configured AltitudeVelocity; runway aircraft without FlightDynamics climb quickly.
+				var climbRate = aircraft.Info.VTOL
+					? Math.Max(1, aircraft.Info.AltitudeVelocity.Length)
+					: Math.Max(aircraft.Info.AltitudeVelocity.Length * 2, targetAltitude / 20);
 				var deltaZ = Math.Min(climbRate, targetAltitude - dat.Length);
 
 				if (aircraft.Info.VTOL)

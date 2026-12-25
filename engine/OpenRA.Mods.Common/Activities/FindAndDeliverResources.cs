@@ -35,14 +35,16 @@ namespace OpenRA.Mods.Common.Activities
 		HarvestResource harvestActivity;
 
 		public bool LastSearchFailed { get; private set; }
+		public CPos? LastHarvestedCell => lastHarvestedCell;
 
-		public FindAndDeliverResources(Actor self, Actor deliverActor = null)
+		public FindAndDeliverResources(Actor self, Actor deliverActor = null, CPos? resumeHarvestCell = null)
 		{
 			harv = self.Trait<Harvester>();
 			harvInfo = self.Info.TraitInfo<HarvesterInfo>();
 			mobile = self.Trait<Mobile>();
 			claimLayer = self.World.WorldActor.Trait<ResourceClaimLayer>();
 			this.deliverActor = deliverActor;
+			lastHarvestedCell = resumeHarvestCell;
 		}
 
 		public FindAndDeliverResources(Actor self, CPos orderLocation)
@@ -118,6 +120,7 @@ namespace OpenRA.Mods.Common.Activities
 				return false;
 			}
 
+			var retriedAfterWait = hasWaited;
 			hasWaited = false;
 
 			// Scan for resources. If no resources are found near the current field, search near the refinery
@@ -155,9 +158,12 @@ namespace OpenRA.Mods.Common.Activities
 					}
 				}
 
-				// When no ore is found and harvester is empty, move off refinery (if on one) then enter MISSION_GUARD (idle).
+				// Wait once and retry before going idle so transient claims or traffic never stall an active harvester.
 				if (harvInfo.IdleWhenNoResources && harv.IsEmpty)
 				{
+					if (!retriedAfterWait)
+						return false;
+
 					if (!queuedUnblock)
 						return true;
 
@@ -196,27 +202,50 @@ namespace OpenRA.Mods.Common.Activities
 			}
 
 			// Determine where to search from and how far to search:
-			var procLoc = GetSearchFromProcLocation();
+			var procLoc = GetSearchFromProcLocation(self);
 			var searchFromLoc = lastHarvestedCell ?? procLoc ?? self.Location;
 			var searchRadius = lastHarvestedCell.HasValue ? harvInfo.SearchFromHarvesterRadius : harvInfo.SearchFromProcRadius;
 
-			var searchRadiusSquared = searchRadius * searchRadius;
+			// 1. Prefer resources within the local search radius.
+			var cell = SearchHarvestableCell(self, searchFromLoc, procLoc, searchRadius, BlockedByActor.Stationary);
+			if (cell.HasValue)
+				return cell;
 
+			// 2. If searching around the last harvested field failed, check near the refinery.
+			if (lastHarvestedCell.HasValue && procLoc.HasValue && procLoc.Value != lastHarvestedCell.Value)
+			{
+				cell = SearchHarvestableCell(self, procLoc.Value, procLoc, harvInfo.SearchFromProcRadius, BlockedByActor.Stationary);
+				if (cell.HasValue)
+					return cell;
+			}
+
+			// 3. Fall back to a map-wide search so harvesters never stall idle when ore lies beyond the local radius
+			// or when stationary friendly traffic sits near the refinery or factory exit.
+			cell = SearchHarvestableCell(self, procLoc ?? self.Location, procLoc, null, BlockedByActor.Stationary);
+			if (cell.HasValue)
+				return cell;
+
+			return SearchHarvestableCell(self, procLoc ?? self.Location, procLoc, null, BlockedByActor.Immovable);
+		}
+
+		CPos? SearchHarvestableCell(Actor self, CPos searchFromLoc, CPos? procLoc, int? maxRadius, BlockedByActor blockedBy)
+		{
+			var searchRadiusSquared = maxRadius.HasValue ? (long)maxRadius.Value * maxRadius.Value : 0L;
 			var map = self.World.Map;
 			var procPos = procLoc.HasValue ? (WPos?)map.CenterOfCell(procLoc.Value) : null;
 			var harvPos = self.CenterPosition;
+			var sources = searchFromLoc == self.Location ? new[] { self.Location } : new[] { searchFromLoc, self.Location };
 
-			// Find any harvestable resources:
 			var path = mobile.PathFinder.FindPathToTargetCellByPredicate(
 				self,
-				new[] { searchFromLoc, self.Location },
+				sources,
 				loc =>
 					harv.CanHarvestCell(loc) &&
 					claimLayer.CanClaimCell(self, loc),
-				BlockedByActor.Stationary,
+				blockedBy,
 				loc =>
 				{
-					if ((loc - searchFromLoc).LengthSquared > searchRadiusSquared)
+					if (maxRadius.HasValue && (loc - searchFromLoc).LengthSquared > searchRadiusSquared)
 						return PathGraph.PathCostForInvalidPath;
 
 					// Add a cost modifier to harvestable cells to prefer resources that are closer to the refinery.
@@ -268,10 +297,13 @@ namespace OpenRA.Mods.Common.Activities
 				yield return new TargetLineNode(Target.FromActor(deliverActor), harvInfo.DeliverLineColor);
 		}
 
-		CPos? GetSearchFromProcLocation()
+		CPos? GetSearchFromProcLocation(Actor self)
 		{
 			if (harv.LastLinkedProc != null && !harv.LastLinkedProc.IsDead && harv.LastLinkedProc.IsInWorld)
 				return harv.LastLinkedProc.World.Map.CellContaining(harv.LastLinkedProc.Trait<IAcceptResources>().DeliveryPosition);
+
+			if (harv.LinkedProc == null || harv.LinkedProc.IsDead || !harv.LinkedProc.IsInWorld)
+				harv.ChooseNewProc(self, null);
 
 			if (harv.LinkedProc != null && !harv.LinkedProc.IsDead && harv.LinkedProc.IsInWorld)
 				return harv.LinkedProc.World.Map.CellContaining(harv.LinkedProc.Trait<IAcceptResources>().DeliveryPosition);

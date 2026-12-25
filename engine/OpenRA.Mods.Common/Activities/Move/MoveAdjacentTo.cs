@@ -20,6 +20,7 @@ namespace OpenRA.Mods.Common.Activities
 	public class MoveAdjacentTo : Activity
 	{
 		protected readonly Mobile Mobile;
+		protected readonly ITeleportMover TeleportMover;
 		readonly Color? targetLineColor;
 
 		protected Target Target => useLastVisibleTarget ? lastVisibleTarget : target;
@@ -34,6 +35,7 @@ namespace OpenRA.Mods.Common.Activities
 			this.target = target;
 			this.targetLineColor = targetLineColor;
 			Mobile = self.Trait<Mobile>();
+			TeleportMover = self.TraitOrDefault<ITeleportMover>();
 			ChildHasPriority = false;
 
 			// The target may become hidden between the initial order request and the first tick (e.g. if queued)
@@ -66,8 +68,40 @@ namespace OpenRA.Mods.Common.Activities
 			lastVisibleTargetLocation = self.World.Map.CellContaining(target.CenterPosition);
 		}
 
+		protected virtual CPos? SelectTeleportDestination(Actor self)
+		{
+			CPos? best = null;
+			var bestDistSq = long.MaxValue;
+			var map = self.World.Map;
+			foreach (var cell in Util.AdjacentCells(self.World, Target))
+			{
+				if (!map.ContainsPlayableCell(cell) || (!self.Owner.IsBot && !self.Owner.Shroud.IsExplored(cell)))
+					continue;
+
+				if (!Mobile.CanStayInCell(cell) || !Mobile.CanEnterCell(cell, self))
+					continue;
+
+				var distSq = (map.CenterOfCell(cell) - self.CenterPosition).HorizontalLengthSquared;
+				if (distSq < bestDistSq)
+				{
+					bestDistSq = distSq;
+					best = cell;
+				}
+			}
+
+			return best;
+		}
+
 		protected virtual Activity CreateMoveActivity(Actor self)
 		{
+			if (TeleportMover is { UsesTeleportMovement: true })
+			{
+				var dest = SelectTeleportDestination(self);
+				return dest.HasValue && dest.Value != self.Location
+					? TeleportMover.CreateTeleportActivity(self, dest.Value, targetLineColor)
+					: null;
+			}
+
 			return Mobile.MoveTo(check => CalculatePathToTarget(self, check));
 		}
 

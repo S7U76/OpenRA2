@@ -294,9 +294,6 @@ gaairc:
 		Prerequisite: radar
 	ProvidesPrerequisite@allies:
 		Prerequisite: aircraft.allies
-	ProvidesPrerequisite@harrier:
-		Prerequisite: aircraft.harrier
-		Factions: america, germany, england, france
 	ProvidesPrerequisite@korea:
 		Prerequisite: aircraft.korea
 		Factions: korea
@@ -473,8 +470,10 @@ gaweap:
 	GrantConditionOnProduction@zeppelins:
 		Actors: zep
 		Condition: roof-open
-		Duration: 100
+		Duration: 130
 		ShowSelectionBar: false
+	WithSpriteBody:
+		HideIdleCondition: roof-open
 	WithExitOverlay@top-vehicles:
 		Sequence: build-top
 		Body: body
@@ -970,7 +969,7 @@ gaspysat:
 		RequiresCondition: !lowpower
 	RevealsMap:
 		OwnerOnly: true
-		RequiresCondition: !lowpower && !build-incomplete
+		RequiresCondition: !lowpower
 		RevealGeneratedShroud: false
 		ReshroudOnDisable: true
 		EnableNotification: SpyUplinkOn

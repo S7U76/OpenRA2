@@ -20,7 +20,7 @@ boris:
 	Buildable:
 		Queue: Infantry
 		BuildLimit: 1
-		BuildPaletteOrder: 130
+		BuildPaletteOrder: 90
 		Prerequisites: natech, ~nahand
 		Description: Elite Soviet hero commando armed with a heavy AKM\nand anti-building laser airstrike designator.\nImmune to mind control.\n  Strong vs Infantry, Vehicles, Buildings\n  Weak vs Aircraft\n\nMaximum 1 can be trained.
 	Valued:

@@ -364,6 +364,12 @@ namespace OpenRA.Mods.Common.Activities
 				target = Target.Invalid;
 		}
 
+		public override IEnumerable<Target> GetTargets(Actor self)
+		{
+			if (CurrentTarget.IsValidFor(self))
+				yield return CurrentTarget;
+		}
+
 		public override IEnumerable<TargetLineNode> TargetLineNodes(Actor self)
 		{
 			if (targetLineColor != null)

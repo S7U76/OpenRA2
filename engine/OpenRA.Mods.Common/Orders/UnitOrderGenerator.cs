@@ -66,14 +66,17 @@ namespace OpenRA.Mods.Common.Orders
 			}
 
 			var queued = mi.Modifiers.HasModifier(Modifiers.Shift);
-			var moveOrders = orders.Where(o => o.Order.OrderID == "Move").ToList();
-			if (moveOrders.Count > 1)
+			var groupMoveOrders = orders
+				.Where(o => o.Order.OrderID is "Move" or "PortableChronoTeleport")
+				.ToList();
+			var moveOrderCount = groupMoveOrders.Count(o => o.Order.OrderID == "Move");
+			if (groupMoveOrders.Count > 1)
 			{
-				var distributed = GroupMovement.DistributeDestinations(world, moveOrders.Select(o => o.Actor).ToList(), cell,
+				var distributed = GroupMovement.DistributeDestinations(world, groupMoveOrders.Select(o => o.Actor).ToList(), cell,
 					ra2GroundMove: !queued);
 				orders = orders.Select(o =>
 				{
-					if (o.Order.OrderID == "Move" && distributed.TryGetValue(o.Actor, out var dest))
+					if (o.Order.OrderID is "Move" or "PortableChronoTeleport" && distributed.TryGetValue(o.Actor, out var dest))
 						return new UnitOrderResult(o.Actor, o.Order, o.Trait, o.Cursor, Target.FromCell(world, dest));
 
 					return o;
@@ -83,11 +86,11 @@ namespace OpenRA.Mods.Common.Orders
 			foreach (var o in orders)
 			{
 				var order = CheckSameOrder(o.Order, o.Trait.IssueOrder(o.Actor, o.Order, o.Target, queued));
-				if (!queued && moveOrders.Count > 1 && order is { OrderString: "Move", ExtraData: 0 } &&
+				if (!queued && moveOrderCount > 1 && order is { OrderString: "Move", ExtraData: 0 } &&
 					o.Trait is Mobile { UsesRa2GroupArrival: true })
 				{
 					order.ExtraData = Mobile.Ra2GroupArrivalOrderFlag;
-					if (moveOrders.Count <= Mobile.Ra2GroupDriveOrderLimit)
+					if (moveOrderCount <= Mobile.Ra2GroupDriveOrderLimit)
 						order.ExtraData |= Mobile.Ra2GroupDriveOrderFlag;
 				}
 

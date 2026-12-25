@@ -172,17 +172,29 @@ yaweap:
 	build-air-open:
 		Filename: ygweap_3.shp
 		ShadowStart: 2
+		ZOffset: 256
+		Offset: -30, -60, 56
+		DepthSprite:
 	damaged-air-open:
 		Filename: ygweap_3.shp
 		Start: 1
 		ShadowStart: 3
+		ZOffset: 256
+		Offset: -30, -60, 56
+		DepthSprite:
 	build-air-inside:
 		Filename: ygweap_4.shp
 		ShadowStart: 2
+		ZOffset: -1536
+		Offset: -30, -60, 1
+		DepthSprite:
 	damaged-air-inside:
 		Filename: ygweap_4.shp
 		Start: 1
 		ShadowStart: 3
+		ZOffset: -1536
+		Offset: -30, -60, 1
+		DepthSprite:
 	bib:
 		Filename: ygweapbb.shp
 		ShadowStart: 3
