@@ -111,6 +111,19 @@ static class Program
 		return Path.Combine(configRoot, "openra2");
 	}
 
+	internal static string ResolveActiveSupportDir(string rootDir)
+	{
+		var supportDir = GetSupportDir(rootDir);
+		if (File.Exists(Path.Combine(supportDir, "Content", "ReleaseArt", "current", "uibits", "ra2-skirmish.png")))
+			return supportDir;
+
+		var standaloneDir = GetDefaultStandaloneSupportDir();
+		if (File.Exists(Path.Combine(standaloneDir, "Content", "ReleaseArt", "current", "uibits", "ra2-skirmish.png")))
+			return standaloneDir;
+
+		return supportDir;
+	}
+
 	internal static bool HasImportedAssets(string rootDir)
 	{
 		var supportDir = GetSupportDir(rootDir);
@@ -181,6 +194,7 @@ static class Program
 
 		devPsi.ArgumentList.Add($"Game.Mod={modId}");
 		devPsi.ArgumentList.Add("Engine.EngineDir=..");
+		devPsi.ArgumentList.Add($"Engine.SupportDir={ResolveActiveSupportDir(rootDir)}");
 		if (File.Exists(launchPath))
 			devPsi.ArgumentList.Add($"Engine.LaunchPath={launchPath}");
 		devPsi.ArgumentList.Add($"Engine.ModSearchPaths={modsPath},./mods");

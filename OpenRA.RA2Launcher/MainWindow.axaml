@@ -88,24 +88,47 @@
       <Grid Grid.Row="1" Margin="34,24" MaxWidth="1280">
         <!-- Tab 1: Games -->
         <Grid x:Name="GamesPanel" RowDefinitions="Auto,*" IsVisible="True">
-          <!-- Missing Retail Assets Prompt Banner -->
-          <Border x:Name="MissingAssetsBanner"
-                  Grid.Row="0"
-                  IsVisible="False"
-                  Background="#1C1914"
-                  BorderBrush="#5C4418"
-                  BorderThickness="1"
-                  CornerRadius="10"
-                  Padding="16,10"
-                  Margin="0,0,0,18">
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
-                <TextBlock Text="Retail game files not imported yet" FontSize="13" FontWeight="SemiBold" Foreground="#FBBF24" />
-                <TextBlock Text="Select your official Red Alert 2 / Yuri's Revenge installation folder to extract required game assets locally." FontSize="12" Foreground="#CBD5E1" />
-              </StackPanel>
-              <Button Grid.Column="1" Classes="surface-btn" Content="Import Game Files..." VerticalAlignment="Center" Margin="16,0,0,0" Click="OnImportGameClick" />
-            </Grid>
-          </Border>
+          <StackPanel Grid.Row="0">
+            <!-- GitHub Update Available Banner -->
+            <Border x:Name="UpdateBanner"
+                    IsVisible="False"
+                    Background="#111C2D"
+                    BorderBrush="#2563EB"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="16,10"
+                    Margin="0,0,0,14">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                  <TextBlock x:Name="UpdateBannerTitle" Text="Update available" FontSize="13" FontWeight="SemiBold" Foreground="#60A5FA" />
+                  <TextBlock x:Name="UpdateBannerSubtitle" Text="A newer release of OpenRA2 is available on GitHub." FontSize="12" Foreground="#CBD5E1" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="16,0,0,0">
+                  <Button x:Name="UpdateNowBtn" Classes="yr-launch" Height="34" MinWidth="112" FontSize="12.5" Content="Update Now" Click="OnUpdateNowClick" />
+                  <Button Classes="surface-btn" Content="Release Notes" Click="OnReleaseNotesClick" />
+                  <Button Classes="surface-btn" Content="×" Padding="10,6" ToolTip.Tip="Dismiss this version" Click="OnDismissUpdateClick" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <!-- Missing Retail Assets Prompt Banner -->
+            <Border x:Name="MissingAssetsBanner"
+                    IsVisible="False"
+                    Background="#1C1914"
+                    BorderBrush="#5C4418"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="16,10"
+                    Margin="0,0,0,18">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                  <TextBlock Text="Retail game files not imported yet" FontSize="13" FontWeight="SemiBold" Foreground="#FBBF24" />
+                  <TextBlock Text="Select your official Red Alert 2 / Yuri's Revenge installation folder to extract required game assets locally." FontSize="12" Foreground="#CBD5E1" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="surface-btn" Content="Import Game Files..." VerticalAlignment="Center" Margin="16,0,0,0" Click="OnImportGameClick" />
+              </Grid>
+            </Border>
+          </StackPanel>
 
           <Grid Grid.Row="1" ColumnDefinitions="*,24,*" VerticalAlignment="Center" MaxHeight="520">
             <!-- Red Alert 2 Card -->
@@ -301,6 +324,20 @@
                     <TextBlock Text="Play retail menu themes on hover and subtle feedback sounds." FontSize="12" Foreground="#94A0B8" />
                   </StackPanel>
                   <ToggleSwitch x:Name="AudioEnabledToggle" Grid.Column="1" OnContent="" OffContent="" VerticalAlignment="Center" IsCheckedChanged="OnAudioToggleChanged" />
+                </Grid>
+
+                <Border Height="1" Background="#1F2433" />
+
+                <!-- Row 4: Automatic updates -->
+                <Grid ColumnDefinitions="*,Auto" Margin="0,14">
+                  <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="Check for updates on startup" FontSize="13.5" FontWeight="SemiBold" Foreground="#F3F5FA" />
+                    <TextBlock x:Name="UpdateStatusText" Text="Checks GitHub Releases for newer OpenRA2 versions." FontSize="12" Foreground="#94A0B8" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <Button x:Name="CheckUpdatesBtn" Classes="surface-btn" Content="Check Now" Click="OnCheckUpdatesClick" />
+                    <ToggleSwitch x:Name="CheckForUpdatesToggle" OnContent="" OffContent="" VerticalAlignment="Center" IsCheckedChanged="OnCheckForUpdatesChanged" />
+                  </StackPanel>
                 </Grid>
 
                 <Border Height="1" Background="#1F2433" />

@@ -42,6 +42,9 @@ Page custom OriginalGameFilesPage ImportOriginalGameFiles
 !insertmacro MUI_LANGUAGE "English"
 
 Function OriginalGameFilesPage
+	${If} ${FileExists} "$LOCALAPPDATA\OpenRA2\Content\ReleaseArt\current\uibits\ra2-skirmish.png"
+		Abort
+	${EndIf}
 	!insertmacro MUI_HEADER_TEXT "Original game files" "Extract and generate all EA assets from your official game folder"
 	nsDialogs::Create 1018
 	Pop $0

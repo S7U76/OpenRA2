@@ -6,6 +6,7 @@
  */
 #endregion
 
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -47,7 +48,11 @@ public sealed partial class MainWindow : Window
 	int selectedModIndex;
 	bool suppressSettingEvents;
 	bool isImporting;
+	bool isCheckingUpdates;
+	bool isDownloadingUpdate;
+	UpdateInfo? availableUpdate;
 	CancellationTokenSource? savedToastCts;
+	CancellationTokenSource? updateCts;
 
 	Bitmap? ra2BgBitmap;
 	Bitmap? yrBgBitmap;
@@ -84,6 +89,7 @@ public sealed partial class MainWindow : Window
 		UpdateEngineAndImportStatus();
 		UpdateAudioButtonVisual();
 		UpdateGameCardBadges();
+		UpdateStatusText.Text = $"Installed version: {UpdateChecker.GetCurrentVersionLabel(this.rootDir)}";
 
 		KeyDown += OnWindowKeyDown;
 		PropertyChanged += (_, e) =>
@@ -95,6 +101,11 @@ public sealed partial class MainWindow : Window
 					: "M0.5,0.5 L9.5,0.5 L9.5,9.5 L0.5,9.5 Z");
 			}
 		};
+		Opened += (_, _) =>
+		{
+			if (settings.CheckForUpdates && Program.IsStandaloneRelease(this.rootDir))
+				_ = CheckForUpdatesAsync(userInitiated: false);
+		};
 		Closed += OnWindowClosed;
 	}
 
@@ -102,6 +113,8 @@ public sealed partial class MainWindow : Window
 	{
 		savedToastCts?.Cancel();
 		savedToastCts?.Dispose();
+		updateCts?.Cancel();
+		updateCts?.Dispose();
 		music.Dispose();
 		audio.Dispose();
 		ra2BgBitmap?.Dispose();
@@ -507,6 +520,7 @@ public sealed partial class MainWindow : Window
 		suppressSettingEvents = true;
 		CloseOnLaunchToggle.IsChecked = settings.CloseOnLaunch;
 		AudioEnabledToggle.IsChecked = settings.AudioEnabled;
+		CheckForUpdatesToggle.IsChecked = settings.CheckForUpdates;
 		ExtraArgsTextBox.Text = settings.ExtraLaunchArgs;
 		UpdateWindowModeButtons();
 		suppressSettingEvents = false;
@@ -812,6 +826,8 @@ public sealed partial class MainWindow : Window
 		audio.PlayClick();
 		settings.CloseOnLaunch = true;
 		settings.AudioEnabled = true;
+		settings.CheckForUpdates = true;
+		settings.SkippedUpdateVersion = "";
 		settings.WindowMode = "Default";
 		settings.ExtraLaunchArgs = "";
 		audio.Enabled = true;
@@ -820,6 +836,180 @@ public sealed partial class MainWindow : Window
 		UpdateAudioButtonVisual();
 		SyncSettingsControls();
 		ShowSavedToast();
+	}
+
+	void OnCheckForUpdatesChanged(object? sender, RoutedEventArgs e)
+	{
+		if (suppressSettingEvents)
+			return;
+
+		audio.PlayClick();
+		settings.CheckForUpdates = CheckForUpdatesToggle.IsChecked ?? true;
+		settings.Save(rootDir);
+		ShowSavedToast();
+	}
+
+	async void OnCheckUpdatesClick(object? sender, RoutedEventArgs e)
+	{
+		audio.PlayClick();
+		await CheckForUpdatesAsync(userInitiated: true);
+	}
+
+	async Task CheckForUpdatesAsync(bool userInitiated)
+	{
+		if (isCheckingUpdates || isDownloadingUpdate)
+			return;
+
+		isCheckingUpdates = true;
+		CheckUpdatesBtn.IsEnabled = false;
+		if (userInitiated)
+			UpdateStatusText.Text = "Checking GitHub for updates...";
+
+		if (updateCts != null)
+		{
+			await updateCts.CancelAsync();
+			updateCts.Dispose();
+		}
+
+		updateCts = new CancellationTokenSource();
+		var ct = updateCts.Token;
+
+		try
+		{
+			var info = await UpdateChecker.CheckForUpdateAsync(rootDir, ct);
+			var installedLabel = UpdateChecker.GetCurrentVersionLabel(rootDir);
+
+			if (info != null && info.IsUpdateAvailable)
+			{
+				var latestStr = UpdateChecker.FormatVersion(info.LatestVersion);
+				availableUpdate = info;
+				UpdateStatusText.Text = $"Update available: v{latestStr} (installed: {installedLabel})";
+
+				var isSkipped = !userInitiated
+					&& settings.SkippedUpdateVersion.Equals(latestStr, StringComparison.OrdinalIgnoreCase);
+				if (!isSkipped)
+				{
+					UpdateBannerTitle.Text = $"OpenRA2 v{latestStr} is available";
+					UpdateBannerSubtitle.Text = info.CanRunInstallerDirectly
+						? $"You are running {installedLabel}. Click Update Now to download and run the new installer."
+						: $"You are running {installedLabel}. Download the latest package from GitHub Releases.";
+					UpdateNowBtn.Content = info.CanRunInstallerDirectly ? "Update Now" : "Download";
+					UpdateBanner.IsVisible = true;
+				}
+
+				if (userInitiated)
+					SetFooterNotice($"Update available: v{latestStr}", isError: false);
+			}
+			else
+			{
+				availableUpdate = null;
+				UpdateBanner.IsVisible = false;
+				UpdateStatusText.Text = $"You are up to date ({installedLabel}).";
+				if (userInitiated)
+					SetFooterNotice($"OpenRA2 is up to date ({installedLabel}).", isError: false);
+			}
+		}
+		catch (OperationCanceledException)
+		{
+			// Launcher closed or restarted check.
+		}
+		catch (Exception ex)
+		{
+			if (userInitiated)
+			{
+				UpdateStatusText.Text = $"Update check failed: {ex.Message}";
+				SetFooterNotice("Could not reach GitHub to check for updates.", isError: true);
+			}
+		}
+		finally
+		{
+			isCheckingUpdates = false;
+			CheckUpdatesBtn.IsEnabled = true;
+		}
+	}
+
+	async void OnUpdateNowClick(object? sender, RoutedEventArgs e)
+	{
+		if (availableUpdate == null || isDownloadingUpdate)
+			return;
+
+		audio.PlayClick();
+
+		if (!availableUpdate.CanRunInstallerDirectly)
+		{
+			UpdateChecker.OpenUrl(availableUpdate.AssetDownloadUrl ?? availableUpdate.ReleaseUrl);
+			return;
+		}
+
+		isDownloadingUpdate = true;
+		UpdateNowBtn.IsEnabled = false;
+		CheckUpdatesBtn.IsEnabled = false;
+
+		if (updateCts != null)
+		{
+			await updateCts.CancelAsync();
+			updateCts.Dispose();
+		}
+
+		updateCts = new CancellationTokenSource();
+		var ct = updateCts.Token;
+
+		try
+		{
+			var targetUpdate = availableUpdate;
+			var progress = new Progress<double>(p =>
+			{
+				var pct = (int)Math.Round(p * 100);
+				Dispatcher.UIThread.Post(() =>
+				{
+					UpdateBannerSubtitle.Text = $"Downloading {targetUpdate.AssetName}... {pct}%";
+					UpdateNowBtn.Content = $"{pct}%";
+				});
+			});
+
+			UpdateBannerSubtitle.Text = $"Downloading {targetUpdate.AssetName}...";
+			var installerPath = await UpdateChecker.DownloadInstallerAsync(targetUpdate, progress, ct);
+
+			Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true });
+			Close();
+		}
+		catch (OperationCanceledException)
+		{
+			// Canceled on window close.
+		}
+		catch (Exception ex)
+		{
+			UpdateBannerSubtitle.Text = $"Download failed: {ex.Message}";
+			UpdateNowBtn.Content = "Retry";
+			SetFooterNotice("Failed to download update installer.", isError: true);
+		}
+		finally
+		{
+			isDownloadingUpdate = false;
+			UpdateNowBtn.IsEnabled = true;
+			CheckUpdatesBtn.IsEnabled = true;
+		}
+	}
+
+	void OnReleaseNotesClick(object? sender, RoutedEventArgs e)
+	{
+		if (availableUpdate == null)
+			return;
+
+		audio.PlayClick();
+		UpdateChecker.OpenUrl(availableUpdate.ReleaseUrl);
+	}
+
+	void OnDismissUpdateClick(object? sender, RoutedEventArgs e)
+	{
+		audio.PlayClick();
+		if (availableUpdate != null)
+		{
+			settings.SkippedUpdateVersion = UpdateChecker.FormatVersion(availableUpdate.LatestVersion);
+			settings.Save(rootDir);
+		}
+
+		UpdateBanner.IsVisible = false;
 	}
 
 	async void OnImportGameClick(object? sender, RoutedEventArgs e)

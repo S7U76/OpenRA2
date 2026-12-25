@@ -18,6 +18,8 @@ sealed class LauncherSettings
 	public string ExtraLaunchArgs { get; set; } = "";
 	public string ActiveExternalMod { get; set; } = "";
 	public string ContentDirectory { get; set; } = "";
+	public bool CheckForUpdates { get; set; } = true;
+	public string SkippedUpdateVersion { get; set; } = "";
 
 	static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
