@@ -108,6 +108,8 @@ namespace OpenRA.Traits
 	[RequireExplicitImplementation]
 	public interface ITick { void Tick(Actor self); }
 	[RequireExplicitImplementation]
+	public interface IActiveTick { void ActiveTick(Actor self); }
+	[RequireExplicitImplementation]
 	public interface ITickRender { void TickRender(WorldRenderer wr, Actor self); }
 	public interface IRender
 	{
@@ -212,6 +214,7 @@ namespace OpenRA.Traits
 		public ActorMapInfluenceNode Next;
 		public SubCell SubCell;
 		public Actor Actor;
+		public IOccupySpace OccupiesSpace;
 	}
 
 	public struct ActorsAtEnumerator : IEnumerator<Actor>
@@ -554,6 +557,36 @@ namespace OpenRA.Traits
 	public interface ITargetablePositions
 	{
 		IEnumerable<WPos> TargetablePositions(Actor self);
+
+		bool IsSimpleCenterPosition(Actor self) => false;
+
+		bool IsAnyTargetablePositionInRange(Actor self, WPos origin, long rangeSquared)
+		{
+			foreach (var p in TargetablePositions(self))
+				if ((p - origin).HorizontalLengthSquared <= rangeSquared)
+					return true;
+
+			return false;
+		}
+
+		bool TryGetClosestTargetablePosition(Actor self, WPos origin, ref WPos bestPos, ref long bestDistSq, ref bool found)
+		{
+			var any = false;
+			foreach (var p in TargetablePositions(self))
+			{
+				var distSq = (p - origin).LengthSquared;
+				if (!found || distSq < bestDistSq)
+				{
+					bestDistSq = distSq;
+					bestPos = p;
+					found = true;
+				}
+
+				any = true;
+			}
+
+			return any;
+		}
 	}
 
 	public interface IMoveInfo : ITraitInfoInterface

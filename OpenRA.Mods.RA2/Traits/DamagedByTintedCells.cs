@@ -57,9 +57,11 @@ namespace OpenRA.Mods.RA2.Traits
 		}
 	}
 
-	sealed class DamagedByTintedCells : ConditionalTrait<DamagedByTintedCellsInfo>, ITick, ISync
+	sealed class DamagedByTintedCells : ConditionalTrait<DamagedByTintedCellsInfo>, IActiveTick, INotifyAddedToWorld, INotifyRemovedFromWorld, ISync
 	{
 		readonly TintedCellsLayer tintedCellLayer;
+		internal int LayerListenerIndex = -1;
+		internal bool HasPendingDamageTicks => damageTicks > 0;
 
 		[Sync]
 		int damageTicks;
@@ -71,13 +73,41 @@ namespace OpenRA.Mods.RA2.Traits
 				.First(l => l.Info.Name == info.LayerName);
 		}
 
-		void ITick.Tick(Actor self)
+		void INotifyAddedToWorld.AddedToWorld(Actor self)
 		{
-			if (IsTraitDisabled || --damageTicks > 0)
+			tintedCellLayer.RegisterListener(self, this);
+		}
+
+		void INotifyRemovedFromWorld.RemovedFromWorld(Actor self)
+		{
+			tintedCellLayer.UnregisterListener(this);
+			self.World.RemoveActiveTick(this);
+		}
+
+		protected override void TraitEnabled(Actor self)
+		{
+			if (self.IsInWorld && (tintedCellLayer.HasActiveCells || damageTicks > 0))
+				self.World.AddActiveTick(self, this);
+		}
+
+		protected override void TraitDisabled(Actor self)
+		{
+			self.World.RemoveActiveTick(this);
+		}
+
+		void IActiveTick.ActiveTick(Actor self)
+		{
+			if (IsTraitDisabled || (!tintedCellLayer.HasActiveCells && damageTicks <= 0))
+			{
+				self.World.RemoveActiveTick(this);
+				return;
+			}
+
+			if (damageTicks > 0 && --damageTicks > 0)
 				return;
 
 			// Prevents harming cargo.
-			if (!self.IsInWorld)
+			if (!tintedCellLayer.HasActiveCells || !self.IsInWorld)
 				return;
 
 			var level = tintedCellLayer.GetLevel(self.Location);

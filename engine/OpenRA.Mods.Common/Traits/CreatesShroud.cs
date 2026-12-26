@@ -28,6 +28,9 @@ namespace OpenRA.Mods.Common.Traits
 		readonly CreatesShroudInfo info;
 		IEnumerable<int> rangeModifiers;
 
+		protected override bool SupportsPrevalidatedIndices => true;
+		protected override bool AffectsPlayer(Actor self, Player player) => info.ValidRelationships.HasRelationship(self.Owner.RelationshipWith(player));
+
 		public CreatesShroud(CreatesShroudInfo info)
 			: base(info)
 		{
@@ -47,6 +50,22 @@ namespace OpenRA.Mods.Common.Traits
 				return;
 
 			p.Shroud.AddSource(this, Shroud.SourceType.Shroud, uv);
+		}
+
+		protected override void AddCellsToPlayerShroud(Actor self, Player p, PPos[] uv, int count)
+		{
+			if (!info.ValidRelationships.HasRelationship(self.Owner.RelationshipWith(p)))
+				return;
+
+			p.Shroud.AddSource(this, Shroud.SourceType.Shroud, uv, count);
+		}
+
+		protected override void AddPrevalidatedIndicesToPlayerShroud(Actor self, Player p, int[] indices, int count)
+		{
+			if (!info.ValidRelationships.HasRelationship(self.Owner.RelationshipWith(p)))
+				return;
+
+			p.Shroud.AddPrevalidatedSource(this, Shroud.SourceType.Shroud, indices, count);
 		}
 
 		protected override void RemoveCellsFromPlayerShroud(Actor self, Player p) { p.Shroud.RemoveSource(this); }

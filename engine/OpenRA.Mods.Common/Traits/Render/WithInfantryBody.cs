@@ -67,13 +67,16 @@ namespace OpenRA.Mods.Common.Traits.Render
 		}
 	}
 
-	public class WithInfantryBody : ConditionalTrait<WithInfantryBodyInfo>, ITick, INotifyAttack, INotifyIdle
+	public class WithInfantryBody : ConditionalTrait<WithInfantryBodyInfo>, IActiveTick, INotifyAttack, INotifyIdle
 	{
 		const int MovingGraceTicks = 2;
 
 		readonly IMove move;
+		readonly RenderSprites rs;
+		readonly AnimationWithOffset animWithOffset;
 		protected readonly Animation DefaultAnimation;
 
+		bool animAdded;
 		bool dirty;
 		string idleSequence;
 		int idleDelay;
@@ -94,13 +97,36 @@ namespace OpenRA.Mods.Common.Traits.Render
 			: base(info)
 		{
 			var self = init.Self;
-			var rs = self.Trait<RenderSprites>();
+			rs = self.Trait<RenderSprites>();
 
 			DefaultAnimation = new Animation(init.World, rs.GetImage(self), RenderSprites.MakeFacingFunc(self));
-			rs.Add(new AnimationWithOffset(DefaultAnimation, null, () => IsTraitDisabled), info.Palette, info.IsPlayerPalette, isBody: true);
+			animWithOffset = new AnimationWithOffset(DefaultAnimation, null, () => IsTraitDisabled);
 			PlayStandAnimation(self);
 
 			move = init.Self.Trait<IMove>();
+		}
+
+		protected override void TraitEnabled(Actor self)
+		{
+			if (!animAdded)
+			{
+				rs.Add(animWithOffset, Info.Palette, Info.IsPlayerPalette, isBody: true);
+				animAdded = true;
+			}
+
+			dirty = true;
+			self.World.AddActiveTick(self, this);
+		}
+
+		protected override void TraitDisabled(Actor self)
+		{
+			if (animAdded)
+			{
+				rs.Remove(animWithOffset);
+				animAdded = false;
+			}
+
+			self.World.RemoveActiveTick(this);
 		}
 
 		protected override void Created(Actor self)
@@ -183,7 +209,7 @@ namespace OpenRA.Mods.Common.Traits.Render
 
 		void INotifyAttack.Attacking(Actor self, in Target target, Armament a, Barrel barrel) { }
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			Tick(self);
 		}
@@ -226,9 +252,15 @@ namespace OpenRA.Mods.Common.Traits.Render
 			dirty = false;
 		}
 
+		void StartIdleAnimation(Actor self)
+		{
+			state = AnimationState.IdleAnimating;
+			DefaultAnimation.PlayThen(idleSequence, () => PlayStandAnimation(self));
+		}
+
 		void INotifyIdle.TickIdle(Actor self)
 		{
-			if (!AllowIdleAnimation(self))
+			if (IsTraitDisabled || !AllowIdleAnimation(self))
 				return;
 
 			if (state == AnimationState.Waiting)
@@ -239,10 +271,7 @@ namespace OpenRA.Mods.Common.Traits.Render
 				idleDelay = self.World.SharedRandom.Next(info.MinIdleDelay, info.MaxIdleDelay);
 			}
 			else if (state == AnimationState.Idle && idleDelay > 0 && --idleDelay == 0)
-			{
-				state = AnimationState.IdleAnimating;
-				DefaultAnimation.PlayThen(idleSequence, () => PlayStandAnimation(self));
-			}
+				StartIdleAnimation(self);
 		}
 
 		protected enum AnimationState

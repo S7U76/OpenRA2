@@ -34,7 +34,7 @@ namespace OpenRA.Mods.Common.Traits
 	}
 
 	public abstract class AffectsShroud : ConditionalTrait<AffectsShroudInfo>, ISync, INotifyAddedToWorld,
-		INotifyRemovedFromWorld, INotifyMoving, INotifyCenterPositionChanged, INotifyOwnerChanged, ITick
+		INotifyRemovedFromWorld, INotifyMoving, INotifyCenterPositionChanged, INotifyOwnerChanged, IActiveTick
 	{
 		// RA2 1.006 MapClass::Sight_From: MaxSight = 10 cells, RevealByHeight = cellLevel <= unitLevel + 3 (< unitLevel + 4).
 		public const int Ra2MaxSightCells = 10;
@@ -60,8 +60,11 @@ namespace OpenRA.Mods.Common.Traits
 		CPos cachedFootCell0;
 		CPos cachedFootCell1;
 		int cachedFootCount = -1;
+		int[] reusableRa2Indices;
 
 		protected virtual bool IsRa2SightSource => false;
+		protected virtual bool SupportsPrevalidatedIndices => false;
+		protected virtual bool AffectsPlayer(Actor self, Player player) => true;
 
 		bool TryRecordFootprint(Actor self, out bool unchanged)
 		{
@@ -101,6 +104,13 @@ namespace OpenRA.Mods.Common.Traits
 		}
 
 		protected abstract void AddCellsToPlayerShroud(Actor self, Player player, PPos[] uv);
+		protected virtual void AddCellsToPlayerShroud(Actor self, Player player, PPos[] uv, int count)
+		{
+			AddCellsToPlayerShroud(self, player, count == uv.Length ? uv : uv[..count]);
+		}
+
+		protected virtual void AddPrevalidatedIndicesToPlayerShroud(Actor self, Player player, int[] indices, int count) { }
+
 		protected abstract void RemoveCellsFromPlayerShroud(Actor self, Player player);
 		protected virtual void TouchPlayerShroud(Actor self, Player player) { }
 
@@ -116,6 +126,29 @@ namespace OpenRA.Mods.Common.Traits
 			base.Created(self);
 			useRa2Shroud = self.World.Map.Rules.Actors[SystemActors.Player]
 				.TraitInfoOrDefault<ShroudInfo>()?.Ra2ShroudBehavior == true;
+		}
+
+		int FillRa2PrevalidatedIndices(Actor self)
+		{
+			var map = self.World.Map;
+			var minRange = Info.MinRange;
+			var maxRange = Range;
+			if (maxRange <= minRange)
+				return 0;
+
+			var posRa2 = self.CenterPosition;
+			if (Info.Type == VisibilityType.GroundPosition)
+				posRa2 -= new WVec(WDist.Zero, WDist.Zero, map.DistanceAboveTerrain(posRa2));
+
+			var radiusCells = Math.Max(1, maxRange.Length / 1024);
+			if (IsRa2SightSource && radiusCells > Ra2MaxSightCells)
+				radiusCells = Ra2MaxSightCells;
+
+			var maxHeightDelta = IsRa2SightSource
+				? (Info.MaxHeightDelta >= 0 ? Info.MaxHeightDelta : Ra2RevealByHeightMaxDelta)
+				: Info.MaxHeightDelta;
+
+			return Shroud.FillRa2ProjectedCellIndices(map, posRa2, radiusCells, maxHeightDelta, ref reusableRa2Indices);
 		}
 
 		PPos[] ProjectedCells(Actor self)
@@ -180,8 +213,21 @@ namespace OpenRA.Mods.Common.Traits
 
 			if (useRa2Shroud && Info.MinRange == WDist.Zero)
 			{
-				if (cachedLocation == projectedLocation && cachedUnitLevel == unitLevel)
-					return;
+				if (cachedLocation == projectedLocation)
+				{
+					if (cachedUnitLevel == unitLevel)
+						return;
+
+					var maxHeightDelta = IsRa2SightSource
+						? (Info.MaxHeightDelta >= 0 ? Info.MaxHeightDelta : Ra2RevealByHeightMaxDelta)
+						: Info.MaxHeightDelta;
+					if (maxHeightDelta < 0 || self.World.Map.MaxProjectedHeight < Math.Min(cachedUnitLevel, unitLevel) + maxHeightDelta)
+					{
+						cachedUnitLevel = unitLevel;
+						cachedPos = pos;
+						return;
+					}
+				}
 
 				cachedLocation = projectedLocation;
 				cachedUnitLevel = unitLevel;
@@ -206,24 +252,43 @@ namespace OpenRA.Mods.Common.Traits
 			UpdateShroudCells(self);
 		}
 
-		void ITick.Tick(Actor self)
+		protected virtual bool HasDynamicRange => true;
+
+		void RefreshRangeOrDisabled(Actor self)
 		{
 			if (!self.IsInWorld)
 				return;
 
 			var traitDisabled = IsTraitDisabled;
-			var range = Range;
+			var disabledChanged = traitDisabled != CachedTraitDisabled;
+			if (disabledChanged)
+				CachedTraitDisabled = traitDisabled;
 
-			if (cachedRange == range && traitDisabled == CachedTraitDisabled)
+			var range = Range;
+			if (!disabledChanged && cachedRange == range)
 				return;
 
 			cachedRange = range;
-			CachedTraitDisabled = traitDisabled;
 			cachedFootCount = -1;
 			if (Info.Type == VisibilityType.Footprint)
 				TryRecordFootprint(self, out _);
 
 			UpdateShroudCells(self);
+		}
+
+		protected override void TraitEnabled(Actor self)
+		{
+			RefreshRangeOrDisabled(self);
+		}
+
+		protected override void TraitDisabled(Actor self)
+		{
+			RefreshRangeOrDisabled(self);
+		}
+
+		void IActiveTick.ActiveTick(Actor self)
+		{
+			RefreshRangeOrDisabled(self);
 		}
 
 		void TouchShroudCells(Actor self)
@@ -234,11 +299,31 @@ namespace OpenRA.Mods.Common.Traits
 
 		void UpdateShroudCells(Actor self)
 		{
-			var cells = ProjectedCells(self);
-			foreach (var p in self.World.Players)
+			var players = self.World.Players;
+			if (useRa2Shroud && Info.MinRange == WDist.Zero && SupportsPrevalidatedIndices)
 			{
+				for (var i = 0; i < players.Length; i++)
+					RemoveCellsFromPlayerShroud(self, players[i]);
+
+				var count = FillRa2PrevalidatedIndices(self);
+				var indices = reusableRa2Indices ?? Array.Empty<int>();
+				for (var i = 0; i < players.Length; i++)
+				{
+					var p = players[i];
+					if (AffectsPlayer(self, p))
+						AddPrevalidatedIndicesToPlayerShroud(self, p, indices, count);
+				}
+
+				return;
+			}
+
+			var cells = ProjectedCells(self);
+			for (var i = 0; i < players.Length; i++)
+			{
+				var p = players[i];
 				RemoveCellsFromPlayerShroud(self, p);
-				AddCellsToPlayerShroud(self, p, cells);
+				if (AffectsPlayer(self, p))
+					AddCellsToPlayerShroud(self, p, cells, cells.Length);
 			}
 		}
 
@@ -250,17 +335,43 @@ namespace OpenRA.Mods.Common.Traits
 			cachedUnitLevel = useRa2Shroud ? HeightLevel(self.World.Map, centerPosition) : 0;
 			cachedPos = centerPosition;
 			CachedTraitDisabled = IsTraitDisabled;
+			cachedRange = Range;
 			cachedFootCount = -1;
 			if (!useRa2Shroud && Info.Type == VisibilityType.Footprint)
 				TryRecordFootprint(self, out _);
-			var cells = ProjectedCells(self);
 
-			foreach (var p in self.World.Players)
-				AddCellsToPlayerShroud(self, p, cells);
+			var players = self.World.Players;
+			if (useRa2Shroud && Info.MinRange == WDist.Zero && SupportsPrevalidatedIndices)
+			{
+				var count = FillRa2PrevalidatedIndices(self);
+				var indices = reusableRa2Indices ?? Array.Empty<int>();
+				for (var i = 0; i < players.Length; i++)
+				{
+					var p = players[i];
+					if (AffectsPlayer(self, p))
+						AddPrevalidatedIndicesToPlayerShroud(self, p, indices, count);
+				}
+			}
+			else
+			{
+				var cells = ProjectedCells(self);
+				for (var i = 0; i < players.Length; i++)
+				{
+					var p = players[i];
+					if (AffectsPlayer(self, p))
+						AddCellsToPlayerShroud(self, p, cells, cells.Length);
+				}
+			}
+
+			if (HasDynamicRange)
+				self.World.AddActiveTick(self, this);
 		}
 
 		void INotifyRemovedFromWorld.RemovedFromWorld(Actor self)
 		{
+			if (HasDynamicRange)
+				self.World.RemoveActiveTick(this);
+
 			cachedFootCount = -1;
 			foreach (var p in self.World.Players)
 				RemoveCellsFromPlayerShroud(self, p);

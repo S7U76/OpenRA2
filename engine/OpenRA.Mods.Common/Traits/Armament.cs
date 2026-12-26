@@ -105,7 +105,7 @@ namespace OpenRA.Mods.Common.Traits
 		}
 	}
 
-	public class Armament : PausableConditionalTrait<ArmamentInfo>, ITick
+	public class Armament : PausableConditionalTrait<ArmamentInfo>, IActiveTick
 	{
 		public readonly WeaponInfo Weapon;
 		public readonly Barrel[] Barrels;
@@ -116,16 +116,16 @@ namespace OpenRA.Mods.Common.Traits
 
 		int conditionToken = Actor.InvalidConditionToken;
 
-		IEnumerable<int> rangeModifiers;
-		IEnumerable<int> reloadModifiers;
-		IEnumerable<int> damageModifiers;
-		IEnumerable<int> inaccuracyModifiers;
+		IRangeModifier[] rangeModifiers;
+		IReloadModifier[] reloadModifiers;
+		IFirepowerModifier[] damageModifiers;
+		IInaccuracyModifier[] inaccuracyModifiers;
 
 		int ticksSinceLastShot;
 		int currentBarrel;
 		readonly int barrelCount;
 
-		readonly List<(int Ticks, int Burst, Action<int> Func)> delayedActions = new();
+		List<(int Ticks, int Burst, Action<int> Func)> delayedActions;
 
 		public WDist Recoil;
 		public int FireDelay { get; protected set; }
@@ -138,6 +138,7 @@ namespace OpenRA.Mods.Common.Traits
 
 			Weapon = info.WeaponInfo;
 			Burst = Weapon.Burst;
+			ticksSinceLastShot = Weapon.ReloadDelay;
 
 			var barrels = new List<Barrel>();
 			for (var i = 0; i < info.LocalOffset.Length; i++)
@@ -159,7 +160,14 @@ namespace OpenRA.Mods.Common.Traits
 
 		public virtual WDist MaxRange()
 		{
-			return new WDist(Util.ApplyPercentageModifiers(Weapon.Range.Length, rangeModifiers.ToArray()));
+			if (rangeModifiers == null || rangeModifiers.Length == 0)
+				return Weapon.Range;
+
+			var a = (decimal)Weapon.Range.Length;
+			for (var i = 0; i < rangeModifiers.Length; i++)
+				a *= rangeModifiers[i].GetRangeModifier() / 100m;
+
+			return new WDist((int)a);
 		}
 
 		protected override void Created(Actor self)
@@ -169,12 +177,38 @@ namespace OpenRA.Mods.Common.Traits
 			notifyBurstComplete = self.TraitsImplementing<INotifyBurstComplete>().ToArray();
 			notifyAttacks = self.TraitsImplementing<INotifyAttack>().ToArray();
 
-			rangeModifiers = self.TraitsImplementing<IRangeModifier>().ToArray().Select(m => m.GetRangeModifier());
-			reloadModifiers = self.TraitsImplementing<IReloadModifier>().ToArray().Select(m => m.GetReloadModifier());
-			damageModifiers = self.TraitsImplementing<IFirepowerModifier>().ToArray().Select(m => m.GetFirepowerModifier());
-			inaccuracyModifiers = self.TraitsImplementing<IInaccuracyModifier>().ToArray().Select(m => m.GetInaccuracyModifier());
+			rangeModifiers = self.TraitsImplementing<IRangeModifier>().ToArray();
+			reloadModifiers = self.TraitsImplementing<IReloadModifier>().ToArray();
+			damageModifiers = self.TraitsImplementing<IFirepowerModifier>().ToArray();
+			inaccuracyModifiers = self.TraitsImplementing<IInaccuracyModifier>().ToArray();
 
 			base.Created(self);
+			UpdateCondition(self);
+			EnsureActiveTick(self);
+		}
+
+		protected override void TraitEnabled(Actor self)
+		{
+			UpdateCondition(self);
+			EnsureActiveTick(self);
+		}
+
+		protected override void TraitDisabled(Actor self)
+		{
+			UpdateCondition(self);
+			self.World.RemoveActiveTick(this);
+		}
+
+		protected virtual bool NeedsActiveTick()
+		{
+			return !IsTraitDisabled && (FireDelay > 0 || Recoil.Length > 0 || ticksSinceLastShot < Weapon.ReloadDelay ||
+				(delayedActions != null && delayedActions.Count > 0) || conditionToken != Actor.InvalidConditionToken);
+		}
+
+		protected void EnsureActiveTick(Actor self)
+		{
+			if (NeedsActiveTick())
+				self.World.AddActiveTick(self, this);
 		}
 
 		void UpdateCondition(Actor self)
@@ -204,29 +238,45 @@ namespace OpenRA.Mods.Common.Traits
 			if (FireDelay > 0)
 				--FireDelay;
 
-			Recoil = new WDist(Math.Max(0, Recoil.Length - Info.RecoilRecovery.Length));
+			if (Recoil.Length > 0)
+				Recoil = new WDist(Math.Max(0, Recoil.Length - Info.RecoilRecovery.Length));
 
-			for (var i = 0; i < delayedActions.Count; i++)
+			if (delayedActions != null && delayedActions.Count > 0)
 			{
-				var x = delayedActions[i];
-				if (--x.Ticks <= 0)
-					x.Func(x.Burst);
-				delayedActions[i] = x;
-			}
+				var removedAny = false;
+				for (var i = 0; i < delayedActions.Count; i++)
+				{
+					var x = delayedActions[i];
+					if (--x.Ticks <= 0)
+					{
+						x.Func(x.Burst);
+						removedAny = true;
+					}
 
-			delayedActions.RemoveAll(a => a.Ticks <= 0);
+					delayedActions[i] = x;
+				}
+
+				if (removedAny)
+					delayedActions.RemoveAll(a => a.Ticks <= 0);
+			}
 		}
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			// Split into a protected method to allow subclassing
 			Tick(self);
+			if (!NeedsActiveTick())
+				self.World.RemoveActiveTick(this);
 		}
 
 		protected void ScheduleDelayedAction(int t, int b, Action<int> a)
 		{
 			if (t > 0)
+			{
+				delayedActions ??= new List<(int Ticks, int Burst, Action<int> Func)>(1);
 				delayedActions.Add((t, b, a));
+				Actor.World.AddActiveTick(Actor, this);
+			}
 			else
 				a(b);
 		}
@@ -269,6 +319,7 @@ namespace OpenRA.Mods.Common.Traits
 			FireBarrel(self, facing, target, barrel);
 
 			UpdateBurst(self, target);
+			EnsureActiveTick(self);
 
 			return barrel;
 		}
@@ -305,11 +356,11 @@ namespace OpenRA.Mods.Common.Traits
 				Facing = MuzzleFacing(),
 				CurrentMuzzleFacing = MuzzleFacing,
 
-				DamageModifiers = damageModifiers.ToArray(),
+				DamageModifiers = GetDamageModifiers(),
 
-				InaccuracyModifiers = inaccuracyModifiers.ToArray(),
+				InaccuracyModifiers = GetInaccuracyModifiers(),
 
-				RangeModifiers = rangeModifiers.ToArray(),
+				RangeModifiers = GetRangeModifiers(),
 
 				Source = MuzzlePosition(),
 				CurrentSource = MuzzlePosition,
@@ -338,6 +389,8 @@ namespace OpenRA.Mods.Common.Traits
 						na.Attacking(self, delayedTarget, this, barrel);
 
 					Recoil = Info.Recoil;
+					if (Recoil.Length > 0)
+						self.World.AddActiveTick(self, this);
 				}
 			});
 		}
@@ -353,8 +406,17 @@ namespace OpenRA.Mods.Common.Traits
 			}
 			else
 			{
-				var modifiers = reloadModifiers.ToArray();
-				FireDelay = Util.ApplyPercentageModifiers(Weapon.ReloadDelay, modifiers);
+				if (reloadModifiers == null || reloadModifiers.Length == 0)
+					FireDelay = Weapon.ReloadDelay;
+				else
+				{
+					var a = (decimal)Weapon.ReloadDelay;
+					for (var i = 0; i < reloadModifiers.Length; i++)
+						a *= reloadModifiers[i].GetReloadModifier() / 100m;
+
+					FireDelay = (int)a;
+				}
+
 				Burst = Weapon.Burst;
 
 				if (Weapon.AfterFireSound != null && Weapon.AfterFireSound.Length > 0)
@@ -396,6 +458,39 @@ namespace OpenRA.Mods.Common.Traits
 		protected virtual WRot CalculateMuzzleOrientation(Actor self, Barrel b)
 		{
 			return WRot.FromYaw(b.Yaw).Rotate(turret?.WorldOrientation ?? self.Orientation);
+		}
+
+		int[] GetDamageModifiers()
+		{
+			if (damageModifiers == null || damageModifiers.Length == 0)
+				return Array.Empty<int>();
+
+			var result = new int[damageModifiers.Length];
+			for (var i = 0; i < damageModifiers.Length; i++)
+				result[i] = damageModifiers[i].GetFirepowerModifier();
+			return result;
+		}
+
+		int[] GetInaccuracyModifiers()
+		{
+			if (inaccuracyModifiers == null || inaccuracyModifiers.Length == 0)
+				return Array.Empty<int>();
+
+			var result = new int[inaccuracyModifiers.Length];
+			for (var i = 0; i < inaccuracyModifiers.Length; i++)
+				result[i] = inaccuracyModifiers[i].GetInaccuracyModifier();
+			return result;
+		}
+
+		int[] GetRangeModifiers()
+		{
+			if (rangeModifiers == null || rangeModifiers.Length == 0)
+				return Array.Empty<int>();
+
+			var result = new int[rangeModifiers.Length];
+			for (var i = 0; i < rangeModifiers.Length; i++)
+				result[i] = rangeModifiers[i].GetRangeModifier();
+			return result;
 		}
 
 		public Actor Actor { get; }

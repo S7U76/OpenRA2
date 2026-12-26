@@ -28,11 +28,60 @@ namespace OpenRA.Mods.Common.Traits
 
 	public class ActorMap : IActorMap, ITick, INotifyCreated
 	{
+		public interface IActorVisitor
+		{
+			void Visit(Actor actor);
+		}
+
+		public interface IAircraftVisitor
+		{
+			void Visit(Actor actor, Aircraft aircraft);
+		}
+
 		sealed class InfluenceNode : ActorMapInfluenceNode { }
+
+		const int MaxPooledInfluenceNodes = 16384;
+		InfluenceNode freeInfluenceNodes;
+		int freeInfluenceNodeCount;
+
+		public ActorMapInfluenceNode[] RawGroundInfluence => influence != null && influence.Length > 0 ? influence[0].RawEntries : null;
+
+		InfluenceNode RentInfluenceNode(Actor actor, SubCell subCell, ActorMapInfluenceNode next)
+		{
+			var node = freeInfluenceNodes;
+			if (node != null)
+			{
+				freeInfluenceNodes = (InfluenceNode)node.Next;
+				freeInfluenceNodeCount--;
+			}
+			else
+				node = new InfluenceNode();
+
+			node.Actor = actor;
+			node.OccupiesSpace = actor?.OccupiesSpace;
+			node.SubCell = subCell;
+			node.Next = next;
+			return node;
+		}
+
+		void ReturnInfluenceNode(InfluenceNode node)
+		{
+			node.Actor = null;
+			node.OccupiesSpace = null;
+			if (freeInfluenceNodeCount < MaxPooledInfluenceNodes)
+			{
+				node.Next = freeInfluenceNodes;
+				freeInfluenceNodes = node;
+				freeInfluenceNodeCount++;
+			}
+			else
+				node.Next = null;
+		}
 
 		sealed class Bin
 		{
 			public readonly List<Actor> Actors = new();
+			public readonly List<(Actor Actor, Aircraft Aircraft)> Aircraft = new();
 			public readonly List<ProximityTrigger> ProximityTriggers = new();
 			public ulong OwnerMask;
 		}
@@ -183,6 +232,7 @@ namespace OpenRA.Mods.Common.Traits
 		readonly World world;
 		readonly Map map;
 		Dictionary<Player, ulong> playerBits;
+		ulong pendingAddOwnerMask;
 		readonly Dictionary<int, CellTrigger> cellTriggers = new();
 		readonly Dictionary<CPos, List<CellTrigger>> cellTriggerInfluence = new();
 		readonly Dictionary<int, ProximityTrigger> proximityTriggers = new();
@@ -190,14 +240,74 @@ namespace OpenRA.Mods.Common.Traits
 
 		CellLayer<InfluenceNode>[] influence;
 		HashSet<MPos> occupiedGroundCells;
-		uint groundFootVersion = 1;
-		uint groundFootBuiltVersion;
-		uint[] groundFootStamps;
-		uint groundFootStampGen;
+		readonly HashSet<Mobile> elevatedBridgeMobiles = new();
+		internal HashSet<Mobile> ElevatedBridgeMobiles => elevatedBridgeMobiles;
+		int elevatedBridgeActorCount;
+		public bool HasElevatedBridgeActors => elevatedBridgeActorCount > 0;
+		byte[] groundFootCellActive;
+		byte[] groundFootNeighborCounts;
+		bool groundFootCountsInitialized;
 
-		internal void InvalidateGroundFootNeighbors()
+		internal void InvalidateGroundFootNeighbors(CPos oldCell, CPos newCell)
 		{
-			groundFootVersion++;
+			if (!groundFootCountsInitialized)
+				return;
+
+			UpdateGroundFootCell(oldCell);
+			if (newCell != oldCell)
+				UpdateGroundFootCell(newCell);
+		}
+
+		void UpdateGroundFootCell(CPos cell)
+		{
+			if (!groundFootCountsInitialized || cell.Layer != 0 || influence == null || map == null)
+				return;
+
+			var uv = cell.ToMPos(map);
+			var layer0 = influence[0];
+			if (!layer0.Contains(uv))
+				return;
+
+			var mapWidth = map.MapSize.X;
+			var mapHeight = map.MapSize.Y;
+			var idx = uv.V * mapWidth + uv.U;
+			var nowActive = false;
+			if (map.ContainsPlayableCell(cell))
+			{
+				for (ActorMapInfluenceNode node = layer0[uv]; node != null; node = node.Next)
+				{
+					if (node.Actor.OccupiesSpace is Mobile { ToCell: { Layer: 0 } } foot && foot.Ra2GroupDriveFootprint == cell)
+					{
+						nowActive = true;
+						break;
+					}
+				}
+			}
+
+			var wasActive = groundFootCellActive[idx] != 0;
+			if (nowActive == wasActive)
+				return;
+
+			groundFootCellActive[idx] = nowActive ? (byte)1 : (byte)0;
+			var gridType = map.Grid.Type;
+			if (nowActive)
+			{
+				foreach (var direction in CVec.Directions)
+				{
+					var nbUv = (cell + direction).ToMPos(gridType);
+					if ((uint)nbUv.U < (uint)mapWidth && (uint)nbUv.V < (uint)mapHeight)
+						groundFootNeighborCounts[nbUv.V * mapWidth + nbUv.U]++;
+				}
+			}
+			else
+			{
+				foreach (var direction in CVec.Directions)
+				{
+					var nbUv = (cell + direction).ToMPos(gridType);
+					if ((uint)nbUv.U < (uint)mapWidth && (uint)nbUv.V < (uint)mapHeight)
+						groundFootNeighborCounts[nbUv.V * mapWidth + nbUv.U]--;
+				}
+			}
 		}
 
 		internal bool IsGroundCellEmpty(MPos uv) => influence[0][uv] == null;
@@ -255,6 +365,7 @@ namespace OpenRA.Mods.Common.Traits
 		readonly HashSet<Actor> addActorPosition = new();
 		readonly HashSet<Actor> removeActorPosition = new();
 		readonly Predicate<Actor> actorShouldBeRemoved;
+		readonly Predicate<(Actor Actor, Aircraft Aircraft)> aircraftShouldBeRemoved;
 		readonly Dictionary<Actor, (Bin First, HashSet<Bin> Others)> actorPositionBins = new();
 		readonly HashSet<Bin> binsWithRemovals = new();
 
@@ -277,6 +388,7 @@ namespace OpenRA.Mods.Common.Traits
 
 			// PERF: Cache this delegate so it does not have to be allocated repeatedly.
 			actorShouldBeRemoved = removeActorPosition.Contains;
+			aircraftShouldBeRemoved = entry => removeActorPosition.Contains(entry.Actor);
 
 			LargestActorRadius = map.Rules.Actors.SelectMany(a => a.Value.TraitInfos<HitShapeInfo>()).Max(h => h.Type.OuterRadius);
 			var blockers = map.Rules.Actors.Where(a => a.Value.HasTraitInfo<IBlocksProjectilesInfo>());
@@ -477,20 +589,15 @@ namespace OpenRA.Mods.Common.Traits
 			return neighbors;
 		}
 
-		internal void GetGroundFootNeighborGrid(out uint[] stamps, out uint gen)
+		internal void GetGroundFootNeighborGrid(out byte[] stamps, out byte gen)
 		{
 			var mapWidth = map.MapSize.X;
 			var mapHeight = map.MapSize.Y;
 			var gridType = map.Grid.Type;
-			if (groundFootStamps == null || groundFootStamps.Length != mapWidth * mapHeight)
+			if (!groundFootCountsInitialized || groundFootNeighborCounts == null || groundFootNeighborCounts.Length != mapWidth * mapHeight)
 			{
-				groundFootStamps = new uint[mapWidth * mapHeight];
-				groundFootStampGen = 0;
-				groundFootBuiltVersion = 0;
-			}
-
-			if (groundFootBuiltVersion != groundFootVersion || groundFootStampGen == 0)
-			{
+				groundFootNeighborCounts = new byte[mapWidth * mapHeight];
+				groundFootCellActive = new byte[mapWidth * mapHeight];
 				if (occupiedGroundCells == null)
 				{
 					occupiedGroundCells = new HashSet<MPos>();
@@ -499,13 +606,6 @@ namespace OpenRA.Mods.Common.Traits
 							occupiedGroundCells.Add(uv);
 				}
 
-				if (++groundFootStampGen == 0)
-				{
-					Array.Clear(groundFootStamps, 0, groundFootStamps.Length);
-					groundFootStampGen = 1;
-				}
-
-				var currentGen = groundFootStampGen;
 				var layer0 = influence[0];
 				foreach (var uv in occupiedGroundCells)
 				{
@@ -514,98 +614,161 @@ namespace OpenRA.Mods.Common.Traits
 						continue;
 
 					for (ActorMapInfluenceNode node = layer0[uv]; node != null; node = node.Next)
-						if (node.Actor.OccupiesSpace is Mobile { ToCell: { Layer: 0 } } foot && foot.Ra2GroupDriveFootprint == cell)
+					{
+						if (node.OccupiesSpace is Mobile { ToCell: { Layer: 0 } } foot && foot.Ra2GroupDriveFootprint == cell)
 						{
+							groundFootCellActive[uv.V * mapWidth + uv.U] = 1;
 							foreach (var direction in CVec.Directions)
 							{
 								var nbUv = (cell + direction).ToMPos(gridType);
 								if ((uint)nbUv.U < (uint)mapWidth && (uint)nbUv.V < (uint)mapHeight)
-									groundFootStamps[nbUv.V * mapWidth + nbUv.U] = currentGen;
+									groundFootNeighborCounts[nbUv.V * mapWidth + nbUv.U]++;
 							}
 
 							break;
 						}
+					}
 				}
 
-				groundFootBuiltVersion = groundFootVersion;
+				groundFootCountsInitialized = true;
 			}
 
-			stamps = groundFootStamps;
-			gen = groundFootStampGen;
+			// gen == 0 signals ref-counted non-zero mode (stamps[idx] != 0).
+			stamps = groundFootNeighborCounts;
+			gen = 0;
 		}
 
 		public void AddInfluence(Actor self, IOccupySpace ios)
 		{
-			foreach (var c in ios.OccupiedCells())
+			if (ios is Mobile mobile)
 			{
-				var uv = c.Cell.ToMPos(map);
-				var layer = influence[c.Cell.Layer];
-				if (!layer.Contains(uv))
-					continue;
-
-				var first = layer[uv];
-				layer[uv] = new InfluenceNode { Next = first, SubCell = c.SubCell, Actor = self };
-				if (c.Cell.Layer == 0)
-				{
-					groundFootVersion++;
-					if (first == null)
-						occupiedGroundCells?.Add(uv);
-				}
-
-				if (NonMovableCellUpdated != null &&
-					(c.Cell.Layer == 0 || c.Cell.Layer == CustomMovementLayerType.ElevatedBridge) &&
-					ios is not Mobile { IsImmovable: false, IsTraitDisabled: false, IsTraitPaused: false })
-					NonMovableCellUpdated(c.Cell);
-
-				if (cellTriggerInfluence.TryGetValue(c.Cell, out var triggers))
-					foreach (var t in triggers)
-						t.Dirty = true;
-
-				CellUpdated?.Invoke(c.Cell);
+				var count = mobile.FillOccupiedCells(out var c0, out var c1, out var c2);
+				AddInfluenceCell(self, ios, c0.Cell, c0.SubCell);
+				if (count > 1)
+					AddInfluenceCell(self, ios, c1.Cell, c1.SubCell);
+				if (count > 2)
+					AddInfluenceCell(self, ios, c2.Cell, c2.SubCell);
+				return;
 			}
+
+			foreach (var c in ios.OccupiedCells())
+				AddInfluenceCell(self, ios, c.Cell, c.SubCell);
+		}
+
+		void AddInfluenceCell(Actor self, IOccupySpace ios, CPos cell, SubCell subCell)
+		{
+			var uv = cell.ToMPos(map);
+			var layer = influence[cell.Layer];
+			if (!layer.Contains(uv))
+				return;
+
+			var first = layer[uv];
+			layer[uv] = RentInfluenceNode(self, subCell, first);
+			if (cell.Layer == 0)
+			{
+				if (first == null)
+					occupiedGroundCells?.Add(uv);
+				if (groundFootCountsInitialized)
+					UpdateGroundFootCell(cell);
+			}
+			else if (cell.Layer == CustomMovementLayerType.ElevatedBridge)
+			{
+				elevatedBridgeActorCount++;
+				if (ios is Mobile bridgeMobile)
+					elevatedBridgeMobiles?.Add(bridgeMobile);
+			}
+
+			if (NonMovableCellUpdated != null &&
+				(cell.Layer == 0 || cell.Layer == CustomMovementLayerType.ElevatedBridge) &&
+				ios is not Mobile { IsImmovable: false, IsTraitDisabled: false, IsTraitPaused: false })
+				NonMovableCellUpdated(cell);
+
+			if (cellTriggerInfluence.Count > 0 && cellTriggerInfluence.TryGetValue(cell, out var triggers))
+				foreach (var t in triggers)
+					t.Dirty = true;
+
+			CellUpdated?.Invoke(cell);
 		}
 
 		public void RemoveInfluence(Actor self, IOccupySpace ios)
 		{
-			foreach (var c in ios.OccupiedCells())
+			if (ios is Mobile mobile)
 			{
-				var uv = c.Cell.ToMPos(map);
-				var layer = influence[c.Cell.Layer];
-				if (!layer.Contains(uv))
-					continue;
-
-				ActorMapInfluenceNode temp = layer[uv];
-				RemoveInfluenceInner(ref temp, self);
-				layer[uv] = (InfluenceNode)temp;
-				if (c.Cell.Layer == 0)
-				{
-					groundFootVersion++;
-					if (temp == null)
-						occupiedGroundCells?.Remove(uv);
-				}
-
-				if (NonMovableCellUpdated != null &&
-					(c.Cell.Layer == 0 || c.Cell.Layer == CustomMovementLayerType.ElevatedBridge) &&
-					ios is not Mobile { IsImmovable: false, IsTraitDisabled: false, IsTraitPaused: false })
-					NonMovableCellUpdated(c.Cell);
-
-				if (cellTriggerInfluence.TryGetValue(c.Cell, out var triggers))
-					foreach (var t in triggers)
-						t.Dirty = true;
-
-				CellUpdated?.Invoke(c.Cell);
+				var count = mobile.FillOccupiedCells(out var c0, out var c1, out var c2);
+				RemoveInfluenceCell(self, ios, c0.Cell);
+				if (count > 1)
+					RemoveInfluenceCell(self, ios, c1.Cell);
+				if (count > 2)
+					RemoveInfluenceCell(self, ios, c2.Cell);
+				return;
 			}
+
+			foreach (var c in ios.OccupiedCells())
+				RemoveInfluenceCell(self, ios, c.Cell);
 		}
 
-		static void RemoveInfluenceInner(ref ActorMapInfluenceNode influenceNode, Actor toRemove)
+		void RemoveInfluenceCell(Actor self, IOccupySpace ios, CPos cell)
 		{
-			if (influenceNode == null)
+			var uv = cell.ToMPos(map);
+			var layer = influence[cell.Layer];
+			if (!layer.Contains(uv))
 				return;
 
-			RemoveInfluenceInner(ref influenceNode.Next, toRemove);
+			var head = layer[uv];
+			var removed = RemoveInfluenceFromList(ref head, self);
+			layer[uv] = head;
+			if (cell.Layer == 0)
+			{
+				if (head == null)
+					occupiedGroundCells?.Remove(uv);
+				if (groundFootCountsInitialized)
+					UpdateGroundFootCell(cell);
+			}
+			else if (cell.Layer == CustomMovementLayerType.ElevatedBridge)
+			{
+				elevatedBridgeActorCount -= removed;
+				if (ios is Mobile bridgeMobile)
+					elevatedBridgeMobiles?.Remove(bridgeMobile);
+			}
 
-			if (influenceNode.Actor == toRemove)
-				influenceNode = influenceNode.Next;
+			if (NonMovableCellUpdated != null &&
+				(cell.Layer == 0 || cell.Layer == CustomMovementLayerType.ElevatedBridge) &&
+				ios is not Mobile { IsImmovable: false, IsTraitDisabled: false, IsTraitPaused: false })
+				NonMovableCellUpdated(cell);
+
+			if (cellTriggerInfluence.Count > 0 && cellTriggerInfluence.TryGetValue(cell, out var triggers))
+				foreach (var t in triggers)
+					t.Dirty = true;
+
+			CellUpdated?.Invoke(cell);
+		}
+
+		int RemoveInfluenceFromList(ref InfluenceNode head, Actor toRemove)
+		{
+			var removed = 0;
+			while (head != null && head.Actor == toRemove)
+			{
+				var next = (InfluenceNode)head.Next;
+				ReturnInfluenceNode(head);
+				head = next;
+				removed++;
+			}
+
+			var prev = head;
+			while (prev != null)
+			{
+				var curr = (InfluenceNode)prev.Next;
+				if (curr != null && curr.Actor == toRemove)
+				{
+					prev.Next = curr.Next;
+					ReturnInfluenceNode(curr);
+					removed++;
+				}
+				else
+					prev = curr;
+			}
+
+			return removed;
 		}
 
 		public void UpdateOccupiedCells(IOccupySpace ios)
@@ -615,12 +778,26 @@ namespace OpenRA.Mods.Common.Traits
 			if (CellUpdated == null && !notifyNonMovable)
 				return;
 
-			foreach (var c in ios.OccupiedCells())
+			if (ios is Mobile mobile)
 			{
-				if (notifyNonMovable && (c.Cell.Layer == 0 || c.Cell.Layer == CustomMovementLayerType.ElevatedBridge))
-					NonMovableCellUpdated(c.Cell);
-				CellUpdated?.Invoke(c.Cell);
+				var count = mobile.FillOccupiedCells(out var c0, out var c1, out var c2);
+				NotifyUpdatedCell(c0.Cell, notifyNonMovable);
+				if (count > 1)
+					NotifyUpdatedCell(c1.Cell, notifyNonMovable);
+				if (count > 2)
+					NotifyUpdatedCell(c2.Cell, notifyNonMovable);
+				return;
 			}
+
+			foreach (var c in ios.OccupiedCells())
+				NotifyUpdatedCell(c.Cell, notifyNonMovable);
+		}
+
+		void NotifyUpdatedCell(CPos cell, bool notifyNonMovable)
+		{
+			if (notifyNonMovable && (cell.Layer == 0 || cell.Layer == CustomMovementLayerType.ElevatedBridge))
+				NonMovableCellUpdated(cell);
+			CellUpdated?.Invoke(cell);
 		}
 
 		void ITick.Tick(Actor self)
@@ -642,6 +819,8 @@ namespace OpenRA.Mods.Common.Traits
 				foreach (var bin in binsWithRemovals)
 				{
 					var removed = bin.Actors.RemoveAll(actorShouldBeRemoved);
+					if (bin.Aircraft.Count > 0)
+						bin.Aircraft.RemoveAll(aircraftShouldBeRemoved);
 					if (removed > 0)
 					{
 						ulong mask = 0;
@@ -666,6 +845,8 @@ namespace OpenRA.Mods.Common.Traits
 				var bin = BinAt(row, col);
 
 				bin.Actors.Add(a);
+				if (a.OccupiesSpace is Aircraft aircraft)
+					bin.Aircraft.Add((a, aircraft));
 				bin.OwnerMask |= OwnerBit(a);
 				TrackPositionBin(a, bin);
 				foreach (var t in bin.ProximityTriggers)
@@ -673,6 +854,7 @@ namespace OpenRA.Mods.Common.Traits
 			}
 
 			addActorPosition.Clear();
+			pendingAddOwnerMask = 0;
 
 			foreach (var t in cellTriggers)
 				t.Value.Tick(this);
@@ -780,6 +962,7 @@ namespace OpenRA.Mods.Common.Traits
 		public void AddPosition(Actor a, IOccupySpace ios)
 		{
 			addActorPosition.Add(a);
+			pendingAddOwnerMask |= OwnerBit(a);
 		}
 
 		public void RemovePosition(Actor a, IOccupySpace ios)
@@ -789,6 +972,23 @@ namespace OpenRA.Mods.Common.Traits
 
 		public void UpdatePosition(Actor a, IOccupySpace ios)
 		{
+			if (bins != null && !removeActorPosition.Contains(a) && !addActorPosition.Contains(a) &&
+				actorPositionBins.TryGetValue(a, out var positions) && positions.Others == null)
+			{
+				var pos = a.CenterPosition;
+				var col = WorldCoordToBinIndex(pos.X).Clamp(0, cols - 1);
+				var row = WorldCoordToBinIndex(pos.Y).Clamp(0, rows - 1);
+				var bin = BinAt(row, col);
+				if (bin == positions.First)
+				{
+					if (bin.ProximityTriggers.Count > 0)
+						foreach (var t in bin.ProximityTriggers)
+							t.Dirty = true;
+
+					return;
+				}
+			}
+
 			RemovePosition(a, ios);
 			AddPosition(a, ios);
 		}
@@ -875,8 +1075,46 @@ namespace OpenRA.Mods.Common.Traits
 			return mask;
 		}
 
+		public ulong NonAlliedOwnerMask(Player viewer)
+		{
+			if (viewer == null || world == null || world.Players == null || world.Players.Length == 0)
+				return ulong.MaxValue;
+
+			EnsurePlayerBits();
+			var mask = DisguisedOrOverflowBit;
+			var players = world.Players;
+			for (var i = 0; i < players.Length; i++)
+			{
+				var p = players[i];
+				if (!p.IsAlliedWith(viewer))
+					mask |= i < 63 ? (1UL << i) : DisguisedOrOverflowBit;
+			}
+
+			return mask;
+		}
+
+		public bool HasAnyNonAlliedInCellRange(CPos center, int cellRadius, Player viewer)
+		{
+			if (bins == null || world == null || world.Players == null || world.Players.Length == 0 || actorPositionBins.Count == 0)
+				return true;
+
+			var mask = NonAlliedOwnerMask(viewer);
+			if ((pendingAddOwnerMask & mask) != 0)
+				return true;
+
+			var centerPos = map.CenterOfCell(center);
+			var pad = (cellRadius + 8) * 1448;
+			return HasAnyActorInBox(
+				new WPos(centerPos.X - pad, centerPos.Y - pad, 0),
+				new WPos(centerPos.X + pad, centerPos.Y + pad, 0),
+				mask);
+		}
+
 		public bool HasAnyActorInBox(WPos a, WPos b, ulong ownerMask)
 		{
+			if (bins == null || (pendingAddOwnerMask & ownerMask) != 0)
+				return true;
+
 			var left = Math.Min(a.X, b.X);
 			var top = Math.Min(a.Y, b.Y);
 			var right = Math.Max(a.X, b.X);
@@ -890,8 +1128,134 @@ namespace OpenRA.Mods.Common.Traits
 			return false;
 		}
 
+		public void VisitActorsInBox<TVisitor>(WPos a, WPos b, ulong ownerMask, ref TVisitor visitor)
+			where TVisitor : struct, IActorVisitor
+		{
+			if (bins == null)
+				return;
+
+			var left = Math.Min(a.X, b.X);
+			var top = Math.Min(a.Y, b.Y);
+			var right = Math.Max(a.X, b.X);
+			var bottom = Math.Max(a.Y, b.Y);
+			var region = BinRectangleCoveringWorldArea(left, top, right, bottom);
+			var minCol = region.Left;
+			var minRow = region.Top;
+			var maxCol = region.Right;
+			var maxRow = region.Bottom;
+			for (var row = minRow; row <= maxRow; row++)
+			{
+				for (var col = minCol; col <= maxCol; col++)
+				{
+					var bin = BinAt(row, col);
+					if ((bin.OwnerMask & ownerMask) == 0)
+						continue;
+
+					var actors = bin.Actors;
+					var count = actors.Count;
+					for (var i = 0; i < count; i++)
+					{
+						var actor = actors[i];
+						if (actor.IsInWorld)
+						{
+							var c = actor.CenterPosition;
+							if (left <= c.X && c.X <= right && top <= c.Y && c.Y <= bottom)
+								visitor.Visit(actor);
+						}
+					}
+				}
+			}
+		}
+
+		public void VisitActorsInCircle<TVisitor>(WPos origin, WDist radius, ref TVisitor visitor)
+			where TVisitor : struct, IActorVisitor
+		{
+			if (bins == null)
+				return;
+
+			var r = radius.Length;
+			var left = origin.X - r;
+			var top = origin.Y - r;
+			var right = origin.X + r;
+			var bottom = origin.Y + r;
+			var rangeSq = radius.LengthSquared;
+			var region = BinRectangleCoveringWorldArea(left, top, right, bottom);
+			var minCol = region.Left;
+			var minRow = region.Top;
+			var maxCol = region.Right;
+			var maxRow = region.Bottom;
+			for (var row = minRow; row <= maxRow; row++)
+			{
+				for (var col = minCol; col <= maxCol; col++)
+				{
+					var actors = BinAt(row, col).Actors;
+					var count = actors.Count;
+					for (var i = 0; i < count; i++)
+					{
+						var actor = actors[i];
+						if (actor.IsInWorld)
+						{
+							var c = actor.CenterPosition;
+							if (left <= c.X && c.X <= right && top <= c.Y && c.Y <= bottom
+								&& (c - origin).HorizontalLengthSquared <= rangeSq)
+								visitor.Visit(actor);
+						}
+					}
+				}
+			}
+		}
+
+		public void VisitAircraftInCircle<TVisitor>(WPos origin, WDist radius, ref TVisitor visitor)
+			where TVisitor : struct, IAircraftVisitor
+		{
+			VisitAircraftInCircle(origin, radius, radius, ref visitor);
+		}
+
+		public void VisitAircraftInCircle<TVisitor>(WPos origin, WDist binRadius, WDist filterRadius, ref TVisitor visitor)
+			where TVisitor : struct, IAircraftVisitor
+		{
+			if (bins == null)
+				return;
+
+			var binR = binRadius.Length;
+			var region = BinRectangleCoveringWorldArea(origin.X - binR, origin.Y - binR, origin.X + binR, origin.Y + binR);
+			var filterR = filterRadius.Length;
+			var left = origin.X - filterR;
+			var top = origin.Y - filterR;
+			var right = origin.X + filterR;
+			var bottom = origin.Y + filterR;
+			var rangeSq = filterRadius.LengthSquared;
+			var minCol = region.Left;
+			var minRow = region.Top;
+			var maxCol = region.Right;
+			var maxRow = region.Bottom;
+			for (var row = minRow; row <= maxRow; row++)
+			{
+				for (var col = minCol; col <= maxCol; col++)
+				{
+					var aircraft = BinAt(row, col).Aircraft;
+					var count = aircraft.Count;
+					for (var i = 0; i < count; i++)
+					{
+						var entry = aircraft[i];
+						var actor = entry.Actor;
+						if (actor.IsInWorld)
+						{
+							var c = entry.Aircraft.CenterPosition;
+							if (left <= c.X && c.X <= right && top <= c.Y && c.Y <= bottom
+								&& (c - origin).HorizontalLengthSquared <= rangeSq)
+								visitor.Visit(actor, entry.Aircraft);
+						}
+					}
+				}
+			}
+		}
+
 		public IEnumerable<Actor> ActorsInBox(WPos a, WPos b, ulong ownerMask)
 		{
+			if (bins == null)
+				yield break;
+
 			var left = Math.Min(a.X, b.X);
 			var top = Math.Min(a.Y, b.Y);
 			var right = Math.Max(a.X, b.X);

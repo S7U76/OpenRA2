@@ -56,30 +56,65 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-      - name: Build Linux x64 Archive
+      - name: Build Linux x64 Packages (.AppImage + .tar.gz)
         run: bash ./packaging/build-unix-release.sh "${{ needs.resolve-version.outputs.version }}" linux-x64
       - uses: actions/upload-artifact@v7
         with:
           name: release-linux
-          path: dist/OpenRA2-*-linux-x64.tar.gz
+          path: |
+            dist/OpenRA2-*-linux-x64.AppImage
+            dist/OpenRA2-*-linux-x64.tar.gz
 
-  build-macos:
+  build-macos-arm64:
     needs: resolve-version
     runs-on: macos-latest
+    env:
+      MACOS_DEVELOPER_IDENTITY: ${{ secrets.MACOS_DEVELOPER_IDENTITY }}
+      MACOS_DEVELOPER_CERTIFICATE_BASE64: ${{ secrets.MACOS_DEVELOPER_CERTIFICATE_BASE64 }}
+      MACOS_DEVELOPER_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_DEVELOPER_CERTIFICATE_PASSWORD }}
+      MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+      MACOS_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+      MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-      - name: Build macOS ARM64 Archive
+      - name: Build macOS Apple Silicon Packages (.dmg + .tar.gz)
         run: bash ./packaging/build-unix-release.sh "${{ needs.resolve-version.outputs.version }}" osx-arm64
       - uses: actions/upload-artifact@v7
         with:
-          name: release-macos
-          path: dist/OpenRA2-*-osx-arm64.tar.gz
+          name: release-macos-arm64
+          path: |
+            dist/OpenRA2-*-osx-arm64.dmg
+            dist/OpenRA2-*-osx-arm64.tar.gz
+
+  build-macos-x64:
+    needs: resolve-version
+    runs-on: macos-latest
+    env:
+      MACOS_DEVELOPER_IDENTITY: ${{ secrets.MACOS_DEVELOPER_IDENTITY }}
+      MACOS_DEVELOPER_CERTIFICATE_BASE64: ${{ secrets.MACOS_DEVELOPER_CERTIFICATE_BASE64 }}
+      MACOS_DEVELOPER_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_DEVELOPER_CERTIFICATE_PASSWORD }}
+      MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+      MACOS_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+      MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build macOS Intel Packages (.dmg + .tar.gz)
+        run: bash ./packaging/build-unix-release.sh "${{ needs.resolve-version.outputs.version }}" osx-x64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-macos-x64
+          path: |
+            dist/OpenRA2-*-osx-x64.dmg
+            dist/OpenRA2-*-osx-x64.tar.gz
 
   publish-release:
-    needs: [resolve-version, build-windows, build-linux, build-macos]
+    needs: [resolve-version, build-windows, build-linux, build-macos-arm64, build-macos-x64]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:

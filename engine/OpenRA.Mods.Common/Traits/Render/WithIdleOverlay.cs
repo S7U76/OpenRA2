@@ -85,12 +85,15 @@ namespace OpenRA.Mods.Common.Traits.Render
 
 	public class WithIdleOverlay : PausableConditionalTrait<WithIdleOverlayInfo>, INotifyDamageStateChanged
 	{
+		readonly RenderSprites rs;
 		readonly Animation overlay;
+		readonly AnimationWithOffset anim;
+		bool animAdded;
 
 		public WithIdleOverlay(Actor self, WithIdleOverlayInfo info)
 			: base(info)
 		{
-			var rs = self.Trait<RenderSprites>();
+			rs = self.Trait<RenderSprites>();
 			var body = self.Trait<BodyOrientation>();
 
 			var image = info.Image ?? rs.GetImage(self);
@@ -105,12 +108,28 @@ namespace OpenRA.Mods.Common.Traits.Render
 			else
 				overlay.PlayRepeating(RenderSprites.NormalizeSequence(overlay, self.GetDamageState(), info.Sequence));
 
-			var anim = new AnimationWithOffset(overlay,
+			anim = new AnimationWithOffset(overlay,
 				() => body.LocalToWorld(info.Offset.Rotate(body.QuantizeOrientation(self.Orientation))),
 				() => IsTraitDisabled,
 				p => RenderUtils.ZOffsetFromCenter(self, p, 1));
+		}
 
-			rs.Add(anim, info.Palette, info.IsPlayerPalette);
+		protected override void TraitEnabled(Actor self)
+		{
+			if (!animAdded)
+			{
+				rs.Add(anim, Info.Palette, Info.IsPlayerPalette);
+				animAdded = true;
+			}
+		}
+
+		protected override void TraitDisabled(Actor self)
+		{
+			if (animAdded)
+			{
+				rs.Remove(anim);
+				animAdded = false;
+			}
 		}
 
 		void INotifyDamageStateChanged.DamageStateChanged(Actor self, AttackInfo e)

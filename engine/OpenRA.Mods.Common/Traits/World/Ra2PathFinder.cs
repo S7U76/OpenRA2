@@ -12,6 +12,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using OpenRA.Graphics;
 using OpenRA.Mods.Common.Activities;
@@ -31,34 +32,23 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			public readonly int Width;
 			public readonly int Height;
-			public readonly Ra2PathSearch.Ra2CachedCell[] EntryCells;
+			public readonly Ra2PathSearch.Workspace Workspace = new();
+			public readonly Ra2ZoneRoute ReusableZoneRoute = new();
+			public readonly HashSet<CPos> TrafficCells = new();
 			public readonly uint[] Admission;
-			public uint[] GroupFootStamps;
-			uint nextSearch;
+			public byte[] GroupFootStamps;
 			uint nextAttempt;
-			uint nextGroupFoot;
+			byte nextGroupFoot;
 
-			public QueryCache(int width, int height)
+			public QueryCache(int width, int height, MapGridType gridType)
 			{
 				Width = width;
 				Height = height;
-				var length = width * height;
-				EntryCells = new Ra2PathSearch.Ra2CachedCell[length];
-				Admission = new uint[length];
+				Workspace.ConfigureGrid(width, height, gridType);
+				Admission = new uint[width * height];
 			}
 
 			public readonly Dictionary<CPos, Ra2CellEntry> BlockedEntries = new();
-
-			public uint BeginSearch()
-			{
-				if (++nextSearch == 0)
-				{
-					Array.Clear(EntryCells, 0, EntryCells.Length);
-					nextSearch = 1;
-				}
-
-				return nextSearch;
-			}
 
 			public uint BeginAttempt()
 			{
@@ -71,9 +61,9 @@ namespace OpenRA.Mods.Common.Traits
 				return nextAttempt;
 			}
 
-			public uint BeginGroupFoot(out uint[] stamps)
+			public byte BeginGroupFoot(out byte[] stamps)
 			{
-				GroupFootStamps ??= new uint[Width * Height];
+				GroupFootStamps ??= new byte[Width * Height];
 				if (++nextGroupFoot == 0)
 				{
 					Array.Clear(GroupFootStamps, 0, GroupFootStamps.Length);
@@ -94,32 +84,7 @@ namespace OpenRA.Mods.Common.Traits
 		Ra2FlatGroupCorridor preparedFlatGroupCorridor;
 		QueryCache cachedQueryCache;
 		Ra2ZoneRoute.RepairWorkspace cachedRepairWorkspace;
-		Ra2PathSearch.Workspace cachedSearchWorkspace;
 		Ra2PathSearch.ZoneSearchCheckpoints cachedSearchCheckpoints;
-
-		Ra2PathSearch.Workspace BorrowWorkspace(Map map)
-		{
-			var ws = Interlocked.Exchange(ref cachedSearchWorkspace, null) ?? new Ra2PathSearch.Workspace();
-			ws.ConfigureGrid(map.MapSize.X, map.MapSize.Y, map.Grid.Type);
-			return ws;
-		}
-
-		void ReturnWorkspace(Ra2PathSearch.Workspace ws) => Interlocked.Exchange(ref cachedSearchWorkspace, ws);
-
-		Ra2PathSearch.ZoneSearchCheckpoints BorrowCheckpoints(Map map)
-		{
-			var cp = Interlocked.Exchange(ref cachedSearchCheckpoints, null) ?? new Ra2PathSearch.ZoneSearchCheckpoints();
-			var ws = BorrowWorkspace(map);
-			cp.Attach(ws, returned =>
-			{
-				var ownedWs = returned.Workspace;
-				returned.Workspace = null;
-				if (ownedWs != null)
-					ReturnWorkspace(ownedWs);
-				Interlocked.Exchange(ref cachedSearchCheckpoints, returned);
-			});
-			return cp;
-		}
 
 		public Ra2PathFinder(Actor self)
 			: this(self, false) { }
@@ -239,19 +204,20 @@ namespace OpenRA.Mods.Common.Traits
 				&& map.Ramp[source] == 0 && map.Ramp[target] == 0;
 		}
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static Move ActiveMove(Actor actor)
 		{
 			var current = actor.CurrentActivity;
-			if (current is Move direct)
-				return direct;
-
 			if (current == null)
 				return null;
 
-			foreach (var activity in current.ActivitiesImplementing<Move>())
-				return activity;
+			if (current is Move direct)
+				return direct;
 
-			return null;
+			if (current is AttackMoveActivity ama && ama.TryGetFastMove(out var fastMove))
+				return fastMove;
+
+			return current.FirstActivityImplementing<Move>();
 		}
 
 		internal static Ra2CellEntry? GroupDriveOccupants(Actor actor, CPos cell, Actor ignoreActor)
@@ -296,34 +262,50 @@ namespace OpenRA.Mods.Common.Traits
 				actor.OccupiesSpace is Mobile mover && EntryFacing(mover.Facing) != EntryFacing(blocker.Facing, 0x7fff);
 		}
 
-		static int EntryFacing(WAngle facing, int offset = 0)
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal static int EntryFacing(WAngle facing, int offset = 0)
 		{
 			var nativeFacing = ((896 - facing.Angle) * 64 + offset) & 0xffff;
 			return (((nativeFacing >> 12) + 1) >> 1) & 7;
 		}
 
+		[ThreadStatic]
+		static List<Actor> scratchTrafficBlockers;
+
 		// toggles the blocker route, occupied neighbors, and the cell ahead in that order.
-		static HashSet<CPos> TrafficCells(Actor actor, Mobile mobile, CPos source)
+		static HashSet<CPos> TrafficCells(Actor actor, Mobile mobile, CPos source, HashSet<CPos> cells)
 		{
 			var world = actor.World;
 			var map = world.Map;
+			var actorMap = world.ActorMap;
 			var ahead = source + Ra2PathSearch.Direction(EntryFacing(mobile.Facing));
-			var cells = new HashSet<CPos>();
-			var blockers = world.ActorMap.GetActorsAt(ahead).Where(a =>
-				a.OccupiesSpace is not Mobile foot || foot.FromCell == ahead).ToArray();
-			if (blockers.Length == 0)
-				for (var y = -2; y <= 2 && blockers.Length == 0; y++)
-					for (var x = -2; x <= 2 && blockers.Length == 0; x++)
+			cells.Clear();
+			var blockers = scratchTrafficBlockers ??= new List<Actor>(8);
+			blockers.Clear();
+			foreach (var a in actorMap.GetActorsAt(ahead))
+				if (a.OccupiesSpace is not Mobile foot || foot.FromCell == ahead)
+					blockers.Add(a);
+
+			if (blockers.Count == 0)
+			{
+				for (var y = -2; y <= 2 && blockers.Count == 0; y++)
+					for (var x = -2; x <= 2 && blockers.Count == 0; x++)
 					{
 						var cell = ahead + new CVec(x, y);
-						var blocker = world.ActorMap.GetActorsAt(cell).FirstOrDefault(a =>
-							a.OccupiesSpace is Mobile foot && foot.FromCell == cell && foot.IsMovingBetweenCells && foot.ToCell == ahead);
-						if (blocker != null)
-							blockers = new[] { blocker };
+						foreach (var a in actorMap.GetActorsAt(cell))
+						{
+							if (a.OccupiesSpace is Mobile foot && foot.FromCell == cell && foot.IsMovingBetweenCells && foot.ToCell == ahead)
+							{
+								blockers.Add(a);
+								break;
+							}
+						}
 					}
+			}
 
-			foreach (var blocker in blockers)
+			for (var bi = 0; bi < blockers.Count; bi++)
 			{
+				var blocker = blockers[bi];
 				var minimum = blocker.OccupiesSpace is Mobile foot && foot.Locomotor.Info.SharesCell ? 2 : 3;
 				if (ActiveMove(blocker) is not { StoredPath: { } path } || path.Count < minimum)
 					continue;
@@ -332,13 +314,23 @@ namespace OpenRA.Mods.Common.Traits
 					Toggle(path[i]);
 			}
 
+			blockers.Clear();
+
 			for (var x = -2; x <= 2; x++)
 				for (var y = -2; y <= 2; y++)
 				{
 					var cell = ahead + new CVec(x, y);
-					if (cell != source && map.ContainsPlayableCell(cell) && world.ActorMap.GetActorsAt(cell)
-						.Any(a => a.OccupiesSpace is not Mobile foot || !foot.GroupDriveBodyReleased(cell)))
-						Toggle(cell);
+					if (cell == source || !map.ContainsPlayableCell(cell))
+						continue;
+
+					foreach (var a in actorMap.GetActorsAt(cell))
+					{
+						if (a.OccupiesSpace is not Mobile foot || !foot.GroupDriveBodyReleased(cell))
+						{
+							Toggle(cell);
+							break;
+						}
+					}
 				}
 
 			Toggle(ahead);
@@ -392,6 +384,8 @@ namespace OpenRA.Mods.Common.Traits
 			var map = self.World.Map;
 			var mobile = (Mobile)self.OccupiesSpace;
 			var locomotor = mobile.Locomotor;
+			if (!blockedCell.HasValue && IsSurroundedOnGroundLayer(self, locomotor, source, target, check, ignoreActor))
+				return NoPath;
 			var activeMove = ActiveMove(self);
 			var nativeGroup = check == BlockedByActor.All &&
 				activeMove is { UsesGroupDriveTrack: true };
@@ -399,25 +393,35 @@ namespace OpenRA.Mods.Common.Traits
 			var mapWidth = map.MapSize.X;
 			var mapHeight = map.MapSize.Y;
 			var gridType = map.Grid.Type;
+			var mapHeightArr = map.Height.RawEntries;
 			var queryCache = Interlocked.Exchange(ref cachedQueryCache, null);
 			if (queryCache == null || queryCache.Width != mapWidth || queryCache.Height != mapHeight)
-				queryCache = new QueryCache(mapWidth, mapHeight);
+				queryCache = new QueryCache(mapWidth, mapHeight, gridType);
+			else
+				queryCache.Workspace.ConfigureGrid(mapWidth, mapHeight, gridType);
 			try
 			{
-			var entryCells = queryCache.EntryCells;
+			var ws = queryCache.Workspace;
+			var gridCells = ws.GridCells;
 			var admissionCache = queryCache.Admission;
-			var search = queryCache.BeginSearch();
+			var entryGen = ws.BeginEntrySearch();
 			if (blockedCell is { Layer: 0 } bc)
 			{
 				var bcUv = bc.ToMPos(gridType);
 				if ((uint)bcUv.U < (uint)mapWidth && (uint)bcUv.V < (uint)mapHeight && map.Height.TryGetValue(bc, out var bcHeight))
-					entryCells[bcUv.V * mapWidth + bcUv.U] = new Ra2PathSearch.Ra2CachedCell { Search = search, Height = bcHeight, Entry = Ra2CellEntry.No };
+				{
+					ref var gc = ref gridCells[bcUv.V * mapWidth + bcUv.U];
+					gc.EntryStamp = entryGen;
+					gc.EntryHeight = bcHeight;
+					gc.Entry = (sbyte)Ra2CellEntry.No;
+				}
 			}
 
 			CPos lastSource = default;
 			var sourceHeight = -1;
 			var blockedEntries = queryCache.BlockedEntries;
-			blockedEntries.Clear();
+			if (blockedEntries.Count > 0)
+				blockedEntries.Clear();
 			Ra2CellEntry Enter(CPos from, CPos cell)
 			{
 				if (from.Layer != 0 || cell.Layer != 0)
@@ -430,17 +434,33 @@ namespace OpenRA.Mods.Common.Traits
 				if (lastSource != from || sourceHeight < 0)
 				{
 					lastSource = from;
-					sourceHeight = map.Height.TryGetValue(from, out var height) ? height : -1;
+					if (gridType == MapGridType.RectangularIsometric && from.X >= from.Y)
+					{
+						var fu = (from.X - from.Y) >> 1;
+						var fv = from.X + from.Y;
+						sourceHeight = (uint)fu < (uint)mapWidth && (uint)fv < (uint)mapHeight ? mapHeightArr[fv * mapWidth + fu] : -1;
+					}
+					else
+						sourceHeight = map.Height.TryGetValue(from, out var height) ? height : -1;
 				}
 
-				ref var saved = ref entryCells[uv.V * mapWidth + uv.U];
+				var idx = uv.V * mapWidth + uv.U;
+				ref var saved = ref gridCells[idx];
 				// Level approaches share terrain and occupancy results within this synchronous query.
-				if (saved.Search == search && saved.Height == sourceHeight)
-					return saved.Entry;
+				if (saved.EntryStamp == entryGen && saved.EntryHeight == sourceHeight)
+					return (Ra2CellEntry)saved.Entry;
 
 				var result = ComputeEntry(from, cell);
-				if (sourceHeight >= 0 && map.Height.TryGetValue(cell, out var cellHeight) && cellHeight == sourceHeight)
-					saved = new Ra2PathSearch.Ra2CachedCell { Search = search, Height = cellHeight, Entry = result };
+				if (sourceHeight >= 0 && (gridType != MapGridType.RectangularIsometric || cell.X >= cell.Y))
+				{
+					var cellHeight = (short)mapHeightArr[idx];
+					if (cellHeight == sourceHeight)
+					{
+						saved.EntryStamp = entryGen;
+						saved.EntryHeight = cellHeight;
+						saved.Entry = (sbyte)result;
+					}
+				}
 
 				return result;
 			}
@@ -529,8 +549,8 @@ namespace OpenRA.Mods.Common.Traits
 			}
 
 			Dictionary<CPos, bool> footAdjacency = null;
-			uint[] groundFootStamps = null;
-			uint groundFootGen = 0;
+			byte[] groundFootStamps = null;
+			byte groundFootGen = 0;
 			bool? hasApproach = null;
 			var checkCloseApproach = false;
 			bool CheckApproach()
@@ -546,7 +566,7 @@ namespace OpenRA.Mods.Common.Traits
 			var flat = activeMove is { UsesGroupDriveTrack: true }
 				? SelectFlatGroupCorridor(self.World, locomotor, check, ignoreActor)
 				: null;
-			var flatZones = useZoneConstrainedSearch ? flat?.FindZoneRoute(source, target, null) : null;
+			var flatZones = useZoneConstrainedSearch ? flat?.FindZoneRouteInto(source, target, null, queryCache.ReusableZoneRoute) : null;
 			var containsRegion = useZoneConstrainedSearch ? null : flat?.Find(source, target);
 			if (flat != null && flatZones == null && containsRegion == null)
 				return HasEnabledCustomMovementLayer(self.World, locomotor.Info) && PathExistsForLocomotor(locomotor, source, target)
@@ -554,32 +574,55 @@ namespace OpenRA.Mods.Common.Traits
 					: NoPath;
 			if (flatZones != null || containsRegion != null)
 			{
-				var groupFootGen = queryCache.BeginGroupFoot(out var groupFootStamps);
+				byte[] groupFootStamps;
+				byte groupFootGen;
 				HashSet<CPos> adjacentOverflow = null;
-				foreach (var pair in self.World.ActorsWithTrait<Mobile>())
+				if (self.World.ActorMap is ActorMap actorMapForGroup)
 				{
-					var foot = pair.Trait;
-					var footLayer = foot.ToCell.Layer;
-					if (pair.Actor.OccupiesSpace != foot ||
-						(footLayer != 0 && footLayer != CustomMovementLayerType.ElevatedBridge))
-						continue;
-
-					var cell = footLayer == 0 ? foot.Ra2GroupDriveFootprint : foot.ToCell;
-					foreach (var offset in CVec.Directions)
+					actorMapForGroup.GetGroundFootNeighborGrid(out groupFootStamps, out groupFootGen);
+					if (bridgeLayer != null && actorMapForGroup.ElevatedBridgeMobiles != null && actorMapForGroup.ElevatedBridgeMobiles.Count > 0)
 					{
-						var nb = cell + offset;
-						if (footLayer == 0)
+						foreach (var foot in actorMapForGroup.ElevatedBridgeMobiles)
 						{
-							var nbUv = nb.ToMPos(gridType);
-							if ((uint)nbUv.U < (uint)mapWidth && (uint)nbUv.V < (uint)mapHeight)
-							{
-								groupFootStamps[nbUv.V * mapWidth + nbUv.U] = groupFootGen;
+							if (foot.ToCell.Layer != CustomMovementLayerType.ElevatedBridge)
 								continue;
+
+							foreach (var offset in CVec.Directions)
+							{
+								adjacentOverflow ??= new HashSet<CPos>();
+								adjacentOverflow.Add(foot.ToCell + offset);
 							}
 						}
+					}
+				}
+				else
+				{
+					groupFootGen = queryCache.BeginGroupFoot(out groupFootStamps);
+					foreach (var pair in self.World.ActorsWithTrait<Mobile>())
+					{
+						var foot = pair.Trait;
+						var footLayer = foot.ToCell.Layer;
+						if (pair.Actor.OccupiesSpace != foot ||
+							(footLayer != 0 && footLayer != CustomMovementLayerType.ElevatedBridge))
+							continue;
 
-						adjacentOverflow ??= new HashSet<CPos>();
-						adjacentOverflow.Add(nb);
+						var cell = footLayer == 0 ? foot.Ra2GroupDriveFootprint : foot.ToCell;
+						foreach (var offset in CVec.Directions)
+						{
+							var nb = cell + offset;
+							if (footLayer == 0)
+							{
+								var nbUv = nb.ToMPos(gridType);
+								if ((uint)nbUv.U < (uint)mapWidth && (uint)nbUv.V < (uint)mapHeight)
+								{
+									groupFootStamps[nbUv.V * mapWidth + nbUv.U] = groupFootGen;
+									continue;
+								}
+							}
+
+							adjacentOverflow ??= new HashSet<CPos>();
+							adjacentOverflow.Add(nb);
+						}
 					}
 				}
 
@@ -589,7 +632,9 @@ namespace OpenRA.Mods.Common.Traits
 					{
 						var uv = cell.ToMPos(gridType);
 						if ((uint)uv.U < (uint)mapWidth && (uint)uv.V < (uint)mapHeight)
-							return groupFootStamps[uv.V * mapWidth + uv.U] == groupFootGen;
+							return groupFootGen == 0
+								? groupFootStamps[uv.V * mapWidth + uv.U] != 0
+								: groupFootStamps[uv.V * mapWidth + uv.U] == groupFootGen;
 					}
 
 					return adjacentOverflow != null && adjacentOverflow.Contains(cell);
@@ -597,13 +642,12 @@ namespace OpenRA.Mods.Common.Traits
 
 				bool CanVisit(CPos cell) => containsRegion(cell) || IsGroupAdjacent(cell);
 
-				var traffic = reservationCost == 1000 ? TrafficCells(self, mobile, source) : null;
-				Func<CPos, bool> inTraffic = traffic == null ? null : traffic.Contains;
+				var traffic = reservationCost == 1000 ? TrafficCells(self, mobile, source, queryCache.TrafficCells) : null;
 				var route = flatZones != null
-					? SearchZones(flatZones, excluded => flat.FindZoneRoute(source, target, excluded), IsGroupAdjacent, -1, true, inTraffic,
+					? SearchZones(flatZones, excluded => flat.FindZoneRoute(source, target, excluded), IsGroupAdjacent, -1, true, traffic,
 						flatCorridor: flat, flatFootStamps: groupFootStamps, flatFootGen: groupFootGen)
 					: RunLocalSearch(source, target, Enter, CheckApproach, out _, reservationCost: reservationCost, canVisit: CanVisit,
-						truncateCosts: true, traffic: inTraffic);
+						truncateCosts: true, traffic: traffic == null ? null : traffic.Contains);
 				// FootClass copies up to twenty-four directions into its movement buffer.
 				const int CellsInDriveBuffer = 25;
 				if (route.Count > CellsInDriveBuffer)
@@ -620,14 +664,14 @@ namespace OpenRA.Mods.Common.Traits
 				{
 					if (SelectFlatGroupCorridor(self.World, locomotor, check, ignoreActor) is { } flatTerrain)
 					{
-						var flatRoute = flatTerrain.FindZoneRoute(source, target, null);
+						var flatRoute = flatTerrain.FindZoneRouteInto(source, target, null, queryCache.ReusableZoneRoute);
 						if (flatRoute == null)
 							return HasEnabledCustomMovementLayer(self.World, locomotor.Info) && PathExistsForLocomotor(locomotor, source, target)
 								? FindHierarchicalPath()
 								: NoPath;
 
-						uint[] ovFootStamps = null;
-						uint ovFootGen = 0;
+						byte[] ovFootStamps = null;
+						byte ovFootGen = 0;
 						if (self.World.ActorMap is ActorMap actors)
 							actors.GetGroundFootNeighborGrid(out ovFootStamps, out ovFootGen);
 						return SearchZones(flatRoute, excluded => flatTerrain.FindZoneRoute(source, target, excluded),
@@ -682,18 +726,10 @@ namespace OpenRA.Mods.Common.Traits
 				Func<bool> approachFn, out bool exhausted, int iterationLimit = -1, int reservationCost = 1,
 				Func<CPos, bool> corridor = null, Func<CPos, bool> canVisit = null, bool truncateCosts = false, Func<CPos, bool> traffic = null)
 			{
-				var ws = BorrowWorkspace(map);
-				try
-				{
-					return Ra2PathSearch.FindWithCheckpoints(from, to, enterFn, approachFn, out exhausted,
-						iterationLimit: iterationLimit, reservationCost: reservationCost, corridor: corridor,
-						canVisit: canVisit, truncateCosts: truncateCosts, traffic: traffic, borrowedWorkspace: ws,
-						layerTransition: defaultLayerTransition);
-				}
-				finally
-				{
-					ReturnWorkspace(ws);
-				}
+				return Ra2PathSearch.FindWithCheckpoints(from, to, enterFn, approachFn, out exhausted,
+					iterationLimit: iterationLimit, reservationCost: reservationCost, corridor: corridor,
+					canVisit: canVisit, truncateCosts: truncateCosts, traffic: traffic, borrowedWorkspace: ws,
+					layerTransition: defaultLayerTransition);
 			}
 
 			bool AdjacentToFoot(CPos cell)
@@ -705,7 +741,9 @@ namespace OpenRA.Mods.Common.Traits
 					{
 						if (groundFootStamps == null)
 							actors.GetGroundFootNeighborGrid(out groundFootStamps, out groundFootGen);
-						return groundFootStamps[uv.V * mapWidth + uv.U] == groundFootGen;
+						return groundFootGen == 0
+							? groundFootStamps[uv.V * mapWidth + uv.U] != 0
+							: groundFootStamps[uv.V * mapWidth + uv.U] == groundFootGen;
 					}
 				}
 
@@ -741,48 +779,67 @@ namespace OpenRA.Mods.Common.Traits
 			}
 
 			List<CPos> SearchZones(Ra2ZoneRoute zones, Func<HashSet<(int Level, int First, int Second)>, Ra2ZoneRoute> reroute,
-				Func<CPos, bool> adjacentToFoot, int limit, bool truncateCosts, Func<CPos, bool> traffic,
-				Ra2FlatGroupCorridor flatCorridor = null, uint[] flatFootStamps = null, uint flatFootGen = 0)
+				Func<CPos, bool> adjacentToFoot, int limit, bool truncateCosts, HashSet<CPos> trafficCells,
+				Ra2FlatGroupCorridor flatCorridor = null, byte[] flatFootStamps = null, byte flatFootGen = 0)
 			{
 				HashSet<(int Level, int First, int Second)> exclusions = null;
 				uint admissionAttempt = 0;
 				var flatRoute = flatCorridor != null;
-				int[] fineZones = null;
-				var fineStride = 0;
-				var flatWidth = 0;
+				int[] mposFineZones = null;
+				var corridorGroundTerrainGuaranteed = false;
 				var canUseFlatFastPath = flatRoute && flatFootStamps != null && gridType == MapGridType.RectangularIsometric &&
-					source.Layer == 0 && target.Layer == 0 && flatCorridor.TryGetFineZoneGrid(out fineZones, out fineStride, out flatWidth);
+					source.Layer == 0 && target.Layer == 0 &&
+					flatCorridor.TryGetMposFineZoneGrid(locomotor, out mposFineZones, out corridorGroundTerrainGuaranteed);
 				Func<CPos, CPos?> zoneLayerTransition = flatRoute && flatCorridor.HasBridgeLayer
 					? flatCorridor.GetLayerTransition
 					: defaultLayerTransition;
-				using var checkpoints = flatRoute && !flatCorridor.HasBridgeLayer && largeGroupSearchLimit == Ra2PathSearch.DefaultLimit && !HierarchicalPathFinder.IsClose(source, target)
-					? BorrowCheckpoints(map) : null;
-				var nonCheckpointWs = checkpoints == null ? BorrowWorkspace(map) : null;
+				var canUseCheckpoints = flatRoute && !flatCorridor.HasBridgeLayer && largeGroupSearchLimit == Ra2PathSearch.DefaultLimit && !HierarchicalPathFinder.IsClose(source, target);
+				Ra2PathSearch.ZoneSearchCheckpoints checkpoints = null;
+				var groundCostArr = locomotor.GroundCellsCost?.RawEntries;
+				var groundInfluenceArr = (self.World.ActorMap as ActorMap)?.RawGroundInfluence;
+				var cellHeightArr = flatRoute && !flatCorridor.IsFlatMap ? mapHeightArr : null;
+				var canInlineOccupied = check == BlockedByActor.All && !locomotor.Info.SharesCell &&
+					!blockedCell.HasValue && ignoreActor == null && groundCostArr != null && groundInfluenceArr != null;
+				var groundTerrainGuaranteed = groundCostArr != null && corridorGroundTerrainGuaranteed;
+				var entryCtx = new Ra2PathSearch.FlatEntryContext(
+					self, groundCostArr, groundInfluenceArr, cellHeightArr,
+					EntryFacing(mobile.Facing), nativeGroup, mobile.Info.Ra2DriveSpeed != 0, canInlineOccupied,
+					groundTerrainGuaranteed);
+				Func<CPos, bool> trafficFallback = null;
 				try
 				{
 				for (var attempt = 1; ; attempt++)
 				{
+					// Attempt 1 succeeds >99% of the time; defer checkpoint recording until a retry occurs.
+					if (attempt == 2 && canUseCheckpoints && zones != null)
+					{
+						checkpoints = Interlocked.Exchange(ref cachedSearchCheckpoints, null) ?? new Ra2PathSearch.ZoneSearchCheckpoints();
+						checkpoints.Attach(ws, null);
+					}
+
 					checkpoints?.Prepare(zones);
-					admissionAttempt = zones == null ? 0 : queryCache.BeginAttempt();
+					var routeUsesBridge = flatRoute && flatCorridor.RouteUsesBridge(zones);
+					var useFlat = canUseFlatFastPath && !routeUsesBridge && zones != null && zones.AllowedBits != null;
+					admissionAttempt = zones == null || (useFlat && checkpoints == null) ? 0 : queryCache.BeginAttempt();
 					bool exhausted;
 					List<CPos> path;
-					var routeUsesBridge = flatRoute && flatCorridor.RouteUsesBridge(zones);
-					if (canUseFlatFastPath && !routeUsesBridge && zones != null && zones.AllowedBits != null)
+					if (useFlat)
 					{
 						path = Ra2PathSearch.FindFlatZone(source, target, Enter, ComputeEntry, CheckApproach, AllowsCell,
-							out exhausted, zones, fineZones, fineStride, flatWidth, entryCells, search,
+							out exhausted, zones, mposFineZones, entryGen,
 							admissionCache, admissionAttempt, flatFootStamps, flatFootGen,
-							locomotor.GroundCellsCost, self.World.ActorMap as ActorMap,
+							in entryCtx,
 							iterationLimit: limit, reservationCost: reservationCost, truncateCosts: truncateCosts,
-							traffic: traffic, checkpoints: checkpoints, borrowedWorkspace: nonCheckpointWs,
-							cellHeightLayer: flatCorridor.IsFlatMap ? null : map.Height);
+							trafficCells: trafficCells, checkpoints: checkpoints, borrowedWorkspace: ws);
 					}
 					else
 					{
+						if (trafficCells != null)
+							trafficFallback ??= trafficCells.Contains;
 						path = Ra2PathSearch.FindWithCheckpoints(source, target, Enter, CheckApproach, out exhausted,
 							iterationLimit: limit, reservationCost: reservationCost, canVisit: zones == null ? null : AllowsCell,
-							truncateCosts: truncateCosts, traffic: traffic, accept: zones == null ? null : zones.Accept,
-							checkpoints: checkpoints, borrowedWorkspace: nonCheckpointWs,
+							truncateCosts: truncateCosts, traffic: trafficFallback, accept: zones == null ? null : zones.Accept,
+							checkpoints: checkpoints, borrowedWorkspace: ws,
 							layerTransition: zoneLayerTransition);
 					}
 
@@ -817,8 +874,14 @@ namespace OpenRA.Mods.Common.Traits
 				}
 				finally
 				{
-					if (nonCheckpointWs != null)
-						ReturnWorkspace(nonCheckpointWs);
+					if (checkpoints != null)
+					{
+						checkpoints.Prepare(null);
+						checkpoints.Workspace = null;
+						Interlocked.Exchange(ref cachedSearchCheckpoints, checkpoints);
+					}
+
+					ws.Reset();
 				}
 
 				bool AllowsCell(CPos cell)

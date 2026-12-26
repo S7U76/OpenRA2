@@ -80,6 +80,7 @@ namespace OpenRA.Mods.RA2.Traits
 		[Sync]
 		bool teleporting;
 		public override bool IsPhasing => teleporting || phaseTicks > 0;
+		protected override bool NeedsActiveTick => base.NeedsActiveTick || phaseTicks > 0;
 		protected override bool IsNavalUnit => info.IsNaval;
 		protected override bool DrownsInWater => info.Drowns;
 
@@ -132,6 +133,8 @@ namespace OpenRA.Mods.RA2.Traits
 			PlayEffects(self, info.WarpOutSequence, info.BubbleTargetSequence, ref lastTargetTick, ref lastTargetPos);
 			if (phaseTicks <= 0)
 				ClearPhase(self);
+			else
+				self.World.AddActiveTick(self, this);
 		}
 
 		void PlayEffects(Actor self, string sequence, string bubbleSequence, ref int lastTick, ref WPos lastPosition)

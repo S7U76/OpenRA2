@@ -72,6 +72,7 @@ namespace OpenRA
 		public IOccupySpace OccupiesSpace { get; }
 		public ITargetable[] Targetables { get; }
 		public IEnumerable<ITargetablePositions> EnabledTargetablePositions { get; private set; }
+		public ITargetablePositions[] TargetablePositionsArray { get; private set; }
 
 		public bool IsIdle => CurrentActivity == null;
 		public bool IsDead => Disposed || (health != null && health.IsDead);
@@ -192,6 +193,7 @@ namespace OpenRA
 				tickIdles = tickIdlesList.ToArray();
 				Targetables = targetablesList.ToArray();
 				var targetablePositions = targetablePositionsList.ToArray();
+				TargetablePositionsArray = targetablePositions;
 				EnabledTargetablePositions = targetablePositions.Where(Exts.IsTraitEnabled);
 				enabledTargetableWorldPositions = EnabledTargetablePositions.SelectMany(tp => tp.TargetablePositions(this));
 				SyncHashes = syncHashesList.ToArray();
@@ -392,6 +394,17 @@ namespace OpenRA
 			return World.TraitDict.WithInterface<T>(this);
 		}
 
+		public void ApplyToTraits<T, TState>(TState state, Action<T, TState> action)
+		{
+			World.TraitDict.ApplyTo(this, state, action);
+		}
+
+		public void VisitTraits<T, TVisitor>(ref TVisitor visitor)
+			where TVisitor : struct, ITraitVisitor<T>
+		{
+			World.TraitDict.VisitTraits<T, TVisitor>(this, ref visitor);
+		}
+
 		public void AddTrait(object trait)
 		{
 			World.TraitDict.AddTrait(this, trait);
@@ -540,10 +553,85 @@ namespace OpenRA
 			return false;
 		}
 
+		public bool HasSimpleCenterTargetablePosition
+		{
+			get
+			{
+				var arr = TargetablePositionsArray;
+				if (arr == null || arr.Length == 0)
+					return true;
+
+				for (var i = 0; i < arr.Length; i++)
+				{
+					var tp = arr[i];
+					if (tp.IsTraitEnabled() && !tp.IsSimpleCenterPosition(this))
+						return false;
+				}
+
+				return true;
+			}
+		}
+
+		public bool IsAnyTargetablePositionInRange(WPos origin, WDist range)
+		{
+			var rangeSq = range.LengthSquared;
+			var arr = TargetablePositionsArray;
+			if (arr != null && arr.Length > 0)
+			{
+				var anyEnabled = false;
+				for (var i = 0; i < arr.Length; i++)
+				{
+					var tp = arr[i];
+					if (!tp.IsTraitEnabled())
+						continue;
+
+					anyEnabled = true;
+					if (tp.IsAnyTargetablePositionInRange(this, origin, rangeSq))
+						return true;
+				}
+
+				if (anyEnabled)
+					return false;
+			}
+
+			return (CenterPosition - origin).HorizontalLengthSquared <= rangeSq;
+		}
+
+		public WPos ClosestTargetablePosition(WPos origin)
+		{
+			var arr = TargetablePositionsArray;
+			if (arr != null && arr.Length > 0)
+			{
+				var anyEnabled = false;
+				var found = false;
+				var bestPos = WPos.Zero;
+				var bestDistSq = long.MaxValue;
+				for (var i = 0; i < arr.Length; i++)
+				{
+					var tp = arr[i];
+					if (!tp.IsTraitEnabled())
+						continue;
+
+					anyEnabled = true;
+					tp.TryGetClosestTargetablePosition(this, origin, ref bestPos, ref bestDistSq, ref found);
+				}
+
+				if (anyEnabled)
+					return found ? bestPos : WPos.Zero;
+			}
+
+			return CenterPosition;
+		}
+
 		public IEnumerable<WPos> GetTargetablePositions()
 		{
-			if (EnabledTargetablePositions.Any())
-				return enabledTargetableWorldPositions;
+			var arr = TargetablePositionsArray;
+			if (arr != null)
+			{
+				for (var i = 0; i < arr.Length; i++)
+					if (arr[i].IsTraitEnabled())
+						return enabledTargetableWorldPositions;
+			}
 
 			return new[] { CenterPosition };
 		}

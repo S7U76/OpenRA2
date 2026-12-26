@@ -12,6 +12,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using OpenRA.Activities;
 using OpenRA.Mods.Common.Activities;
 using OpenRA.Mods.Common.Pathfinder;
@@ -191,7 +192,7 @@ namespace OpenRA.Mods.Common.Traits
 		internal const int Ra2GroupDriveOrderLimit = 128;
 
 		readonly Actor self;
-		readonly Lazy<IEnumerable<int>> speedModifiers;
+		ISpeedModifier[] speedModifiers;
 		internal AccelerationModifier Acceleration { get; private set; }
 		internal IRa2HoverSteering HoverSteering { get; private set; }
 
@@ -238,12 +239,52 @@ namespace OpenRA.Mods.Common.Traits
 		public bool IsImmovable { get; private set; }
 		public bool TurnToMove;
 		public bool IsBlocking { get; private set; }
+		internal bool HasCrushableTrait { get; private set; }
+		internal bool HasTemporaryBlockerTrait { get; private set; }
+		internal bool IsPlainGroundBlocker { get; private set; }
+		bool hasCachedLocomotor;
+		bool usesRa2GroundLocomotor;
+		bool ra2IdleDriveBlocker;
 
 		public bool IsMovingBetweenCells => FromCell != ToCell;
 
-		internal bool UsesRa2GroundMovement => PathFinder is Ra2PathFinder && Ra2PathFinder.UsesGroundLocomotor(Locomotor.Info);
+		internal bool UsesRa2GroundMovement => PathFinder is Ra2PathFinder &&
+			(hasCachedLocomotor ? usesRa2GroundLocomotor : Ra2PathFinder.UsesGroundLocomotor(Locomotor.Info));
 		internal bool UsesRa2GroupArrival => UsesRa2GroundMovement &&
 			self.Info.HasTraitInfo<AttackBaseInfo>() && !self.Info.HasTraitInfo<HarvesterInfo>();
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal Ra2CellEntry ClassifyNativeSingleFriendlyCell(Actor other, CPos cell, int selfEntryFacing, bool canCheckIdle)
+		{
+			if (IsTraitDisabled || IsTraitPaused)
+				return Ra2CellEntry.No;
+
+			if (!IsImmovable)
+			{
+				if (groupDriveActive)
+				{
+					if (cell == FromCell && cell != ToCell && !groupDriveSourceHeld && (!groupDriveHasMiddle || cell != groupDriveMiddle))
+						return Ra2CellEntry.Ok;
+
+					if (cell == ToCell || (groupDriveHasMiddle && cell == groupDriveMiddle) || (groupDriveSourceHeld && cell == FromCell))
+						return Ra2CellEntry.MovingBlock;
+				}
+				else if (FromCell != ToCell && ToCell == cell && ToSubCell == SubCell.FullCell)
+					return Ra2CellEntry.MovingBlock;
+
+				if (FromCell == ToCell &&
+					selfEntryFacing != Ra2PathFinder.EntryFacing(orientation.Yaw, 0x7fff) &&
+					(TurnToMove || Ra2PathFinder.ActiveMove(other) is { IsCanceling: false }))
+					return Ra2CellEntry.MovingBlock;
+			}
+
+			if (FromCell == cell && ToCell == cell && ToSubCell == SubCell.FullCell &&
+				(movementTypes & MovementType.Horizontal) == 0 &&
+				(UsesRa2GroundMovement || (canCheckIdle && (hasCachedLocomotor ? ra2IdleDriveBlocker : Info.Ra2IdleDriveBlocker))))
+				return Ra2CellEntry.Temp;
+
+			return Ra2CellEntry.No;
+		}
 
 		[Sync]
 		bool groupDriveActive, groupDriveHasMiddle, groupDriveSourceHeld;
@@ -253,7 +294,9 @@ namespace OpenRA.Mods.Common.Traits
 		[Sync]
 		CPos groupDriveFootprint;
 
-		internal CPos Ra2GroupDriveFootprint => groupDriveActive ? groupDriveFootprint : self.World.Map.CellContaining(CenterPosition);
+		internal CPos Ra2GroupDriveFootprint => groupDriveActive
+			? groupDriveFootprint
+			: (self?.World?.Map != null ? self.World.Map.CellContaining(CenterPosition) : ToCell);
 
 		internal bool GroupDriveBodyReleased(CPos cell) =>
 			groupDriveActive && !IsTraitDisabled && !IsTraitPaused && !IsImmovable &&
@@ -315,6 +358,36 @@ namespace OpenRA.Mods.Common.Traits
 
 			return new[] { (FromCell, FromSubCell), (ToCell, ToSubCell) };
 		}
+
+		internal int FillOccupiedCells(out (CPos Cell, SubCell SubCell) c0, out (CPos Cell, SubCell SubCell) c1, out (CPos Cell, SubCell SubCell) c2)
+		{
+			if (groupDriveHasMiddle && groupDriveMiddle != FromCell && groupDriveMiddle != ToCell)
+			{
+				c0 = (FromCell, FromSubCell);
+				c1 = (ToCell, ToSubCell);
+				c2 = (groupDriveMiddle, SubCell.FullCell);
+				return 3;
+			}
+
+			c2 = default;
+			if (FromCell == ToCell)
+			{
+				c0 = (FromCell, FromSubCell);
+				c1 = default;
+				return 1;
+			}
+
+			if (Info.LocomotorInfo.SharesCell)
+			{
+				c0 = (ToCell, ToSubCell);
+				c1 = default;
+				return 1;
+			}
+
+			c0 = (FromCell, FromSubCell);
+			c1 = (ToCell, ToSubCell);
+			return 2;
+		}
 		#endregion
 
 		public Mobile(ActorInitializer init, MobileInfo info)
@@ -323,9 +396,6 @@ namespace OpenRA.Mods.Common.Traits
 			self = init.Self;
 
 			// Move applies acceleration after the ordinary modifiers at full fractional precision.
-			speedModifiers = Exts.Lazy(() => self.TraitsImplementing<ISpeedModifier>()
-				.Where(x => x is not AccelerationModifier).ToArray().Select(x => x.GetSpeedModifier()));
-
 			ToSubCell = FromSubCell = info.LocomotorInfo.SharesCell ? init.World.Map.Grid.DefaultSubCell : SubCell.FullCell;
 
 			var subCellInit = init.GetOrDefault<SubCellInit>();
@@ -358,6 +428,16 @@ namespace OpenRA.Mods.Common.Traits
 			creationExitSpeedPercentage = init.GetValue<CreationExitSpeedPercentageInit, int>(100);
 		}
 
+		struct HasAnyTraitVisitor<T> : ITraitVisitor<T>
+		{
+			public bool Found;
+			public bool Visit(T trait)
+			{
+				Found = true;
+				return false;
+			}
+		}
+
 		protected override void Created(Actor self)
 		{
 			notifyCustomLayerChanged = self.TraitsImplementing<INotifyCustomLayerChanged>().ToArray();
@@ -365,11 +445,21 @@ namespace OpenRA.Mods.Common.Traits
 			notifyMoving = self.TraitsImplementing<INotifyMoving>().ToArray();
 			notifyFinishedMoving = self.TraitsImplementing<INotifyFinishedMoving>().ToArray();
 			moveWrappers = self.TraitsImplementing<IWrapMove>().ToArray();
+			var crushableCheck = default(HasAnyTraitVisitor<ICrushable>);
+			self.VisitTraits<ICrushable, HasAnyTraitVisitor<ICrushable>>(ref crushableCheck);
+			HasCrushableTrait = crushableCheck.Found;
+			var tempBlockerCheck = default(HasAnyTraitVisitor<ITemporaryBlocker>);
+			self.VisitTraits<ITemporaryBlocker, HasAnyTraitVisitor<ITemporaryBlocker>>(ref tempBlockerCheck);
+			HasTemporaryBlockerTrait = tempBlockerCheck.Found;
+			IsPlainGroundBlocker = !HasCrushableTrait && !HasTemporaryBlockerTrait;
 			Acceleration = self.TraitOrDefault<AccelerationModifier>();
 			HoverSteering = self.TraitOrDefault<IRa2HoverSteering>();
 			PathFinder = self.World.WorldActor.Trait<IPathFinder>();
 			Locomotor = self.World.WorldActor.TraitsImplementing<Locomotor>()
 				.Single(l => l.Info.Name == Info.Locomotor);
+			usesRa2GroundLocomotor = Ra2PathFinder.UsesGroundLocomotor(Locomotor.Info);
+			ra2IdleDriveBlocker = Info.Ra2IdleDriveBlocker;
+			hasCachedLocomotor = true;
 
 			base.Created(self);
 		}
@@ -381,20 +471,29 @@ namespace OpenRA.Mods.Common.Traits
 
 		public void UpdateMovement()
 		{
+			var pos = CenterPosition;
+			var facing = Facing;
+			if (oldPos == pos && oldFacing == facing)
+			{
+				if (movementTypes != MovementType.None)
+					CurrentMovementTypes = MovementType.None;
+				return;
+			}
+
 			var newMovementTypes = MovementType.None;
-			if ((oldPos - CenterPosition).HorizontalLengthSquared != 0)
+			if ((oldPos - pos).HorizontalLengthSquared != 0)
 				newMovementTypes |= MovementType.Horizontal;
 
-			if (oldPos.Z != CenterPosition.Z)
+			if (oldPos.Z != pos.Z)
 				newMovementTypes |= MovementType.Vertical;
 
-			if (oldFacing != Facing)
+			if (oldFacing != facing)
 				newMovementTypes |= MovementType.Turn;
 
 			CurrentMovementTypes = newMovementTypes;
 
-			oldPos = CenterPosition;
-			oldFacing = Facing;
+			oldPos = pos;
+			oldFacing = facing;
 		}
 
 		void INotifyAddedToWorld.AddedToWorld(Actor self)
@@ -566,7 +665,7 @@ namespace OpenRA.Mods.Common.Traits
 			CenterPosition = pos;
 			var newCell = map.CellContaining(pos);
 			if (!groupDriveActive && newCell != oldCell && self.World.ActorMap is ActorMap actorMap)
-				actorMap.InvalidateGroundFootNeighbors();
+				actorMap.InvalidateGroundFootNeighbors(oldCell, newCell);
 			self.World.UpdateMaps(self, this);
 
 			SetTerrainRampOrientation(map.TerrainOrientation(newCell));
@@ -673,19 +772,89 @@ namespace OpenRA.Mods.Common.Traits
 			if (!self.IsAtGroundLevel())
 				return;
 
-			CrushAction(self, (notifyCrushed) => notifyCrushed.OnCrush);
+			CrushAction(self, warn: false);
 		}
 
-		void CrushAction(Actor self, Func<INotifyCrushed, Action<Actor, Actor, BitSet<CrushClass>>> action)
+		struct CrushableVisitor : ITraitVisitor<ICrushable>
 		{
-			var crushables = self.World.ActorMap.GetActorsAt(ToCell, ToSubCell).Where(a => a != self)
-				.SelectMany(a => a.TraitsImplementing<ICrushable>().Select(t => new TraitPair<ICrushable>(a, t)));
+			public Actor Target;
+			public Actor Crusher;
+			public BitSet<CrushClass> Crushes;
+			public bool Warn;
+
+			public bool Visit(ICrushable crushable)
+			{
+				if (crushable.CrushableBy(Target, Crusher, Crushes) && Target.IsAtGroundLevel())
+				{
+					var notifyVisitor = new NotifyCrushedVisitor { Target = Target, Crusher = Crusher, Crushes = Crushes, Warn = Warn };
+					Target.VisitTraits<INotifyCrushed, NotifyCrushedVisitor>(ref notifyVisitor);
+				}
+
+				return true;
+			}
+		}
+
+		struct NotifyCrushedVisitor : ITraitVisitor<INotifyCrushed>
+		{
+			public Actor Target;
+			public Actor Crusher;
+			public BitSet<CrushClass> Crushes;
+			public bool Warn;
+
+			public bool Visit(INotifyCrushed notifyCrushed)
+			{
+				if (Warn)
+					notifyCrushed.WarnCrush(Target, Crusher, Crushes);
+				else
+					notifyCrushed.OnCrush(Target, Crusher, Crushes);
+
+				return true;
+			}
+		}
+
+		void CrushAction(Actor self, bool warn)
+		{
+			var crushes = Info.LocomotorInfo.Crushes;
+			if (crushes.IsEmpty)
+				return;
+
+			List<Actor> others = null;
+			if (ToSubCell == SubCell.FullCell || ToSubCell == SubCell.Any)
+			{
+				foreach (var a in self.World.ActorMap.GetActorsAt(ToCell))
+				{
+					if (a == self)
+						continue;
+
+					others ??= new List<Actor>(2);
+					others.Add(a);
+				}
+			}
+			else
+			{
+				foreach (var a in self.World.ActorMap.GetActorsAt(ToCell, ToSubCell))
+				{
+					if (a == self)
+						continue;
+
+					others ??= new List<Actor>(2);
+					others.Add(a);
+				}
+			}
+
+			if (others == null)
+				return;
 
 			// Only crush actors that are on the ground level
-			foreach (var crushable in crushables)
-				if (crushable.Trait.CrushableBy(crushable.Actor, self, Info.LocomotorInfo.Crushes) && crushable.Actor.IsAtGroundLevel())
-					foreach (var notifyCrushed in crushable.Actor.TraitsImplementing<INotifyCrushed>())
-						action(notifyCrushed)(crushable.Actor, self, Info.LocomotorInfo.Crushes);
+			for (var i = 0; i < others.Count; i++)
+			{
+				var target = others[i];
+				if (target.Disposed)
+					continue;
+
+				var visitor = new CrushableVisitor { Target = target, Crusher = self, Crushes = crushes, Warn = warn };
+				target.VisitTraits<ICrushable, CrushableVisitor>(ref visitor);
+			}
 		}
 
 		public void AddInfluence()
@@ -878,14 +1047,35 @@ namespace OpenRA.Mods.Common.Traits
 		internal int Ra2SpeedBeforeTerrain(bool useDriveBudget) =>
 			ApplyGroundSpeedModifiers(useDriveBudget ? Ra2DriveBaseBudget : Info.Speed);
 
-		internal int ApplyGroundSpeedModifiers(int amount) => Util.ApplyPercentageModifiers(amount, speedModifiers.Value);
+		ISpeedModifier[] GetSpeedModifiers()
+		{
+			return speedModifiers ??= self.TraitsImplementing<ISpeedModifier>()
+				.Where(x => x is not AccelerationModifier).ToArray();
+		}
+
+		internal int ApplyGroundSpeedModifiers(int amount)
+		{
+			var mods = GetSpeedModifiers();
+			if (mods.Length == 0)
+				return amount;
+
+			var a = (decimal)amount;
+			for (var i = 0; i < mods.Length; i++)
+				a *= mods[i].GetSpeedModifier() / 100m;
+
+			return (int)a;
+		}
 
 		int ApplyMovementModifiers(CPos cell, int amount)
 		{
 			var terrainSpeed = Locomotor.MovementSpeedForCell(cell);
-			var modifiers = speedModifiers.Value.Append(terrainSpeed);
+			var mods = GetSpeedModifiers();
+			var a = (decimal)amount;
+			for (var i = 0; i < mods.Length; i++)
+				a *= mods[i].GetSpeedModifier() / 100m;
 
-			return Util.ApplyPercentageModifiers(amount, modifiers);
+			a *= terrainSpeed / 100m;
+			return (int)a;
 		}
 
 		public CPos NearestMoveableCell(CPos target, int minRange, int maxRange)
@@ -931,7 +1121,7 @@ namespace OpenRA.Mods.Common.Traits
 			if (!self.IsAtGroundLevel())
 				return;
 
-			CrushAction(self, (notifyCrushed) => notifyCrushed.WarnCrush);
+			CrushAction(self, warn: true);
 		}
 
 		public Activity MoveTo(Func<BlockedByActor, List<CPos>> pathFunc) { return new Move(self, pathFunc); }

@@ -178,6 +178,11 @@ namespace OpenRA.Mods.Common.Activities
 			return Target.None;
 		}
 
+		public override bool TargetsActor(Actor self, Actor target)
+		{
+			return ChildActivity != null && ChildActivity.TargetsActor(self, target);
+		}
+
 		public override IEnumerable<TargetLineNode> TargetLineNodes(Actor self)
 		{
 			if (targetLineColor.HasValue)

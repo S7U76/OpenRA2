@@ -57,9 +57,10 @@ It is not affiliated with or endorsed by the OpenRA team or Electronic Arts.
 ## Quick Start
 
 1. Download the latest release for your OS from [**GitHub Releases**](https://github.com/S7U76/OpenRA2/releases/latest):
-   - **Windows (x64):** `OpenRA2-Setup-<version>.exe`
-   - **Linux (x64):** `OpenRA2-<version>-linux-x64.tar.gz`
-   - **macOS (Apple Silicon):** `OpenRA2-<version>-osx-arm64.tar.gz`
+   - **Windows (x64):** `OpenRA2-Setup-<version>.exe` (supports clean in-place upgrades)
+   - **Linux (x64):** `OpenRA2-<version>-linux-x64.AppImage` or portable `.tar.gz`
+   - **macOS (Apple Silicon):** `OpenRA2-<version>-osx-arm64.dmg` or portable `.tar.gz`
+   - **macOS (Intel):** `OpenRA2-<version>-osx-x64.dmg` or portable `.tar.gz`
 2. Import your official Red Alert 2 & Yuri's Revenge installation folder:
    - **Windows Installer:** Select your game folder during setup when prompted.
    - **Launcher:** Open `RA2Launcher` and click **Import Game Files...**
@@ -88,7 +89,7 @@ OpenRA2 is playable and under active development.
 | **Classic Retail Maps (`.mpr` / `.yrm`)** | Working | Direct loading of retail and custom RA2/YR maps. |
 | **External Mods (`.ini` / Ares / Phobos)** | Limited (WIP) | Basic external `.ini` mod loading works, but Ares/Phobos extension support is still limited and not fully working. |
 | **Mid-Mission Save / Load** | Not Yet Implemented | Mission unlock progression is saved between missions; mid-mission game state saves are planned. |
-| **Linux & macOS Packages** | Preview (CI Built) | Built automatically via CI (`linux-x64`, `osx-arm64`) and needs broader real-hardware testing. |
+| **Linux & macOS Packages** | Preview (CI Built) | Built automatically via CI (`linux-x64` `.AppImage`/`.tar.gz`, `osx-arm64` & `osx-x64` `.dmg`/`.tar.gz`) and needs broader real-hardware testing. |
 
 ---
 
@@ -142,10 +143,11 @@ dotnet run --project OpenRA.AssetGenerator/OpenRA.AssetGenerator.csproj -c Relea
 .\packaging\windows\Build-WindowsRelease.ps1 -Version "1.0.23"
 ```
 
-**Linux (`linux-x64`) & macOS (`osx-arm64`) Archives:**
+**Linux (`linux-x64`) & macOS (`osx-arm64` / `osx-x64`) Packages (`.AppImage`, `.dmg`, `.tar.gz`):**
 ```bash
 ./packaging/build-unix-release.sh 1.0.23 linux-x64
 ./packaging/build-unix-release.sh 1.0.23 osx-arm64
+./packaging/build-unix-release.sh 1.0.23 osx-x64
 ```
 
 </details>

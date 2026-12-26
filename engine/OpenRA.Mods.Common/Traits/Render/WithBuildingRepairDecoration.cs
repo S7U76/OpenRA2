@@ -35,6 +35,7 @@ namespace OpenRA.Mods.Common.Traits.Render
 				() => !rb.RepairActive || rb.IsTraitDisabled || !ShouldRender(self));
 			anim.PlayThen(info.Sequence, CycleRepairer);
 			CycleRepairer();
+			RegisterActiveTick(self);
 		}
 
 		protected override bool ShouldRender(Actor self)

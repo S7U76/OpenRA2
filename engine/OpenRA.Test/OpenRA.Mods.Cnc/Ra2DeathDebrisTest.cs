@@ -164,7 +164,8 @@ namespace OpenRA.Test
 				SetField(World, "WorldTick", 0);
 				SetField(World, "SharedRandom", new MersenneTwister(seed));
 				SetField(World, "LocalRandom", new MersenneTwister(seed + 1));
-				SetField(World, "actors", new SortedDictionary<uint, Actor>());
+				SetField(World, "actors", new Dictionary<uint, Actor>());
+				SetField(World, "actorList", new List<Actor>());
 				SetField(World, "effects", Effects);
 				SetField(World, "unpartitionedEffects", new List<IEffect>());
 				SetField(World, "syncedEffects", new List<ISync>());

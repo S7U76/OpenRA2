@@ -33,16 +33,35 @@ namespace OpenRA.Mods.Common.Pathfinder
 			}
 		}
 
-		readonly int[][] paths;
-		readonly Func<int, CPos, int?> zoneAt;
-		readonly Func<int, int, IEnumerable<CPos>> cellsInZone;
-		readonly Func<int, int, IEnumerable<int>> linksForZone;
-		readonly Func<int, int, HashSet<CPos>, bool> allCellsVisited;
-		readonly Func<CPos, CPos?> layerTransition;
-		readonly HashSet<int> allowed;
-		readonly uint[] allowedBits;
+		int[][] paths;
+		Func<int, CPos, int?> zoneAt;
+		Func<int, int, IEnumerable<CPos>> cellsInZone;
+		Func<int, int, IEnumerable<int>> linksForZone;
+		Func<int, int, HashSet<CPos>, bool> allCellsVisited;
+		Func<CPos, CPos?> layerTransition;
+		HashSet<int> allowed;
+		uint[] allowedBits;
 		int nextZone = 1;
 		CPos checkpoint;
+
+		internal Ra2ZoneRoute() { }
+
+		internal void Reset(CPos source, int[][] paths, Func<int, CPos, int?> zoneAt,
+			Func<int, int, IEnumerable<CPos>> cellsInZone, Func<int, int, IEnumerable<int>> linksForZone,
+			Func<int, int, HashSet<CPos>, bool> allCellsVisited, uint[] prebuiltAllowedBits,
+			Func<CPos, CPos?> layerTransition = null)
+		{
+			this.paths = paths;
+			this.zoneAt = zoneAt;
+			this.cellsInZone = cellsInZone;
+			this.linksForZone = linksForZone;
+			this.allCellsVisited = allCellsVisited;
+			this.layerTransition = layerTransition;
+			allowed = prebuiltAllowedBits == null ? new HashSet<int>(paths[0]) : null;
+			allowedBits = prebuiltAllowedBits;
+			nextZone = 1;
+			checkpoint = source;
+		}
 
 		internal int[] FinePath => paths[0];
 		internal uint[] AllowedBits => allowedBits;
@@ -75,10 +94,12 @@ namespace OpenRA.Mods.Common.Pathfinder
 			this.linksForZone = linksForZone;
 			this.allCellsVisited = allCellsVisited;
 			this.layerTransition = layerTransition;
-			allowed = prebuiltAllowed ?? new HashSet<int>(paths[0]);
+			allowed = prebuiltAllowed ?? (prebuiltAllowedBits == null ? new HashSet<int>(paths[0]) : null);
 			allowedBits = prebuiltAllowedBits;
 			checkpoint = source;
 		}
+
+		HashSet<int> GetAllowedSet() => allowed ??= new HashSet<int>(paths[0]);
 
 		bool IsZoneAllowed(int id)
 		{
@@ -88,13 +109,32 @@ namespace OpenRA.Mods.Common.Pathfinder
 				return word < (uint)allowedBits.Length && (allowedBits[word] & (1u << (id & 31))) != 0;
 			}
 
-			return allowed.Contains(id);
+			return GetAllowedSet().Contains(id);
 		}
 
 		public bool Contains(CPos cell) => zoneAt(0, cell) is int zone && IsZoneAllowed(zone);
 
-		public bool PreservesAdmissions(Ra2ZoneRoute previous, HashSet<int> included, HashSet<int> excluded) =>
-			zoneAt == previous.zoneAt && included.IsSubsetOf(allowed) && !excluded.Overlaps(allowed);
+		public bool PreservesAdmissions(Ra2ZoneRoute previous, HashSet<int> included, HashSet<int> excluded)
+		{
+			if (zoneAt != previous.zoneAt)
+				return false;
+
+			if (allowedBits != null)
+			{
+				foreach (var id in included)
+					if (!IsZoneAllowed(id))
+						return false;
+
+				foreach (var id in excluded)
+					if (IsZoneAllowed(id))
+						return false;
+
+				return true;
+			}
+
+			var set = GetAllowedSet();
+			return included.IsSubsetOf(set) && !excluded.Overlaps(set);
+		}
 
 		public bool AllowsAndRecords(CPos cell, Func<CPos, bool> adjacent, HashSet<int> included, HashSet<int> excluded)
 		{

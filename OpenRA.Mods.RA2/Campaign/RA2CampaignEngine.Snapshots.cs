@@ -106,6 +106,106 @@ namespace OpenRA.Mods.RA2.Campaign
 			}
 		}
 
+		static bool IsConstructionYardType(string actorType)
+		{
+			return actorType.Equals("gacnst", StringComparison.OrdinalIgnoreCase) ||
+				actorType.Equals("nacnst", StringComparison.OrdinalIgnoreCase) ||
+				actorType.Equals("yacnst", StringComparison.OrdinalIgnoreCase);
+		}
+
+		int GetBaseNodeBuildDelay()
+		{
+			return Difficulty switch
+			{
+				CampaignDifficulty.Easy => 350,
+				CampaignDifficulty.Hard => 180,
+				_ => 250
+			};
+		}
+
+		void TickBaseNodeProduction()
+		{
+			if (currentTick % 25 != 0)
+				return;
+
+			var baseDelay = GetBaseNodeBuildDelay();
+			foreach (var kv in playersByHouseIndex)
+			{
+				var aiPlayer = kv.Value;
+				if (aiPlayer == HumanPlayer || aiPlayer.NonCombatant)
+					continue;
+				if (!houseDataByPlayer.TryGetValue(aiPlayer, out var hd) || hd.BaseNodes.Count == 0)
+					continue;
+
+				var startedWithCy = housesStartedWithConYard.Contains(aiPlayer);
+				var productionActive = productionEnabledHouses.Contains(aiPlayer) ||
+					(startedWithCy && autoCreateEnabledHouses.Contains(aiPlayer));
+				if (!productionActive)
+					continue;
+
+				if (aiNextBaseNodeTick.TryGetValue(aiPlayer, out var nextTick) && currentTick < nextTick)
+					continue;
+
+				if (startedWithCy)
+				{
+					var hasLivingCy = world.Actors.Any(a =>
+						!a.IsDead && a.IsInWorld && a.Owner == aiPlayer && IsConstructionYardType(a.Info.Name));
+					if (!hasLivingCy)
+						continue;
+				}
+
+				var res = aiPlayer.PlayerActor.TraitOrDefault<PlayerResources>();
+				foreach (var node in hd.BaseNodes)
+				{
+					if (!world.Map.Rules.Actors.TryGetValue(node.ActorType, out var bAi))
+						continue;
+
+					var bi = bAi.TraitInfoOrDefault<BuildingInfo>();
+					if (bi == null || !world.Map.Contains(node.Cell))
+						continue;
+
+					// Skip if this house already has this building at/near this BaseNode
+					var alreadyBuilt = world.Actors.Any(a =>
+						!a.IsDead && a.IsInWorld && a.Owner == aiPlayer &&
+						a.Info.Name.Equals(node.ActorType, StringComparison.OrdinalIgnoreCase) &&
+						(a.Location - node.Cell).LengthSquared <= 4);
+					if (alreadyBuilt)
+						continue;
+
+					// Skip if another building occupies the footprint
+					var blocked = false;
+					foreach (var c in bi.Tiles(node.Cell))
+					{
+						if (!world.Map.Contains(c))
+						{
+							blocked = true;
+							break;
+						}
+
+						if (world.ActorMap.GetActorsAt(c).Any(a => !a.IsDead && a.IsInWorld && a.Info.HasTraitInfo<BuildingInfo>()))
+						{
+							blocked = true;
+							break;
+						}
+					}
+
+					if (blocked)
+						continue;
+
+					var cost = bAi.TraitInfoOrDefault<ValuedInfo>()?.Cost ?? 0;
+					if (startedWithCy && res != null && cost > 0)
+					{
+						if (!res.TakeCash(cost))
+							break;
+					}
+
+					CreateCampaignActor(aiPlayer, node.ActorType, node.Cell, addToWorld: true);
+					aiNextBaseNodeTick[aiPlayer] = currentTick + baseDelay;
+					break;
+				}
+			}
+		}
+
 		bool EvaluateAITriggerCondition(Player owner, CampaignAITriggerData ait)
 		{
 			if (ait.ConditionType == -1)
@@ -317,6 +417,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			{
 				if (a.IsDead || !a.IsInWorld || a.Owner != house)
 					continue;
+				WakeActor(a);
 				if (a.Info.HasTraitInfo<AttackBaseInfo>() && a.Info.HasTraitInfo<IMoveInfo>())
 					QueueSafeHunt(a);
 			}
@@ -717,6 +818,7 @@ namespace OpenRA.Mods.RA2.Campaign
 		void RecomputeSyncHash()
 		{
 			var h = currentTick * 31 + (int)Difficulty * 17 + activeTeams.Count * 13 +
+				sleepingActors.Count * 5 + aiNextBaseNodeTick.Count * 3 +
 				(missionTimerActive ? missionTimerTicks * 7 : 0);
 			foreach (var kv in localVars)
 				if (kv.Value)

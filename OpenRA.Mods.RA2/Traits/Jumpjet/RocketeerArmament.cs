@@ -43,6 +43,11 @@ namespace OpenRA.Mods.RA2.Traits
 		public override bool IsReloading => IsTraitDisabled
 			|| RocketeerTiming.Frame(Actor.World) < (reloadOwner ?? this).nextShotFrame;
 
+		protected override bool NeedsActiveTick()
+		{
+			return !IsTraitDisabled && (base.NeedsActiveTick() || RocketeerTiming.Frame(Actor.World) < (reloadOwner ?? this).nextShotFrame);
+		}
+
 		protected override void Tick(Actor self)
 		{
 			if (RocketeerTiming.IsStep(self.World))
@@ -76,6 +81,7 @@ namespace OpenRA.Mods.RA2.Traits
 			var values = data.ToDictionary(n => n.Key, n => n.Value.Value);
 			if (FieldLoader.GetValue<int>("WorldTick", values["WorldTick"]) != self.World.WorldTick) return;
 			(reloadOwner ?? this).nextShotFrame = FieldLoader.GetValue<int>("NextShotFrame", values["NextShotFrame"]);
+			EnsureActiveTick(self);
 		}
 
 		protected override void UpdateBurst(Actor self, in Target target)
@@ -84,6 +90,7 @@ namespace OpenRA.Mods.RA2.Traits
 			FireDelay = NativeReloadDelay(Weapon.ReloadDelay, 1, self.World.SharedRandom.Next(3),
 				self.IsConditionActive("rank-veteran") || self.IsConditionActive("rank-elite"));
 			(reloadOwner ?? this).nextShotFrame = RocketeerTiming.Frame(self.World) + FireDelay;
+			EnsureActiveTick(self);
 		}
 
 		public static int NativeReloadDelay(int rof, double house, int random, bool veteran)

@@ -41,9 +41,10 @@ namespace OpenRA.Mods.Common.Traits
 		public override object Create(ActorInitializer init) { return new ChangesHealth(init.Self, this); }
 	}
 
-	sealed class ChangesHealth : ConditionalTrait<ChangesHealthInfo>, ITick, INotifyDamage, ISync
+	sealed class ChangesHealth : ConditionalTrait<ChangesHealthInfo>, IActiveTick, INotifyDamage, ISync
 	{
 		readonly IHealth health;
+		readonly long startThreshold;
 
 		[Sync]
 		int ticks;
@@ -55,16 +56,40 @@ namespace OpenRA.Mods.Common.Traits
 			: base(info)
 		{
 			health = self.Trait<IHealth>();
+			startThreshold = Info.StartIfBelow * (long)health.MaxHP / 100;
 		}
 
-		void ITick.Tick(Actor self)
+		void UpdateActive(Actor self)
 		{
-			if (self.IsDead || IsTraitDisabled)
-				return;
+			if (!self.IsDead && !IsTraitDisabled && health.HP < startThreshold)
+				self.World.AddActiveTick(self, this);
+			else
+				self.World.RemoveActiveTick(this);
+		}
 
-			// Cast to long to avoid overflow when multiplying by the health
-			if (health.HP >= Info.StartIfBelow * (long)health.MaxHP / 100)
+		protected override void Created(Actor self)
+		{
+			base.Created(self);
+			UpdateActive(self);
+		}
+
+		protected override void TraitEnabled(Actor self)
+		{
+			UpdateActive(self);
+		}
+
+		protected override void TraitDisabled(Actor self)
+		{
+			self.World.RemoveActiveTick(this);
+		}
+
+		void IActiveTick.ActiveTick(Actor self)
+		{
+			if (self.IsDead || IsTraitDisabled || health.HP >= startThreshold)
+			{
+				self.World.RemoveActiveTick(this);
 				return;
+			}
 
 			if (damageTicks > 0)
 			{
@@ -78,6 +103,8 @@ namespace OpenRA.Mods.Common.Traits
 
 				// Cast to long to avoid overflow when multiplying by the health
 				self.InflictDamage(self, new Damage((int)-(Info.Step + Info.PercentageStep * (long)health.MaxHP / 100), Info.DamageTypes));
+				if (self.IsDead || health.HP >= startThreshold)
+					self.World.RemoveActiveTick(this);
 			}
 		}
 
@@ -85,6 +112,7 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			if (e.Damage.Value > 0)
 				damageTicks = Info.DamageCooldown;
+			UpdateActive(self);
 		}
 	}
 }

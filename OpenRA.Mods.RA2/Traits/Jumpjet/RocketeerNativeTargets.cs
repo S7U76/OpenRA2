@@ -41,14 +41,16 @@ namespace OpenRA.Mods.RA2.Traits
 		}
 		internal sealed class Profile
 		{
-			internal int Kind, Strength, Threat, Power;
-			internal bool Legal, Insignificant, Invisible;
-			internal double Special;
+			internal int Kind, Strength, Threat, Power, BuildingRadius;
+			internal bool Legal, Insignificant, Invisible, IsRocketeer, IsBuilding, IsAdditionalBuilding;
+			internal double Special, Rocketeer20mmVersus;
 			internal string Armor;
 		}
 
 		internal Dictionary<ActorInfo, Profile> Profiles;
 		internal Dictionary<ActorInfo, (int Range, bool Powered)> DetectorRanges;
+		internal HashSet<string> AdditionalBuildingTargetSet;
+		internal HashSet<string> ExcludedTargetActorSet;
 		internal bool DetectsDisguise;
 		internal RocketeerTargetRules Native;
 		internal int ScanDelay;
@@ -86,14 +88,22 @@ namespace OpenRA.Mods.RA2.Traits
 			}
 			Profiles = new Dictionary<ActorInfo, Profile>();
 			DetectorRanges = new Dictionary<ActorInfo, (int, bool)>();
+			AdditionalBuildingTargetSet = new HashSet<string>(AdditionalBuildingTargets);
+			ExcludedTargetActorSet = new HashSet<string>(ExcludedTargetActors);
 			foreach (var actor in rules.Actors.Values)
 			{
+				var buildingInfo = actor.TraitInfoOrDefault<BuildingInfo>();
+				var isBuilding = buildingInfo != null;
+				var buildingRadius = isBuilding ? (buildingInfo.Dimensions.X + buildingInfo.Dimensions.Y) * 64 : 0;
+				var isRocketeer = actor.HasTraitInfo<RocketeerInfo>();
+				var isAdditional = AdditionalBuildingTargetSet.Contains(actor.Name);
 				var nativeName = RocketeerTargetRules.ResolveNativeName(actor.Name);
 				if (kinds.TryGetValue(nativeName, out var kind) && Native.TryGetSection(nativeName, out var type))
 				{
 					var detection = RocketeerTargetRules.GetInt(type, "DetectDisguiseRange", 0);
 					if (kind == 6 && detection > 0)
 						DetectorRanges.Add(actor, (detection, RocketeerTargetRules.GetBool(type, "Powered", false)));
+					var armor = type.GetValue("Armor", "none");
 					Profiles.Add(actor, new Profile
 					{
 						Kind = kind, Strength = RocketeerTargetRules.GetInt(type, "Strength", actor.TraitInfoOrDefault<HealthInfo>()?.HP ?? 100),
@@ -103,7 +113,12 @@ namespace OpenRA.Mods.RA2.Traits
 						Insignificant = RocketeerTargetRules.GetBool(type, "Insignificant", false),
 						Invisible = kind == 6 && RocketeerTargetRules.GetBool(type, "InvisibleInGame", false),
 						Special = RocketeerTargetRules.GetDouble(type, "SpecialThreatValue", 0),
-						Armor = type.GetValue("Armor", "none")
+						Armor = armor,
+						BuildingRadius = buildingRadius,
+						IsRocketeer = isRocketeer,
+						IsBuilding = isBuilding,
+						IsAdditionalBuilding = isAdditional,
+						Rocketeer20mmVersus = Native.ArmorVs("20mm", armor)
 					});
 					continue;
 				}
@@ -114,10 +129,11 @@ namespace OpenRA.Mods.RA2.Traits
 				if (!actor.HasTraitInfo<ValuedInfo>() && !actor.HasTraitInfo<AttackBaseInfo>() && !actor.HasTraitInfo<MobileInfo>() && !actor.HasTraitInfo<AircraftInfo>())
 					continue;
 
-				var fallbackKind = actor.HasTraitInfo<BuildingInfo>() ? 6
+				var fallbackKind = isBuilding ? 6
 					: actor.HasTraitInfo<AircraftInfo>() ? 2
 					: actor.TraitInfoOrDefault<MobileInfo>()?.Locomotor == "foot" ? 15
 					: 1;
+				var fallbackArmor = actor.TraitInfoOrDefault<ArmorInfo>()?.Type?.ToLowerInvariant() ?? "none";
 				Profiles.Add(actor, new Profile
 				{
 					Kind = fallbackKind,
@@ -128,14 +144,19 @@ namespace OpenRA.Mods.RA2.Traits
 					Insignificant = false,
 					Invisible = false,
 					Special = 0,
-					Armor = actor.TraitInfoOrDefault<ArmorInfo>()?.Type?.ToLowerInvariant() ?? "none"
+					Armor = fallbackArmor,
+					BuildingRadius = buildingRadius,
+					IsRocketeer = isRocketeer,
+					IsBuilding = isBuilding,
+					IsAdditionalBuilding = isAdditional,
+					Rocketeer20mmVersus = Native.ArmorVs("20mm", fallbackArmor)
 				});
 			}
 		}
 	}
 
 	// Rocketeer-only native acquisition and retaliation adapter.
-	public sealed class RocketeerNativeTargets : IOverrideAutoTarget, INotifyIdle, INotifyDamage, ITick, ISync, IGameSaveTraitData, IIssueOrder
+	public sealed class RocketeerNativeTargets : IOverrideAutoTarget, INotifyIdle, INotifyDamage, IActiveTick, ISync, IGameSaveTraitData, IIssueOrder
 	{
 		readonly Actor self;
 		readonly Rocketeer movement;
@@ -144,12 +165,16 @@ namespace OpenRA.Mods.RA2.Traits
 		readonly AutoTarget autoTarget;
 		readonly RocketeerAttack attackTrait;
 		readonly RocketeerDisguiseDetection disguiseDetection;
+		readonly JumpjetBridgeMap bridges;
 		readonly RocketeerTargetScore.Coefficients coefficients;
 		readonly double enemyBonus;
 		readonly int primaryRangeLeptons;
 		readonly bool hasElevatedBridgeLayer;
 		readonly Func<Actor, int> kindFunc;
 		readonly Func<Actor, bool> alliedFunc;
+		RocketeerArmament[] armaments;
+		Player cachedThreatOwner;
+		RocketeerPlayerThreatData cachedThreatData;
 		[Sync] int nextScanFrame;
 		[Sync] Actor pendingRetaliation;
 		[Sync] int retaliationTick = -1;
@@ -164,6 +189,7 @@ namespace OpenRA.Mods.RA2.Traits
 			autoTarget = self.Trait<AutoTarget>();
 			attackTrait = self.Trait<RocketeerAttack>();
 			disguiseDetection = RocketeerDisguiseDetection.For(self.World, info.DetectorRanges, info.Profiles);
+			bridges = JumpjetBridgeMap.For(self.World);
 			coefficients = info.Native.Coefficients(self, true);
 			enemyBonus = RocketeerTargetRules.GetDouble(info.Native.General, "EnemyHouseThreatBonus");
 			var weapon = info.Native.RawWeapons(self).Primary;
@@ -179,9 +205,9 @@ namespace OpenRA.Mods.RA2.Traits
 		{
 			var actor = target.Type == TargetType.Actor ? target.Actor.Info : target.Type == TargetType.FrozenActor ? target.FrozenActor.Info : null;
 			if (actor == null) return true;
-			if (info.ExcludedTargetActors.Contains(actor.Name)) return false;
+			if (info.ExcludedTargetActorSet.Contains(actor.Name)) return false;
 			var owner = target.Type == TargetType.Actor ? target.Actor.Owner : target.FrozenActor.Owner;
-			return !info.AdditionalBuildingTargets.Contains(actor.Name)
+			return !info.AdditionalBuildingTargetSet.Contains(actor.Name)
 				|| !owner.NonCombatant && self.Owner.RelationshipWith(owner) == PlayerRelationship.Enemy;
 		}
 
@@ -204,9 +230,9 @@ namespace OpenRA.Mods.RA2.Traits
 		IEnumerable<IOrderTargeter> IIssueOrder.Orders { get { yield return new ExcludedTargeter(this); } }
 		Order IIssueOrder.IssueOrder(Actor actor, IOrderTargeter order, in Target target, bool queued) => null;
 
-		bool TargetWeapon(Actor target, out bool armed, out double versus, out string unknown)
+		bool TargetWeapon(Actor target, RocketeerNativeTargetsInfo.Profile profile, out bool armed, out double versus, out string unknown)
 		{
-			if (info.AdditionalBuildingTargets.Contains(target.Info.Name))
+			if (profile.IsAdditionalBuilding)
 			{
 				// Rules loading verified there is no Armament; no native weapon/Verses value is fabricated.
 				armed = false; versus = 0; unknown = null;
@@ -249,7 +275,7 @@ namespace OpenRA.Mods.RA2.Traits
 		void INotifyIdle.TickIdle(Actor actor)
 		{
 			if (!actor.IsIdle || movement.IsTraitDisabled || !movement.IsNativeStep) return;
-			attackTrait.PollGuard(movement.NativeFrame, actor.World.SharedRandom.Next);
+			attackTrait.PollGuard(movement.NativeFrame, actor.World.SharedRandom);
 			var target = info.ScanOnIdle ? Poll(Target.Invalid) : Target.Invalid;
 			if (target.IsValidFor(actor)) actor.QueueActivity(attackTrait.GetAttackActivity(actor, AttackSource.AutoTarget, target, false, false));
 		}
@@ -262,10 +288,11 @@ namespace OpenRA.Mods.RA2.Traits
 				?? (activity as RocketeerRetaliationActivity)?.CurrentAttack;
 		}
 
-		void ITick.Tick(Actor actor)
+		void IActiveTick.ActiveTick(Actor actor)
 		{
 			if (retaliationTick == actor.World.WorldTick) return;
 			pendingRetaliation = null; pendingActivity = null;
+			actor.World.RemoveActiveTick(this);
 		}
 
 		void INotifyDamage.Damaged(Actor actor, AttackInfo e)
@@ -294,6 +321,7 @@ namespace OpenRA.Mods.RA2.Traits
 				attacker.TraitOrDefault<Rocketeer>()?.HostPosition ?? Rocketeer.FromWorld(attacker.CenterPosition), info.Sight)) return;
 			attack.OverrideMission(1);
 			pendingRetaliation = attacker; retaliationTick = actor.World.WorldTick;
+			actor.World.AddActiveTick(actor, this);
 			if (previous is RocketeerAttackMoveActivity attackMove) { attackMove.Retaliate(actor, target, true); pendingActivity = attackMove; }
 			else
 			{
@@ -327,6 +355,184 @@ namespace OpenRA.Mods.RA2.Traits
 			if (nodes.TryGetValue("RetaliationTick", out var tick)) retaliationTick = FieldLoader.GetValue<int>("RetaliationTick", tick);
 			if (nodes.TryGetValue("PendingRetaliation", out var pending))
 				pendingRetaliation = actor.World.GetActorById(FieldLoader.GetValue<uint>("PendingRetaliation", pending));
+			if (pendingRetaliation != null)
+				actor.World.AddActiveTick(actor, this);
+		}
+
+		RocketeerArmament ActiveArmament()
+		{
+			armaments ??= self.TraitsImplementing<RocketeerArmament>().ToArray();
+			for (var i = 0; i < armaments.Length; i++)
+				if (!armaments[i].IsTraitDisabled)
+					return armaments[i];
+			return armaments[0];
+		}
+
+		RocketeerPlayerThreatData ThreatData()
+		{
+			var owner = self.Owner;
+			if (cachedThreatOwner != owner)
+			{
+				cachedThreatOwner = owner;
+				cachedThreatData = owner.PlayerActor.Trait<RocketeerPlayerThreatData>();
+			}
+
+			return cachedThreatData;
+		}
+
+		struct ScanContext
+		{
+			public RocketeerArmament Armament;
+			public int ArmamentMaxRangeLeptons;
+			public int ArmamentWeaponRangeLeptons;
+			public JumpjetPosition FromPos;
+			public WPos SelfPos;
+			public bool BridgeFrom;
+			public bool OnBridgeFrom;
+			public int? BridgeZ;
+			public bool Human;
+			public Player PreferredEnemy;
+			public int MaxAirDeltaWDist;
+		}
+
+		struct RocketeerThreatScanner : NativeThreatSearch.IThreatCellScanner, NativeThreatSearch.ICellCandidateScorer
+		{
+			public RocketeerNativeTargets Targets;
+			public Actor Self;
+			public Player SelfOwner;
+			public Map Map;
+			public IActorMap ActorMap;
+			public OpenRA.Traits.ActorMapInfluenceNode[] GroundInfluenceArr;
+			public int MapWidth;
+			public int MapHeight;
+			public bool IsIso;
+			public RocketeerAirTracker Air;
+			public bool HasAirGroundContents;
+			public Dictionary<ActorInfo, RocketeerNativeTargetsInfo.Profile> Profiles;
+			public int Radius;
+			public bool HasBridgeActors;
+			public ScanContext Context;
+
+			public int Kind(Actor a) => Profiles.TryGetValue(a.Info, out var p) ? p.Kind : 0;
+
+			public bool IsAllied(Actor a) => a.Owner == SelfOwner || a.Owner.IsAlliedWith(SelfOwner);
+
+			public int? Score(Actor a) => Targets.ScoreWithContext(a, Radius, 0x80C6, in Context, hasCachedTraits: false, cachedRocketeer: null, cachedHealth: null);
+
+			public int? ScoreAir(in RocketeerAirTracker.AirEntry entry)
+			{
+				var a = entry.Actor;
+				if (a == Self || a.Owner == SelfOwner || a.Owner.IsAlliedWith(SelfOwner))
+					return null;
+
+				var pos = a.CenterPosition;
+				var dx = pos.X - Context.SelfPos.X;
+				if (dx > Context.MaxAirDeltaWDist || dx < -Context.MaxAirDeltaWDist)
+					return null;
+				var dy = pos.Y - Context.SelfPos.Y;
+				if (dy > Context.MaxAirDeltaWDist || dy < -Context.MaxAirDeltaWDist)
+					return null;
+
+				return Targets.ScoreWithContext(a, Radius, 0x80C6, in Context, hasCachedTraits: true, entry.Rocketeer, entry.Health);
+			}
+
+			public (Actor Actor, int Score) ScanGroundCell(CPos cell)
+			{
+				if (GroundInfluenceArr != null && IsIso && !HasBridgeActors && !HasAirGroundContents)
+				{
+					if (cell.X < cell.Y)
+						return (null, 0);
+
+					var u = (cell.X - cell.Y) >> 1;
+					var v = cell.X + cell.Y;
+					if ((uint)u >= (uint)MapWidth || (uint)v >= (uint)MapHeight)
+						return (null, 0);
+
+					var head = GroundInfluenceArr[v * MapWidth + u];
+					if (head == null)
+						return (null, 0);
+
+					if (head.Next == null)
+					{
+						var a = head.Actor;
+						if (a == Self || a.Owner == SelfOwner || a.Owner.IsAlliedWith(SelfOwner))
+							return (null, 0);
+
+						if (!Map.ContainsPlayableCell(cell))
+							return (null, 0);
+
+						if (Kind(a) == 0)
+							return (null, 0);
+
+						var singleScore = Score(a);
+						return singleScore.HasValue ? (a, singleScore.Value) : (null, 0);
+					}
+
+					var anyNonAllied = false;
+					for (var node = head; node != null; node = node.Next)
+					{
+						var a = node.Actor;
+						if (a != Self && a.Owner != SelfOwner && !a.Owner.IsAlliedWith(SelfOwner))
+						{
+							anyNonAllied = true;
+							break;
+						}
+					}
+
+					if (!anyNonAllied || !Map.ContainsPlayableCell(cell))
+						return (null, 0);
+
+					return NativeThreatSearch.FindInCell(Self, head, ref this);
+				}
+
+				if (!Map.ContainsPlayableCell(cell))
+					return (null, 0);
+
+				if (HasBridgeActors)
+				{
+					var upperCell = new CPos(cell.X, cell.Y, CustomMovementLayerType.ElevatedBridge);
+					if (HasAirGroundContents && Air.TryGetGroundContents(upperCell, out var upperList))
+						return NativeThreatSearch.FindInCell(Self, upperList, ref this);
+					if (ActorMap.AnyActorsAt(upperCell))
+						return NativeThreatSearch.FindInCell(Self, ActorMap.GetActorsAt(upperCell), ref this);
+				}
+
+				if (HasAirGroundContents && Air.TryGetGroundContents(cell, out var lowerList))
+					return NativeThreatSearch.FindInCell(Self, lowerList, ref this);
+				if (ActorMap.AnyActorsAt(cell))
+					return NativeThreatSearch.FindInCell(Self, ActorMap.GetActorsAt(cell), ref this);
+
+				return (null, 0);
+			}
+		}
+
+		ScanContext BuildScanContext(int radius)
+		{
+			var armament = ActiveArmament();
+			var armamentMaxRangeLeptons = armament.MaxRange().Length / 4;
+			var fromCell = self.Location;
+			var selfPos = self.CenterPosition;
+			var fromFlags = bridges.Flags(fromCell);
+			var bridgeFrom = (fromFlags & 0x100) != 0;
+			var rangeCell = movement.TopLeft;
+			var rangeBridgeZ = (bridges.Flags(rangeCell) & 0x100) != 0
+				? ((IJumpjetWorld)movement).FloorHeight(movement.Motion.Position) + 416
+				: (int?)null;
+			var effectiveRangeLeptons = radius > 0 ? radius : armamentMaxRangeLeptons;
+			return new ScanContext
+			{
+				Armament = armament,
+				ArmamentMaxRangeLeptons = armamentMaxRangeLeptons,
+				ArmamentWeaponRangeLeptons = armament.Weapon.Range.Length / 4,
+				FromPos = movement.HostPosition,
+				SelfPos = selfPos,
+				BridgeFrom = bridgeFrom,
+				OnBridgeFrom = bridgeFrom && selfPos.Z >= self.World.Map.CenterOfCell(fromCell).Z + 4 * 724,
+				BridgeZ = rangeBridgeZ,
+				Human = !self.Owner.IsBot && self.Owner.Playable,
+				PreferredEnemy = ThreatData().ReadPreferredEnemy(movement),
+				MaxAirDeltaWDist = effectiveRangeLeptons * 4 + 1024
+			};
 		}
 
 		internal Actor Scan(bool guardArea = false)
@@ -334,12 +540,29 @@ namespace OpenRA.Mods.RA2.Traits
 			var range = primaryRangeLeptons;
 			var radius = guardArea ? Math.Min(range * 2, 4096) : 0;
 			var cells = radius == 0 ? range / 256 + 1 : radius / 256;
-			return NativeThreatSearch.Find(self.Location, cells, air.Query(self.Location, cells),
-				actor => Score(actor, radius, 0x80C6), cell =>
-				{
-					if (!self.World.Map.ContainsPlayableCell(cell)) return (null, 0);
-					return ScanCell(cell, radius);
-				});
+			var actorMap = self.World.ActorMap;
+			var concreteMap = actorMap as ActorMap;
+			var map = self.World.Map;
+			var hasNonAlliedGround = concreteMap == null || concreteMap.HasAnyNonAlliedInCellRange(self.Location, cells, self.Owner);
+			var scanner = new RocketeerThreatScanner
+			{
+				Targets = this,
+				Self = self,
+				SelfOwner = self.Owner,
+				Map = map,
+				ActorMap = actorMap,
+				GroundInfluenceArr = concreteMap?.RawGroundInfluence,
+				MapWidth = map.MapSize.X,
+				MapHeight = map.MapSize.Y,
+				IsIso = map.Grid.Type == MapGridType.RectangularIsometric,
+				Air = air,
+				HasAirGroundContents = air.HasAnyGroundContents,
+				Profiles = info.Profiles,
+				Radius = radius,
+				HasBridgeActors = hasElevatedBridgeLayer && (concreteMap == null || concreteMap.HasElevatedBridgeActors || air.HasAnyGroundContents),
+				Context = BuildScanContext(radius)
+			};
+			return NativeThreatSearch.Find(self.Location, cells, air, ref scanner, airOnly: !hasNonAlliedGround);
 		}
 
 		internal (Actor Actor, int Score) ScanCell(CPos cell, int radius)
@@ -359,8 +582,28 @@ namespace OpenRA.Mods.RA2.Traits
 
 		internal int? Score(Actor target, int radius, int mask)
 		{
+			var context = BuildScanContext(radius);
+			return ScoreWithContext(target, radius, mask, in context, hasCachedTraits: false, cachedRocketeer: null, cachedHealth: null);
+		}
+
+		int? ScoreWithContext(Actor target, int radius, int mask, in ScanContext ctx, bool hasCachedTraits, Rocketeer cachedRocketeer, IHealth cachedHealth)
+		{
 			if (target == self || target.IsDead || !target.IsInWorld || !info.Profiles.TryGetValue(target.Info, out var profile)) return null;
-			if (target.Owner.IsAlliedWith(self.Owner) || !target.CanBeViewedByPlayer(self.Owner)) return null;
+			if (target.Owner.IsAlliedWith(self.Owner)) return null;
+			if (!profile.Legal || target.Owner.NonCombatant || (profile.Insignificant && profile.Kind != 6)) return null;
+			if (profile.Kind == 6 && profile.Invisible) return null;
+
+			var targetRocketeer = hasCachedTraits ? cachedRocketeer : (profile.IsRocketeer ? target.TraitOrDefault<Rocketeer>() : null);
+			var point = targetRocketeer != null ? targetRocketeer.HostPosition : Rocketeer.FromWorld(target.CenterPosition);
+			if (radius > 0)
+			{
+				if (!RocketeerWeaponRange.Contains(ctx.FromPos, point, radius))
+					return null;
+			}
+			else if (!RocketeerWeaponRange.Contains(ctx.FromPos, point, ctx.ArmamentMaxRangeLeptons, profile.BuildingRadius, 0, ctx.BridgeZ))
+				return null;
+
+			if (!target.CanBeViewedByPlayer(self.Owner)) return null;
 			var disguise = target.EffectiveOwner;
 			// User-approved exception: preserve OpenRA Mirage state and apparent hostility, with no shadow state or timer.
 			if (disguise is Mirage)
@@ -373,60 +616,70 @@ namespace OpenRA.Mods.RA2.Traits
 				if (disguiseDetection.IsConcealed(target, self.Owner)
 					&& !info.DetectsDisguise) return null;
 			}
-			if (!TargetWeapon(target, out var targetWeapon, out var targetVersus, out _))
+
+			var health = hasCachedTraits ? cachedHealth : target.TraitOrDefault<IHealth>();
+			if (health == null || health.HP == 0) return null;
+
+			if (!ctx.Armament.Weapon.IsValidAgainst(target, self)) return null;
+
+			var inAir = targetRocketeer != null
+				? targetRocketeer.Motion.Position.Z - ((IJumpjetWorld)targetRocketeer).FloorHeight(targetRocketeer.Motion.Position) >= 208
+				: (point.Z - (int)((long)self.World.Map.CenterOfCell(target.Location).Z * 104 / 724)) >= 208;
+			if ((mask & (1 << profile.Kind)) == 0 && ((mask & 2) == 0 || !inAir)) return null;
+
+			if (ctx.BridgeFrom)
+			{
+				var targetCell = target.Location;
+				if ((bridges.Flags(targetCell) & 0x100) != 0)
+				{
+					var onBridgeTarget = target.CenterPosition.Z >= self.World.Map.CenterOfCell(targetCell).Z + 4 * 724;
+					if (ctx.OnBridgeFrom != onBridgeTarget)
+						return null;
+				}
+			}
+
+			if (!TargetWeapon(target, profile, out var targetWeapon, out var targetVersus, out _))
 			{
 				targetWeapon = target.Info.HasTraitInfo<AttackBaseInfo>();
 				targetVersus = targetWeapon ? 1.0 : 0.0;
 			}
-			var point = target.TraitOrDefault<Rocketeer>()?.HostPosition ?? Rocketeer.FromWorld(target.CenterPosition);
-			var armament = self.TraitsImplementing<RocketeerArmament>().First(a => !a.IsTraitDisabled);
-			var targetValue = Target.FromActor(target);
-			var fromCell = self.Location;
-			var targetCell = target.Location;
-			var bridges = JumpjetBridgeMap.For(self.World);
-			var fromFlags = bridges.Flags(fromCell);
-			var targetFlags = bridges.Flags(targetCell);
-			var health = target.TraitOrDefault<IHealth>();
-			if (health == null) return null;
-			var state = new NativeThreatFilter.State
+
+			if (ctx.Human && profile.Kind == 6 && !inAir && (!targetWeapon || profile.Threat == 0))
+				return null;
+
+			var values = new RocketeerTargetScore.Values
 			{
-				Kind = profile.Kind, FireError = armament.Weapon.IsValidAgainst(targetValue, self.World, self) ? 0 : 5,
-				HP = health.HP, Mask = mask, Radius = radius,
-				OnMap = true, LegalTarget = profile.Legal, Insignificant = profile.Insignificant,
-				Passive = target.Owner.NonCombatant, IgnoredBuilding = profile.Invisible,
-				InAir = RocketeerTargetRules.InAir(target), Human = !self.Owner.IsBot && self.Owner.Playable,
-				TargetWeapon = targetWeapon, TargetThreatPosed = profile.Threat,
-				WeaponRange = RocketeerWeaponRange.Contains(self, targetValue, armament.MaxRange()),
-				BridgeFrom = (fromFlags & 0x100) != 0, BridgeTarget = (targetFlags & 0x100) != 0,
-				OnBridgeFrom = self.CenterPosition.Z >= self.World.Map.CenterOfCell(fromCell).Z + 4 * 724,
-				OnBridgeTarget = target.CenterPosition.Z >= self.World.Map.CenterOfCell(targetCell).Z + 4 * 724,
-				From = movement.HostPosition, Position = point
+				Coefficients = coefficients, TargetClass = profile.Kind, TargetHP = health.HP, TargetStrength = profile.Strength,
+				WeaponRange = ctx.ArmamentWeaponRangeLeptons, MyVersus = profile.Rocketeer20mmVersus,
+				TargetVersus = targetVersus, SpecialThreat = profile.Special, EnemyHouseBonus = enemyBonus,
+				HasTargetType = true, HasMyWeapon = true, HasTargetWeapon = targetWeapon,
+				TargetAimsAtSelf = target.CurrentActivity?.TargetsActor(target, self) == true,
+				SelectedEnemy = target.Owner == ctx.PreferredEnemy
 			};
-			if (!NativeThreatFilter.Accept(state)) return null;
-			var score = (int)RawScore(target);
+			var score = (int)RocketeerTargetScore.Calculate(ctx.FromPos, point, values);
 			return score == 0 ? null : Math.Max(1, score);
 		}
 
 		internal double RawScore(Actor target)
 		{
 			if (!info.Profiles.TryGetValue(target.Info, out var profile)) return 0;
-			if (!TargetWeapon(target, out var targetWeapon, out var targetVersus, out _))
+			if (!TargetWeapon(target, profile, out var targetWeapon, out var targetVersus, out _))
 			{
 				targetWeapon = target.Info.HasTraitInfo<AttackBaseInfo>();
 				targetVersus = targetWeapon ? 1.0 : 0.0;
 			}
 			var health = target.TraitOrDefault<IHealth>();
 			if (health == null) return 0;
-			var armament = self.TraitsImplementing<RocketeerArmament>().First(a => !a.IsTraitDisabled);
-			var point = target.TraitOrDefault<Rocketeer>()?.HostPosition ?? Rocketeer.FromWorld(target.CenterPosition);
+			var armament = ActiveArmament();
+			var point = profile.IsRocketeer ? (target.TraitOrDefault<Rocketeer>()?.HostPosition ?? Rocketeer.FromWorld(target.CenterPosition)) : Rocketeer.FromWorld(target.CenterPosition);
 			var values = new RocketeerTargetScore.Values
 			{
 				Coefficients = coefficients, TargetClass = profile.Kind, TargetHP = health.HP, TargetStrength = profile.Strength,
-				WeaponRange = armament.Weapon.Range.Length / 4, MyVersus = info.Native.ArmorVs("20mm", profile.Armor),
+				WeaponRange = armament.Weapon.Range.Length / 4, MyVersus = profile.Rocketeer20mmVersus,
 				TargetVersus = targetVersus, SpecialThreat = profile.Special, EnemyHouseBonus = enemyBonus,
 				HasTargetType = true, HasMyWeapon = true, HasTargetWeapon = targetWeapon,
-				TargetAimsAtSelf = target.CurrentActivity?.GetTargets(target).Any(t => t.Type == TargetType.Actor && t.Actor == self) == true,
-				SelectedEnemy = target.Owner == self.Owner.PlayerActor.Trait<RocketeerPlayerThreatData>().ReadPreferredEnemy(movement)
+				TargetAimsAtSelf = target.CurrentActivity?.TargetsActor(target, self) == true,
+				SelectedEnemy = target.Owner == ThreatData().ReadPreferredEnemy(movement)
 			};
 			return RocketeerTargetScore.Calculate(movement.HostPosition, point, values);
 		}

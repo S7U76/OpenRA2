@@ -47,7 +47,10 @@ namespace OpenRA.Mods.Common.Scripting
 		public event Action<Actor, Actor> OnProducedInternal = (a, b) => { };
 		public event Action<Actor, Actor> OnOtherProducedInternal = (a, b) => { };
 
-		readonly List<Triggerable>[] triggerables = Exts.MakeArray(Enum.GetValues(typeof(Trigger)).Length, _ => new List<Triggerable>());
+		static readonly int TriggerCount = Enum.GetValues(typeof(Trigger)).Length;
+		static readonly List<Triggerable> EmptyTriggerables = new();
+
+		List<Triggerable>[] triggerables;
 
 		readonly struct Triggerable : IDisposable
 		{
@@ -76,22 +79,23 @@ namespace OpenRA.Mods.Common.Scripting
 
 		List<Triggerable> Triggerables(Trigger trigger)
 		{
-			return triggerables[(int)trigger];
+			return triggerables?[(int)trigger] ?? EmptyTriggerables;
 		}
 
 		public void RegisterCallback(Trigger trigger, LuaFunction func, ScriptContext context)
 		{
-			Triggerables(trigger).Add(new Triggerable(func, context, self));
+			triggerables ??= new List<Triggerable>[TriggerCount];
+			(triggerables[(int)trigger] ??= new List<Triggerable>()).Add(new Triggerable(func, context, self));
 		}
 
 		public bool HasAnyCallbacksFor(Trigger trigger)
 		{
-			return Triggerables(trigger).Count > 0;
+			return triggerables != null && triggerables[(int)trigger]?.Count > 0;
 		}
 
 		void INotifyIdle.TickIdle(Actor self)
 		{
-			if (world.Disposing)
+			if (triggerables == null || world.Disposing)
 				return;
 
 			foreach (var f in Triggerables(Trigger.OnIdle))
@@ -515,19 +519,29 @@ namespace OpenRA.Mods.Common.Scripting
 
 		public void Clear(Trigger trigger)
 		{
+			if (triggerables == null || triggerables[(int)trigger] == null || triggerables[(int)trigger].Count == 0)
+				return;
+
 			world.AddFrameEndTask(w =>
 			{
-				var triggerables = Triggerables(trigger);
-				foreach (var f in triggerables)
+				var list = triggerables?[(int)trigger];
+				if (list == null)
+					return;
+
+				foreach (var f in list)
 					f.Dispose();
-				triggerables.Clear();
+				list.Clear();
 			});
 		}
 
 		public void ClearAll()
 		{
-			foreach (Trigger t in Enum.GetValues(typeof(Trigger)))
-				Clear(t);
+			if (triggerables == null)
+				return;
+
+			for (var i = 0; i < triggerables.Length; i++)
+				if (triggerables[i] != null && triggerables[i].Count > 0)
+					Clear((Trigger)i);
 		}
 
 		void INotifyActorDisposing.Disposing(Actor self)

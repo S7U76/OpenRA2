@@ -37,7 +37,7 @@ namespace OpenRA.Mods.Common.Traits.Render
 		public override object Create(ActorInitializer init) { return new WithDecoration(init.Self, this); }
 	}
 
-	public class WithDecoration : WithDecorationBase<WithDecorationInfo>, ITick
+	public class WithDecoration : WithDecorationBase<WithDecorationInfo>, IActiveTick
 	{
 		protected Animation anim;
 		readonly string image;
@@ -48,6 +48,15 @@ namespace OpenRA.Mods.Common.Traits.Render
 			image = info.Image ?? self.Info.Name;
 			anim = new Animation(self.World, image, () => self.World.Paused);
 			anim.PlayRepeating(info.Sequence);
+			RegisterActiveTick(self);
+		}
+
+		protected void RegisterActiveTick(Actor self)
+		{
+			if (anim != null && !anim.IsStatic)
+				self.World.AddActiveTick(self, this);
+			else
+				self.World.RemoveActiveTick(this);
 		}
 
 		protected virtual PaletteReference GetPalette(Actor self, WorldRenderer wr)
@@ -66,6 +75,6 @@ namespace OpenRA.Mods.Common.Traits.Render
 			};
 		}
 
-		void ITick.Tick(Actor self) { anim.Tick(); }
+		void IActiveTick.ActiveTick(Actor self) { anim.Tick(); }
 	}
 }

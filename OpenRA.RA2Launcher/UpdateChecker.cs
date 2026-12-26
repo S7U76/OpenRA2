@@ -122,6 +122,7 @@ static class UpdateChecker
 		string? assetName = null;
 		string? assetUrl = null;
 		long assetSize = 0;
+		var bestPriority = 0;
 
 		if (root.TryGetProperty("assets", out var assetsProp) && assetsProp.ValueKind == JsonValueKind.Array)
 		{
@@ -132,13 +133,14 @@ static class UpdateChecker
 				if (string.IsNullOrWhiteSpace(name) || !IsSafeHttpsUrl(dl))
 					continue;
 
-				if (!MatchesCurrentPlatformAsset(name))
+				var priority = GetPlatformAssetPriority(name);
+				if (priority <= bestPriority)
 					continue;
 
+				bestPriority = priority;
 				assetName = name;
 				assetUrl = dl;
 				assetSize = asset.TryGetProperty("size", out var s) && s.TryGetInt64(out var bytes) ? bytes : 0;
-				break;
 			}
 		}
 
@@ -222,21 +224,41 @@ static class UpdateChecker
 	static bool IsSafeHttpsUrl(string? url) =>
 		Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 
-	static bool MatchesCurrentPlatformAsset(string fileName)
+	static int GetPlatformAssetPriority(string fileName)
 	{
 		if (OperatingSystem.IsWindows())
+		{
 			return fileName.StartsWith("OpenRA2-Setup-", StringComparison.OrdinalIgnoreCase)
-				&& fileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+				&& fileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+				? 2
+				: 0;
+		}
 
 		if (OperatingSystem.IsMacOS())
 		{
 			var arch = RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "osx-arm64" : "osx-x64";
-			return fileName.Contains(arch, StringComparison.OrdinalIgnoreCase)
-				&& fileName.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase);
+			if (!fileName.Contains(arch, StringComparison.OrdinalIgnoreCase))
+				return 0;
+
+			if (fileName.EndsWith(".dmg", StringComparison.OrdinalIgnoreCase))
+				return 2;
+
+			if (fileName.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase))
+				return 1;
+
+			return 0;
 		}
 
-		return fileName.Contains("linux-x64", StringComparison.OrdinalIgnoreCase)
-			&& fileName.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase);
+		if (!fileName.Contains("linux-x64", StringComparison.OrdinalIgnoreCase))
+			return 0;
+
+		if (fileName.EndsWith(".AppImage", StringComparison.OrdinalIgnoreCase))
+			return 2;
+
+		if (fileName.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase))
+			return 1;
+
+		return 0;
 	}
 
 	public static bool TryParseVersion(string? raw, out Version version)

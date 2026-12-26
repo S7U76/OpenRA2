@@ -186,7 +186,8 @@ namespace OpenRA.Test
 		public void DefenseTurretsLowPowerOverlaysAndBattleLabDepthStayFixed()
 		{
 			var yuriRules = File.ReadAllText(Path.Combine(RepoRoot, "mods", "yr", "rules", "yuri-structures.yaml"));
-			Assert.That(yuriRules, Does.Contain("VisualOffset: 0, 10"), "Gattling Cannon turret must align with its pedestal.");
+			Assert.That(yuriRules, Does.Contain("VisualOffset: 0, 5"), "Gattling Cannon turret must align flush with its pedestal without drooping.");
+			Assert.That(yuriRules, Does.Contain("TurretPivotOffset: -56"), "Gattling Cannon turret pivot must stay centered over its pedestal across facings.");
 			Assert.That(yuriRules, Does.Not.Contain("RequiresCondition: !build-incomplete && !lowpower && !power-outage"),
 				"Yuri structure overlays must pause on low power rather than disappearing.");
 

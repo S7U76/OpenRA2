@@ -242,11 +242,13 @@ namespace OpenRA.Mods.Common.Traits
 		Rearmable rearmable;
 		IAircraftCenterPositionOffset[] positionOffsets;
 		IDisposable reservation;
-		IEnumerable<int> speedModifiers;
+		ISpeedModifier[] speedModifiers = Array.Empty<ISpeedModifier>();
+		BuildingInfluence buildingInfluence;
 		INotifyMoving[] notifyMoving;
 		INotifyCenterPositionChanged[] notifyCenterPositionChanged;
 		IOverrideAircraftLanding overrideAircraftLanding;
 		public IAircraftFlightDynamics FlightDynamics { get; private set; }
+		public int AirBucketIndex = -1;
 
 		[Sync]
 		public bool IsSettled { get; set; } = true;
@@ -279,6 +281,19 @@ namespace OpenRA.Mods.Common.Traits
 		public WAngle TurnSpeed => IsTraitDisabled || IsTraitPaused ? WAngle.Zero : Info.TurnSpeed;
 		public WAngle? IdleTurnSpeed => IsTraitDisabled || IsTraitPaused ? null : Info.IdleTurnSpeed;
 
+		int ApplySpeedModifiers(int baseValue)
+		{
+			var mods = speedModifiers;
+			if (mods == null || mods.Length == 0)
+				return baseValue;
+
+			var a = (decimal)baseValue;
+			for (var i = 0; i < mods.Length; i++)
+				a *= mods[i].GetSpeedModifier() / 100m;
+
+			return (int)a;
+		}
+
 		public WAngle GetTurnSpeed(bool isIdleTurn)
 		{
 			// A MovementSpeed of zero indicates either a speed modifier of zero percent or that the trait is paused or disabled.
@@ -288,7 +303,7 @@ namespace OpenRA.Mods.Common.Traits
 
 			var turnSpeed = isIdleTurn ? IdleTurnSpeed ?? TurnSpeed : TurnSpeed;
 
-			return new WAngle(Util.ApplyPercentageModifiers(turnSpeed.Angle, speedModifiers).Clamp(1, 1024));
+			return new WAngle(ApplySpeedModifiers(turnSpeed.Angle).Clamp(1, 1024));
 		}
 
 		public Actor ReservedActor { get; private set; }
@@ -377,7 +392,8 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			repairable = self.TraitOrDefault<Repairable>();
 			rearmable = self.TraitOrDefault<Rearmable>();
-			speedModifiers = self.TraitsImplementing<ISpeedModifier>().ToArray().Select(sm => sm.GetSpeedModifier());
+			speedModifiers = self.TraitsImplementing<ISpeedModifier>().ToArray();
+			buildingInfluence = self.World.WorldActor.TraitOrDefault<BuildingInfluence>();
 			cachedPosition = self.CenterPosition;
 			notifyMoving = self.TraitsImplementing<INotifyMoving>().ToArray();
 			positionOffsets = self.TraitsImplementing<IAircraftCenterPositionOffset>().ToArray();
@@ -497,6 +513,51 @@ namespace OpenRA.Mods.Common.Traits
 			notify = true;
 		}
 
+		struct RepulsionAircraftVisitor : ActorMap.IAircraftVisitor
+		{
+			public Actor Self;
+			public WPos SelfPos;
+			public uint SelfActorID;
+			public bool IsSettled;
+			public WDist CruiseAltitude;
+			public int CruiseAltitudeLen;
+			public long MinSeparationSq;
+			public WVec RepulsionForce;
+
+			public void Visit(Actor actor, Aircraft otherAircraft)
+			{
+				if (actor == Self || actor.IsDead)
+					return;
+
+				var ai = otherAircraft.Info;
+				if (!ai.Repulsable || ai.CruiseAltitude != CruiseAltitude)
+					return;
+
+				if (IsSettled && otherAircraft.IsSettled)
+					return;
+
+				var otherPos = otherAircraft.CenterPosition;
+				var vertDiff = SelfPos.Z - otherPos.Z;
+				if (vertDiff >= CruiseAltitudeLen || vertDiff <= -CruiseAltitudeLen)
+					return;
+
+				var d = SelfPos - otherPos;
+				var distSq = d.HorizontalLengthSquared;
+				if (distSq > MinSeparationSq)
+					return;
+
+				if (distSq < 1)
+				{
+					var angle = new WAngle((int)(SelfActorID * 256 % 1024));
+					var rot = new WRot(WAngle.Zero, WAngle.Zero, angle);
+					RepulsionForce += new WVec(1024, 0, 0).Rotate(rot);
+					return;
+				}
+
+				RepulsionForce += d * 1024 * 8 / (int)distSq;
+			}
+		}
+
 		public virtual WVec GetRepulsionForce()
 		{
 			if (!Info.Repulsable)
@@ -513,18 +574,43 @@ namespace OpenRA.Mods.Common.Traits
 			if (!cruising)
 				return WVec.Zero;
 
-			// PERF: Avoid LINQ.
-			var repulsionForce = WVec.Zero;
-			foreach (var actor in self.World.FindActorsInCircle(self.CenterPosition, Info.IdealSeparation))
+			// PERF: Inline repulsion math in a struct visitor without allocating.
+			// Keep the spatial bin query radius at IdealSeparation (not minSeparation) so aircraft that crossed
+			// a spatial bin boundary earlier in the same tick (before ActorMap.Tick updates bins) are still visited,
+			// while filtering per-aircraft candidates directly against minSeparation.
+			WVec repulsionForce;
+			if (self.World.ActorMap is ActorMap am)
 			{
-				if (actor.IsDead)
-					continue;
+				var minSeparation = Info.IdealSeparation.Length * 3 / 5;
+				var selfPos = self.CenterPosition;
+				var visitor = new RepulsionAircraftVisitor
+				{
+					Self = self,
+					SelfPos = selfPos,
+					SelfActorID = self.ActorID,
+					IsSettled = IsSettled,
+					CruiseAltitude = Info.CruiseAltitude,
+					CruiseAltitudeLen = Info.CruiseAltitude.Length,
+					MinSeparationSq = (long)minSeparation * minSeparation,
+					RepulsionForce = WVec.Zero
+				};
+				am.VisitAircraftInCircle(selfPos, Info.IdealSeparation, new WDist(minSeparation), ref visitor);
+				repulsionForce = visitor.RepulsionForce;
+			}
+			else
+			{
+				repulsionForce = WVec.Zero;
+				foreach (var actor in self.World.FindActorsInCircle(self.CenterPosition, Info.IdealSeparation))
+				{
+					if (actor.IsDead)
+						continue;
 
-				var ai = actor.Info.TraitInfoOrDefault<AircraftInfo>();
-				if (ai == null || !ai.Repulsable || ai.CruiseAltitude != Info.CruiseAltitude)
-					continue;
+					var ai = actor.Info.TraitInfoOrDefault<AircraftInfo>();
+					if (ai == null || !ai.Repulsable || ai.CruiseAltitude != Info.CruiseAltitude)
+						continue;
 
-				repulsionForce += GetRepulsionForce(actor);
+					repulsionForce += GetRepulsionForce(actor);
+				}
 			}
 
 			// Actors outside the map bounds receive an extra nudge towards the center of the map
@@ -536,7 +622,7 @@ namespace OpenRA.Mods.Common.Traits
 				repulsionForce += new WVec(0, 1024, 0).Rotate(WRot.FromYaw((self.CenterPosition - center).Yaw));
 			}
 
-			if (Info.CanSlide)
+			if (Info.CanSlide || repulsionForce == WVec.Zero)
 				return repulsionForce;
 
 			// Non-hovering actors must always keep moving forward, so they need extra calculations.
@@ -556,7 +642,14 @@ namespace OpenRA.Mods.Common.Traits
 			if (self == other)
 				return WVec.Zero;
 
-			var otherAircraft = other.TraitOrDefault<Aircraft>();
+			return GetRepulsionForce(other, other.TraitOrDefault<Aircraft>());
+		}
+
+		WVec GetRepulsionForce(Actor other, Aircraft otherAircraft)
+		{
+			if (self == other)
+				return WVec.Zero;
+
 			if (IsSettled && otherAircraft != null && otherAircraft.IsSettled)
 				return WVec.Zero;
 
@@ -583,15 +676,16 @@ namespace OpenRA.Mods.Common.Traits
 			return d * 1024 * 8 / (int)distSq;
 		}
 
-		static int GetBuildingHeight(World world, CPos cell)
+		int GetBuildingHeight(World world, CPos cell)
 		{
 			if (!world.Map.Contains(cell))
 				return 0;
 
+			if (buildingInfluence != null)
+				return buildingInfluence.GetMaxBuildingHeightAt(cell, world.Map.CellHeightStep.Length);
+
 			var maxHeight = 0;
-			var buildingInfluence = world.WorldActor.TraitOrDefault<BuildingInfluence>();
-			var buildings = buildingInfluence != null ? buildingInfluence.GetBuildingsAt(cell) : world.ActorMap.GetActorsAt(cell);
-			foreach (var b in buildings)
+			foreach (var b in world.ActorMap.GetActorsAt(cell))
 			{
 				if (b.IsDead)
 					continue;
@@ -728,9 +822,9 @@ namespace OpenRA.Mods.Common.Traits
 			return allowedToEnterRearmer || allowedToEnterRepairer;
 		}
 
-		public int MovementSpeed => !IsTraitDisabled && !IsTraitPaused ? Util.ApplyPercentageModifiers(Info.Speed, speedModifiers) : 0;
+		public int MovementSpeed => !IsTraitDisabled && !IsTraitPaused ? ApplySpeedModifiers(Info.Speed) : 0;
 		public int IdleMovementSpeed => Info.IdleSpeed < 0 ? MovementSpeed :
-			!IsTraitDisabled && !IsTraitPaused ? Util.ApplyPercentageModifiers(Info.IdleSpeed, speedModifiers) : 0;
+			!IsTraitDisabled && !IsTraitPaused ? ApplySpeedModifiers(Info.IdleSpeed) : 0;
 
 		public (CPos Cell, SubCell SubCell)[] OccupiedCells()
 		{

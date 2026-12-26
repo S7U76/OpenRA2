@@ -51,36 +51,112 @@ namespace OpenRA.Mods.RA2.Warheads
 			return false;
 		}
 
+		struct DamageModifierVisitor : ITraitVisitor<IDamageModifier>
+		{
+			public Actor FiredBy;
+			public Damage Damage;
+			public decimal Scaled;
+			public bool Zeroed;
+
+			public bool Visit(IDamageModifier m)
+			{
+				if (IsRankDamageMultiplier(m))
+					return true;
+
+				var p = m.GetDamageModifier(FiredBy, Damage);
+				if (p == 0)
+				{
+					Zeroed = true;
+					return false;
+				}
+
+				Scaled *= p / 100m;
+				return true;
+			}
+		}
+
+		struct SingleArmorVisitor : ITraitVisitor<Armor>
+		{
+			public Armor ActiveArmor;
+
+			public bool Visit(Armor a)
+			{
+				if (!a.IsTraitDisabled)
+				{
+					if (ActiveArmor != null)
+						throw new InvalidOperationException("Sequence contains more than one matching element");
+					ActiveArmor = a;
+				}
+
+				return true;
+			}
+		}
+
+		struct AirAreaDamageVisitor : ActorMap.IActorVisitor
+		{
+			public Ra2AreaDamageWarhead Warhead;
+			public World World;
+			public Actor FiredBy;
+			public JumpjetPosition Origin;
+			public int Radius;
+			public List<(Actor Actor, int Distance)> Hits;
+
+			public void Visit(Actor victim)
+			{
+				if (!victim.IsInWorld || victim.IsDead)
+					return;
+				if (!victim.Info.HasTraitInfo<AircraftInfo>() && !victim.Info.HasTraitInfo<RocketeerInfo>())
+					return;
+				if (!Warhead.IsValidAgainst(victim, FiredBy))
+					return;
+				if (ContainsActorAt(World.ActorMap, victim.Location, victim))
+					return;
+				var distance = Distance(Origin, Rocketeer.FromWorld(victim.CenterPosition));
+				if (distance <= Radius)
+					AddHit(World, Hits, victim, distance, Radius);
+			}
+		}
+
+		static bool ContainsActorAt(IActorMap actorMap, CPos cell, Actor target)
+		{
+			if (!actorMap.AnyActorsAt(cell))
+				return false;
+
+			foreach (var a in actorMap.GetActorsAt(cell))
+				if (a == target)
+					return true;
+
+			return false;
+		}
+
+		static void AddHit(World world, List<(Actor Actor, int Distance)> hits, Actor victim, int distance, int radius)
+		{
+			if (Ra2SuperweaponTargets.IsAircraft(victim.Info.Name))
+			{
+				var p = Rocketeer.FromWorld(victim.CenterPosition);
+				var ground = Rocketeer.FromWorld(world.Map.CenterOfCell(victim.Location)).Z;
+				if (p.Z - ground >= 208)
+					distance /= 2;
+			}
+
+			if (distance <= radius)
+				hits.Add((victim, distance));
+		}
+
 		internal static int DefendedRaw(Actor victim, Actor firedBy, int raw, BitSet<DamageType> damageTypes)
 		{
 			var level = victim.TraitOrDefault<GainsExperience>()?.Level ?? 0;
 			var damage = new Damage(raw, damageTypes);
-			var scaled = (decimal)raw;
-			foreach (var m in victim.TraitsImplementing<IDamageModifier>())
-			{
-				if (IsRankDamageMultiplier(m))
-					continue;
+			var visitor = new DamageModifierVisitor { FiredBy = firedBy, Damage = damage, Scaled = raw };
+			victim.VisitTraits<IDamageModifier, DamageModifierVisitor>(ref visitor);
+			if (visitor.Zeroed)
+				return 0;
 
-				var p = m.GetDamageModifier(firedBy, damage);
-				if (p == 0)
-					return 0;
+			victim.Owner.PlayerActor.VisitTraits<IDamageModifier, DamageModifierVisitor>(ref visitor);
+			if (visitor.Zeroed)
+				return 0;
 
-				scaled *= p / 100m;
-			}
-
-			foreach (var m in victim.Owner.PlayerActor.TraitsImplementing<IDamageModifier>())
-			{
-				if (IsRankDamageMultiplier(m))
-					continue;
-
-				var p = m.GetDamageModifier(firedBy, damage);
-				if (p == 0)
-					return 0;
-
-				scaled *= p / 100m;
-			}
-
-			raw = (int)scaled;
+			raw = (int)visitor.Scaled;
 			if (Ra2SuperweaponTargets.Stronger(victim.Info.Name, level))
 				raw = (int)(raw / 1.5);
 
@@ -112,17 +188,35 @@ namespace OpenRA.Mods.RA2.Warheads
 
 			if (origin.Z > floor)
 			{
-				foreach (var victim in world.Actors)
+				if (world.ActorMap is ActorMap am)
 				{
-					if (!victim.IsInWorld || victim.IsDead || !IsValidAgainst(victim, firedBy) ||
-						(!victim.Info.HasTraitInfo<AircraftInfo>() && !victim.Info.HasTraitInfo<RocketeerInfo>()))
-						continue;
-					// Landed actors already belong to a ground cell list.
-					if (world.ActorMap.GetActorsAt(victim.Location).Contains(victim))
-						continue;
-					var distance = Distance(origin, Rocketeer.FromWorld(victim.CenterPosition));
-					if (distance <= radius)
-						Add(victim, distance);
+					var airVisitor = new AirAreaDamageVisitor
+					{
+						Warhead = this,
+						World = world,
+						FiredBy = firedBy,
+						Origin = origin,
+						Radius = radius,
+						Hits = hits
+					};
+					am.VisitActorsInCircle(pos, new WDist(radius * 4 + 1024), ref airVisitor);
+					if (hits.Count > 1)
+						hits.Sort((a, b) => a.Actor.ActorID.CompareTo(b.Actor.ActorID));
+				}
+				else
+				{
+					foreach (var victim in world.Actors)
+					{
+						if (!victim.IsInWorld || victim.IsDead || !IsValidAgainst(victim, firedBy) ||
+							(!victim.Info.HasTraitInfo<AircraftInfo>() && !victim.Info.HasTraitInfo<RocketeerInfo>()))
+							continue;
+						// Landed actors already belong to a ground cell list.
+						if (ContainsActorAt(world.ActorMap, victim.Location, victim))
+							continue;
+						var distance = Distance(origin, Rocketeer.FromWorld(victim.CenterPosition));
+						if (distance <= radius)
+							AddHit(world, hits, victim, distance, radius);
+					}
 				}
 			}
 
@@ -143,6 +237,9 @@ namespace OpenRA.Mods.RA2.Warheads
 				}
 
 				var query = upper ? new CPos(cell.X, cell.Y, CustomMovementLayerType.ElevatedBridge) : cell;
+				if (!world.ActorMap.AnyActorsAt(query))
+					continue;
+
 				foreach (var victim in world.ActorMap.GetActorsAt(query))
 				{
 					if (!victim.IsInWorld || victim.IsDead || !IsValidAgainst(victim, firedBy))
@@ -159,29 +256,22 @@ namespace OpenRA.Mods.RA2.Warheads
 					else
 						distance = Distance(origin, Rocketeer.FromWorld(victim.CenterPosition));
 
-					Add(victim, distance);
+					AddHit(world, hits, victim, distance, radius);
 				}
 			}
 
 
-			foreach (var hit in hits)
+			for (var i = 0; i < hits.Count; i++)
 			{
+				var hit = hits[i];
 				var victim = hit.Actor;
 				if (victim.IsDead || victim.Disposed || !victim.IsInWorld)
 					continue;
 				if (Psychic && RocketeerTargetRules.GetBool(nativeRules.Type(victim), "ImmuneToPsionics", false))
 					continue;
-				Armor armor = null;
-				foreach (var a in victim.TraitsImplementing<Armor>())
-				{
-					if (!a.IsTraitDisabled)
-					{
-						if (armor != null)
-							throw new InvalidOperationException("Sequence contains more than one matching element");
-						armor = a;
-					}
-				}
-
+				var armorVisitor = new SingleArmorVisitor();
+				victim.VisitTraits<Armor, SingleArmorVisitor>(ref armorVisitor);
+				var armor = armorVisitor.ActiveArmor;
 				if (armor == null)
 					continue;
 				var armorIndex = Ra2SuperweaponTargets.Armor(victim.Info.Name, armor.Info.Type);
@@ -194,19 +284,6 @@ namespace OpenRA.Mods.RA2.Warheads
 				if (customSpread && amount == 0)
 					continue;
 				victim.Trait<IHealth>().InflictDamage(victim, firedBy, new Damage(amount, DamageTypes), true);
-			}
-
-			void Add(Actor victim, int distance)
-			{
-				if (Ra2SuperweaponTargets.IsAircraft(victim.Info.Name))
-				{
-					var p = Rocketeer.FromWorld(victim.CenterPosition);
-					var ground = Rocketeer.FromWorld(world.Map.CenterOfCell(victim.Location)).Z;
-					if (p.Z - ground >= 208)
-						distance /= 2;
-				}
-				if (distance <= radius)
-					hits.Add((victim, distance));
 			}
 		}
 	}

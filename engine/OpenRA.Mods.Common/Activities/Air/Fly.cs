@@ -27,10 +27,50 @@ namespace OpenRA.Mods.Common.Activities
 		readonly Color? targetLineColor;
 		readonly WDist nearEnough;
 
+		internal struct PositionRingBuffer5
+		{
+			WPos p0, p1, p2, p3, p4;
+			int head;
+			int count;
+
+			public readonly int Count => count;
+
+			public readonly WPos Oldest => Get(count < 5 ? 0 : head);
+
+			public readonly WPos Newest => Get(head == 0 ? 4 : head - 1);
+
+			readonly WPos Get(int index) => index switch
+			{
+				0 => p0,
+				1 => p1,
+				2 => p2,
+				3 => p3,
+				_ => p4
+			};
+
+			public void Push(WPos pos)
+			{
+				switch (head)
+				{
+					case 0: p0 = pos; break;
+					case 1: p1 = pos; break;
+					case 2: p2 = pos; break;
+					case 3: p3 = pos; break;
+					default: p4 = pos; break;
+				}
+
+				if (++head == 5)
+					head = 0;
+
+				if (count < 5)
+					count++;
+			}
+		}
+
 		Target target;
 		Target lastVisibleTarget;
 		bool useLastVisibleTarget;
-		readonly List<WPos> positionBuffer = new();
+		PositionRingBuffer5 positionBuffer;
 
 		public Fly(Actor self, in Target t, WDist nearEnough, WPos? initialTargetPosition = null, Color? targetLineColor = null)
 			: this(self, t, initialTargetPosition, targetLineColor)
@@ -75,10 +115,15 @@ namespace OpenRA.Mods.Common.Activities
 			}
 
 			var dat = self.World.Map.DistanceAboveTerrain(aircraft.CenterPosition);
-			var move = aircraft.Info.CanSlide ? aircraft.FlyStep(desiredFacing) : aircraft.FlyStep(aircraft.Facing);
-			if (moveOverride != WVec.Zero)
-				move = moveOverride;
+			var move = moveOverride != WVec.Zero
+				? moveOverride
+				: (aircraft.Info.CanSlide ? aircraft.FlyStep(desiredFacing) : aircraft.FlyStep(aircraft.Facing));
+			FlyTickCore(self, aircraft, desiredFacing, desiredAltitude, dat, in move, idleTurn);
+		}
 
+		static void FlyTickCore(Actor self, Aircraft aircraft, WAngle desiredFacing, WDist desiredAltitude, WDist dat, in WVec initialMove, bool idleTurn = false)
+		{
+			var move = initialMove;
 			var oldFacing = aircraft.Facing;
 			var turnSpeed = aircraft.GetTurnSpeed(idleTurn);
 			aircraft.Facing = Util.TickFacing(aircraft.Facing, desiredFacing, turnSpeed);
@@ -144,7 +189,6 @@ namespace OpenRA.Mods.Common.Activities
 
 			var dat = self.World.Map.DistanceAboveTerrain(aircraft.CenterPosition);
 			var isLanded = dat <= aircraft.LandAltitude;
-			var desiredAltitude = aircraft.GetDesiredAltitude(self, aircraft.Facing);
 
 			// HACK: Prevent paused (for example, EMP'd) aircraft from taking off.
 			// This is necessary until the TODOs in the IsCanceling block below are addressed.
@@ -160,14 +204,18 @@ namespace OpenRA.Mods.Common.Activities
 				// TODO: Remove this after fixing all activities to work properly with arbitrary starting altitudes.
 				var landWhenIdle = aircraft.Info.IdleBehavior == IdleBehaviorType.Land;
 				var skipHeightAdjustment = landWhenIdle && self.CurrentActivity.IsCanceling && self.CurrentActivity.NextActivity == null;
-				if (aircraft.Info.CanHover && !skipHeightAdjustment && dat != desiredAltitude)
+				if (aircraft.Info.CanHover && !skipHeightAdjustment)
 				{
-					if (isLanded)
-						QueueChild(new TakeOff(self));
-					else
-						VerticalTakeOffOrLandTick(self, aircraft, aircraft.Facing, desiredAltitude);
+					var cancelDesiredAltitude = aircraft.GetDesiredAltitude(self, aircraft.Facing);
+					if (dat != cancelDesiredAltitude)
+					{
+						if (isLanded)
+							QueueChild(new TakeOff(self));
+						else
+							VerticalTakeOffOrLandTick(self, aircraft, aircraft.Facing, cancelDesiredAltitude);
 
-					return false;
+						return false;
+					}
 				}
 
 				return true;
@@ -213,15 +261,25 @@ namespace OpenRA.Mods.Common.Activities
 			}
 
 			var move = isSlider ? aircraft.FlyStep(desiredFacing) : aircraft.FlyStep(aircraft.Facing);
-			desiredAltitude = aircraft.GetDesiredAltitude(self, desiredFacing);
+			var desiredAltitude = aircraft.GetDesiredAltitude(self, desiredFacing);
 
 			// Inside the minimum range, so reverse if we CanSlide, otherwise face away from the target.
 			if (insideMinRange)
 			{
-				if (isSlider)
-					FlyTick(self, aircraft, desiredFacing, desiredAltitude, -move);
+				if (aircraft.FlightDynamics != null)
+				{
+					if (isSlider)
+						aircraft.FlightDynamics.Fly(self, desiredFacing, desiredAltitude, -move);
+					else
+						aircraft.FlightDynamics.Fly(self, desiredFacing + new WAngle(512), desiredAltitude, move);
+				}
+				else if (isSlider)
+				{
+					var revMove = -move;
+					FlyTickCore(self, aircraft, desiredFacing, desiredAltitude, dat, in revMove);
+				}
 				else
-					FlyTick(self, aircraft, desiredFacing + new WAngle(512), desiredAltitude, move);
+					FlyTickCore(self, aircraft, desiredFacing + new WAngle(512), desiredAltitude, dat, in move);
 
 				return false;
 			}
@@ -232,7 +290,7 @@ namespace OpenRA.Mods.Common.Activities
 
 			// HACK: Consider ourselves blocked if we have moved by less than 64 WDist in the last five ticks
 			// Stop if we are blocked and close enough
-			if (positionBuffer.Count >= 5 && (positionBuffer.Last() - positionBuffer[0]).LengthSquared < 4096 &&
+			if (positionBuffer.Count >= 5 && (positionBuffer.Newest - positionBuffer.Oldest).LengthSquared < 4096 &&
 				delta.HorizontalLengthSquared <= nearEnough.LengthSquared)
 				return true;
 
@@ -250,7 +308,10 @@ namespace OpenRA.Mods.Common.Activities
 					{
 						// Ensure we don't include a non-zero vertical component here that would move us away from desiredAltitude
 						var deltaMove = new WVec(delta.X, delta.Y, 0);
-						FlyTick(self, aircraft, desiredFacing, dat, deltaMove);
+						if (aircraft.FlightDynamics != null)
+							aircraft.FlightDynamics.Fly(self, desiredFacing, dat, deltaMove);
+						else
+							FlyTickCore(self, aircraft, desiredFacing, dat, dat, in deltaMove);
 					}
 
 					// Move to desiredAltitude, if not already there
@@ -264,11 +325,12 @@ namespace OpenRA.Mods.Common.Activities
 				return true;
 			}
 
-			positionBuffer.Add(self.CenterPosition);
-			if (positionBuffer.Count > 5)
-				positionBuffer.RemoveAt(0);
+			positionBuffer.Push(self.CenterPosition);
 
-			FlyTick(self, aircraft, desiredFacing, desiredAltitude);
+			if (aircraft.FlightDynamics != null)
+				aircraft.FlightDynamics.Fly(self, desiredFacing, desiredAltitude, WVec.Zero);
+			else
+				FlyTickCore(self, aircraft, desiredFacing, desiredAltitude, dat, in move);
 
 			return false;
 		}
@@ -276,6 +338,11 @@ namespace OpenRA.Mods.Common.Activities
 		public override IEnumerable<Target> GetTargets(Actor self)
 		{
 			yield return target;
+		}
+
+		public override bool TargetsActor(Actor self, Actor target)
+		{
+			return this.target.Type == TargetType.Actor && this.target.Actor == target;
 		}
 
 		public override IEnumerable<TargetLineNode> TargetLineNodes(Actor self)

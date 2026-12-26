@@ -34,7 +34,7 @@ namespace OpenRA.Traits
 		{
 			type = TargetType.Terrain;
 			this.terrainCenterPosition = terrainCenterPosition;
-			this.terrainPositions = terrainPositions ?? new[] { terrainCenterPosition };
+			this.terrainPositions = terrainPositions;
 
 			Actor = null;
 			FrozenActor = null;
@@ -47,7 +47,7 @@ namespace OpenRA.Traits
 		{
 			type = TargetType.Terrain;
 			terrainCenterPosition = w.Map.CenterOfSubCell(c, subCell);
-			terrainPositions = new[] { terrainCenterPosition };
+			terrainPositions = null;
 			cell = c;
 			this.subCell = subCell;
 
@@ -83,7 +83,27 @@ namespace OpenRA.Traits
 		}
 
 		public static Target FromPos(WPos p) { return new Target(p); }
-		public static Target FromTargetPositions(in Target t) { return new Target(t.CenterPosition, t.Positions.ToArray()); }
+		public static Target FromTargetPositions(in Target t)
+		{
+			switch (t.Type)
+			{
+				case TargetType.Actor:
+					return t.Actor.HasSimpleCenterTargetablePosition
+						? new Target(t.Actor.CenterPosition)
+						: new Target(t.Actor.CenterPosition, t.Actor.GetTargetablePositions().ToArray());
+				case TargetType.FrozenActor:
+					return t.FrozenActor.HasSimpleCenterTargetablePosition
+						? new Target(t.FrozenActor.CenterPosition)
+						: new Target(t.FrozenActor.CenterPosition, t.FrozenActor.CopyTargetablePositions());
+				case TargetType.Terrain:
+					return t.terrainPositions == null
+						? new Target(t.terrainCenterPosition)
+						: new Target(t.terrainCenterPosition, (WPos[])t.terrainPositions.Clone());
+				default:
+					return new Target(t.CenterPosition, t.Positions.ToArray());
+			}
+		}
+
 		public static Target FromCell(World w, CPos c, SubCell subCell = SubCell.FullCell) { return new Target(w, c, subCell); }
 		public static Target FromActor(Actor a) { return a != null ? new Target(a, a.Generation) : Invalid; }
 		public static Target FromFrozenActor(FrozenActor fa) { return new Target(fa); }
@@ -185,7 +205,7 @@ namespace OpenRA.Traits
 						// TargetablePositions may be null if it is Invalid
 						return FrozenActor.TargetablePositions ?? NoPositions;
 					case TargetType.Terrain:
-						return terrainPositions;
+						return terrainPositions ?? new[] { terrainCenterPosition };
 					default:
 					case TargetType.Invalid:
 						return NoPositions;
@@ -193,13 +213,75 @@ namespace OpenRA.Traits
 			}
 		}
 
+		public bool HasSimpleCenterPosition
+		{
+			get
+			{
+				switch (Type)
+				{
+					case TargetType.Actor:
+						return Actor.HasSimpleCenterTargetablePosition;
+					case TargetType.FrozenActor:
+						return FrozenActor.HasSimpleCenterTargetablePosition;
+					case TargetType.Terrain:
+						return terrainPositions == null;
+					default:
+						return false;
+				}
+			}
+		}
+
+		public WPos PositionClosestTo(WPos origin)
+		{
+			switch (Type)
+			{
+				case TargetType.Actor:
+					return Actor.ClosestTargetablePosition(origin);
+				case TargetType.FrozenActor:
+					return FrozenActor.ClosestTargetablePosition(origin);
+				case TargetType.Terrain:
+					if (terrainPositions == null)
+						return terrainCenterPosition;
+					if (terrainPositions.Length == 0)
+						return WPos.Zero;
+					var bestPos = terrainPositions[0];
+					var bestDistSq = (bestPos - origin).LengthSquared;
+					for (var i = 1; i < terrainPositions.Length; i++)
+					{
+						var p = terrainPositions[i];
+						var distSq = (p - origin).LengthSquared;
+						if (distSq < bestDistSq)
+						{
+							bestDistSq = distSq;
+							bestPos = p;
+						}
+					}
+
+					return bestPos;
+				default:
+					return WPos.Zero;
+			}
+		}
+
 		public bool IsInRange(WPos origin, WDist range)
 		{
-			if (Type == TargetType.Invalid)
-				return false;
-
-			// Target ranges are calculated in 2D, so ignore height differences
-			return Positions.Any(t => (t - origin).HorizontalLengthSquared <= range.LengthSquared);
+			switch (Type)
+			{
+				case TargetType.Actor:
+					return Actor.IsAnyTargetablePositionInRange(origin, range);
+				case TargetType.FrozenActor:
+					return FrozenActor.IsAnyTargetablePositionInRange(origin, range);
+				case TargetType.Terrain:
+					var rangeSq = range.LengthSquared;
+					if (terrainPositions == null)
+						return (terrainCenterPosition - origin).HorizontalLengthSquared <= rangeSq;
+					for (var i = 0; i < terrainPositions.Length; i++)
+						if ((terrainPositions[i] - origin).HorizontalLengthSquared <= rangeSq)
+							return true;
+					return false;
+				default:
+					return false;
+			}
 		}
 
 		public override string ToString()
@@ -255,7 +337,7 @@ namespace OpenRA.Traits
 			switch (type)
 			{
 				case TargetType.Terrain:
-					var hash = terrainCenterPosition.GetHashCode() ^ terrainPositions.GetHashCode();
+					var hash = terrainCenterPosition.GetHashCode() ^ (terrainPositions != null ? terrainPositions.GetHashCode() : 0);
 					if (cell != null)
 						hash ^= cell.GetHashCode();
 

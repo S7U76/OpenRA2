@@ -97,9 +97,9 @@ Player:
 		CashTickUpNotification: CashTickUp
 		CashTickDownNotification: CashTickDown
 	DeveloperMode:
-		CheckboxEnabled: false
-		CheckboxLocked: true
-		CheckboxVisible: false
+		CheckboxEnabled: true
+		CheckboxLocked: false
+		CheckboxVisible: true
 		CheckboxDisplayOrder: 5
 	GpsWatcher:
 	Shroud:

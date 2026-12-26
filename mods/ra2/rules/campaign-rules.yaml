@@ -229,12 +229,13 @@ Player:
 		Locked: True
 		Visible: False
 	DeveloperMode:
-		CheckboxEnabled: false
-		CheckboxLocked: true
-		CheckboxVisible: false
+		CheckboxEnabled: true
+		CheckboxLocked: false
+		CheckboxVisible: true
 	ModularBot@CampaignAI:
 		Name: Campaign AI
 		Type: campaign
+	RA2CampaignTechOverrides:
 
 World:
 	CrateSpawner:

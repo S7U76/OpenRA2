@@ -49,6 +49,7 @@ namespace OpenRA.Mods.Common.Traits
 
 		Mobile mobile;
 		AutoTarget autoTarget;
+		RevealsShroud[] revealsShroud;
 		bool requestedForceAttack;
 		Activity requestedTargetPresetForActivity;
 		bool opportunityForceAttack;
@@ -89,6 +90,7 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			mobile = self.TraitOrDefault<Mobile>();
 			autoTarget = self.TraitOrDefault<AutoTarget>();
+			revealsShroud = self.TraitsImplementing<RevealsShroud>().ToArray();
 			base.Created(self);
 		}
 
@@ -104,6 +106,31 @@ namespace OpenRA.Mods.Common.Traits
 				return false;
 
 			var pos = self.CenterPosition;
+			var cached = CachedArmaments;
+			if (cached != null)
+			{
+				if (!forceAttack && (target.Type == TargetType.Terrain || target.Type == TargetType.Invalid || target.RequiresForceFire))
+					return false;
+
+				Player owner = null;
+				if (target.Type == TargetType.FrozenActor)
+					owner = target.FrozenActor.Owner;
+				else if (target.Type == TargetType.Actor)
+					owner = target.Actor.Owner;
+
+				for (var i = 0; i < cached.Length; i++)
+				{
+					var a = cached[i];
+					if (CanArmamentTarget(a, target, forceAttack, owner)
+						&& target.IsInRange(pos, a.MaxRange())
+						&& (a.Weapon.MinRange == WDist.Zero || !target.IsInRange(pos, a.Weapon.MinRange))
+						&& TargetInFiringArc(self, target, Info.FacingTolerance))
+						return true;
+				}
+
+				return false;
+			}
+
 			var armaments = ChooseArmamentsForTarget(target, forceAttack);
 			foreach (var a in armaments)
 				if (target.IsInRange(pos, a.MaxRange()) && (a.Weapon.MinRange == WDist.Zero || !target.IsInRange(pos, a.Weapon.MinRange)))
@@ -125,6 +152,13 @@ namespace OpenRA.Mods.Common.Traits
 
 		protected override void Tick(Actor self)
 		{
+			if (!IsTraitDisabled && !requestedForceAttack && requestedTargetPresetForActivity == null
+				&& RequestedTarget.Type == TargetType.Invalid && OpportunityTarget.Type == TargetType.Invalid
+				&& !IsAiming && !wasAiming
+				&& (!Info.OpportunityFire || autoTarget == null || autoTarget.IsTraitDisabled
+					|| autoTarget.Stance < UnitStance.Defend || autoTarget.CanSkipOpportunityScan(self, this)))
+				return;
+
 			if (IsTraitDisabled)
 			{
 				RequestedTarget = OpportunityTarget = Target.Invalid;
@@ -153,7 +187,7 @@ namespace OpenRA.Mods.Common.Traits
 			if (mobile != null && !mobile.CanInteractWithGroundLayer(self))
 				return;
 
-			if (RequestedTarget.IsValidFor(self))
+			if (RequestedTarget.Type != TargetType.Invalid && RequestedTarget.IsValidFor(self))
 			{
 				IsAiming = CanAimAtTarget(self, RequestedTarget, requestedForceAttack);
 				if (IsAiming)
@@ -162,32 +196,36 @@ namespace OpenRA.Mods.Common.Traits
 			else
 			{
 				IsAiming = false;
-				if (self.CurrentActivity is Move && (!Info.OpportunityFire || opportunityForceAttack ||
+				if (OpportunityTarget.Type != TargetType.Invalid && self.CurrentActivity is Move && (!Info.OpportunityFire || opportunityForceAttack ||
 					(Info.StopAttackingBuildingsOnMove && IsBuilding(OpportunityTarget))))
 				{
 					OpportunityTarget = Target.Invalid;
 					opportunityTargetIsPersistentTarget = false;
 				}
 
-				if (OpportunityTarget.IsValidFor(self))
+				if (OpportunityTarget.Type != TargetType.Invalid && OpportunityTarget.IsValidFor(self))
 					IsAiming = CanAimAtTarget(self, OpportunityTarget, opportunityForceAttack);
 
 				if (!IsAiming && Info.OpportunityFire && autoTarget != null &&
 				    !autoTarget.IsTraitDisabled && autoTarget.Stance >= UnitStance.Defend)
 				{
-					OpportunityTarget = autoTarget.ScanForTarget(self, false, false);
-					opportunityForceAttack = false;
-					opportunityTargetIsPersistentTarget = false;
+					if (RequestedTarget.Type != TargetType.Invalid || OpportunityTarget.Type != TargetType.Invalid || !autoTarget.CanSkipOpportunityScan(self, this))
+					{
+						OpportunityTarget = autoTarget.ScanForTarget(self, false, false);
+						opportunityForceAttack = false;
+						opportunityTargetIsPersistentTarget = false;
 
-					if (OpportunityTarget.IsValidFor(self))
-						IsAiming = CanAimAtTarget(self, OpportunityTarget, opportunityForceAttack);
+						if (OpportunityTarget.Type != TargetType.Invalid && OpportunityTarget.IsValidFor(self))
+							IsAiming = CanAimAtTarget(self, OpportunityTarget, opportunityForceAttack);
+					}
 				}
 
 				if (IsAiming)
 					DoAttack(self, OpportunityTarget);
 			}
 
-			base.Tick(self);
+			if (wasAiming != IsAiming)
+				base.Tick(self);
 		}
 
 		public override Activity GetAttackActivity(Actor self, AttackSource source, in Target newTarget, bool allowMove, bool forceAttack, Color? targetLineColor = null)
@@ -297,7 +335,7 @@ namespace OpenRA.Mods.Common.Traits
 			{
 				attack = attackFollow;
 				move = allowMove ? self.TraitOrDefault<IMove>() : null;
-				revealsShroud = self.TraitsImplementing<RevealsShroud>().ToArray();
+				revealsShroud = attackFollow.revealsShroud ?? Array.Empty<RevealsShroud>();
 				rearmable = self.TraitOrDefault<Rearmable>();
 
 				this.target = target;
@@ -382,12 +420,20 @@ namespace OpenRA.Mods.Common.Traits
 				// Most actors want to be able to see their target before shooting
 				if (target.Type == TargetType.FrozenActor && !attack.Info.TargetFrozenActors && !forceAttack)
 				{
-					var rs = revealsShroud
-						.Where(t => !t.IsTraitDisabled)
-						.MaxByOrDefault(s => s.Range);
+					RevealsShroud rs = null;
+					var bestSight = WDist.Zero;
+					for (var i = 0; i < revealsShroud.Length; i++)
+					{
+						var s = revealsShroud[i];
+						if (!s.IsTraitDisabled && (rs == null || s.Range > bestSight))
+						{
+							rs = s;
+							bestSight = s.Range;
+						}
+					}
 
 					// Default to 2 cells if there are no active traits
-					var sightRange = rs != null ? rs.Range : WDist.FromCells(2);
+					var sightRange = rs != null ? bestSight : WDist.FromCells(2);
 					if (sightRange < maxRange)
 						maxRange = sightRange;
 				}

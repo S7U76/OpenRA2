@@ -49,7 +49,7 @@ namespace OpenRA.Mods.RA2.Traits
 		public override object Create(ActorInitializer init) { return new Ra2TemporalTarget(this); }
 	}
 
-	public class Ra2TemporalTarget : ITick, IPowerModifier, IDamageModifier, INotifyKilled, INotifyActorDisposing
+	public class Ra2TemporalTarget : IActiveTick, IPowerModifier, IDamageModifier, INotifyKilled, INotifyActorDisposing
 	{
 		sealed class AttackerEntry
 		{
@@ -58,7 +58,7 @@ namespace OpenRA.Mods.RA2.Traits
 		}
 
 		readonly Ra2TemporalTargetInfo info;
-		readonly Dictionary<Actor, AttackerEntry> attackers = new();
+		Dictionary<Actor, AttackerEntry> attackers;
 
 		bool isWarping;
 		bool erasing;
@@ -81,6 +81,8 @@ namespace OpenRA.Mods.RA2.Traits
 
 			if (self.IsConditionActive("invulnerability"))
 				return;
+
+			attackers ??= new Dictionary<Actor, AttackerEntry>(1);
 
 			if (attackers.TryGetValue(attacker, out var entry))
 			{
@@ -111,6 +113,7 @@ namespace OpenRA.Mods.RA2.Traits
 
 				self.CancelActivity();
 				self.Owner.PlayerActor.TraitOrDefault<PowerManager>()?.UpdateActor(self);
+				self.World.AddActiveTick(self, this);
 			}
 		}
 
@@ -145,10 +148,13 @@ namespace OpenRA.Mods.RA2.Traits
 			return false;
 		}
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			if (!isWarping)
+			{
+				self.World.RemoveActiveTick(this);
 				return;
+			}
 
 			if (self.IsDead || self.Disposed || !self.IsInWorld || self.IsConditionActive("invulnerability"))
 			{
@@ -209,9 +215,10 @@ namespace OpenRA.Mods.RA2.Traits
 
 		void LetGo(Actor self)
 		{
-			attackers.Clear();
+			attackers?.Clear();
 			isWarping = false;
 			warpRemaining = 0;
+			self.World.RemoveActiveTick(this);
 
 			if (conditionToken != Actor.InvalidConditionToken)
 				conditionToken = self.RevokeCondition(conditionToken);
@@ -241,8 +248,12 @@ namespace OpenRA.Mods.RA2.Traits
 
 		void INotifyActorDisposing.Disposing(Actor self)
 		{
-			attackers.Clear();
-			isWarping = false;
+			attackers?.Clear();
+			if (isWarping)
+			{
+				isWarping = false;
+				self?.World?.RemoveActiveTick(this);
+			}
 		}
 	}
 }

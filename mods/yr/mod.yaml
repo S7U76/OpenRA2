@@ -111,8 +111,8 @@ MapFolders:
 	~^SupportDir|Content/ReleaseArt/current/maps: System
 	~yr|maps: System
 	~^SupportDir|Content/ReleaseArt/current/yr/maps: System
-	~^SupportDir|maps/ra2/{DEV_VERSION}: User
-	~^SupportDir|maps/yr/{DEV_VERSION}: User
+	~^SupportDir|maps/ra2: User
+	~^SupportDir|maps/yr: User
 
 Missions:
 	yr|missions.yaml

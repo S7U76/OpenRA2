@@ -69,6 +69,7 @@ namespace OpenRA.Mods.Common.Traits
 			}
 		}
 
+		public bool IsEnabled => enabled;
 		bool ICustomMovementLayer.EnabledForLocomotor(LocomotorInfo li) { return enabled; }
 		byte ICustomMovementLayer.Index => CustomMovementLayerType.ElevatedBridge;
 		bool ICustomMovementLayer.InteractsWithDefaultLayer => true;

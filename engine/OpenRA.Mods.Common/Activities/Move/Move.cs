@@ -32,8 +32,19 @@ namespace OpenRA.Mods.Common.Activities
 		protected readonly Mobile mobile;
 		readonly WDist nearEnough;
 		readonly Func<BlockedByActor, List<CPos>> getPath;
+		readonly bool ownsPathList;
+		readonly CPos[] singleSource = new CPos[1];
+		bool pendingInitialPath;
 		readonly Actor ignoreActor;
 		readonly Color? targetLineColor;
+
+		[ThreadStatic]
+		static List<Actor> scratchBlockers;
+
+		[ThreadStatic]
+		static List<Actor> scratchScatterBlockers;
+
+		static readonly Comparison<Actor> CompareActorId = (a, b) => a.ActorID.CompareTo(b.ActorID);
 
 		static readonly BlockedByActor[] PathSearchOrder =
 		{
@@ -102,9 +113,11 @@ namespace OpenRA.Mods.Common.Activities
 
 			getPath = check =>
 			{
+				singleSource[0] = mobile.ToCell;
 				return mobile.PathFinder.FindPathToTargetCell(
-					self, new[] { mobile.ToCell }, destination, check, laneBias: false);
+					self, singleSource, destination, check, laneBias: false);
 			};
+			ownsPathList = true;
 
 			orderedDestination = destination;
 			this.destination = destination;
@@ -124,9 +137,11 @@ namespace OpenRA.Mods.Common.Activities
 				if (!this.destination.HasValue)
 					return PathFinder.NoPath;
 
+				singleSource[0] = mobile.ToCell;
 				return mobile.PathFinder.FindPathToTargetCell(
-					self, new[] { mobile.ToCell }, this.destination.Value, check, ignoreActor: ignoreActor);
+					self, singleSource, this.destination.Value, check, ignoreActor: ignoreActor);
 			};
+			ownsPathList = true;
 
 			// Note: Will be recalculated from OnFirstRun if evaluateNearestMovableCell is true
 			orderedDestination = destination;
@@ -164,6 +179,9 @@ namespace OpenRA.Mods.Common.Activities
 			while (count < route.Count && route[count] != stopCell)
 				count++;
 
+			if (count == 0)
+				return PathFinder.NoPath;
+
 			var result = new List<CPos>(count);
 			for (var i = 0; i < count; i++)
 				result.Add(route[i]);
@@ -187,9 +205,32 @@ namespace OpenRA.Mods.Common.Activities
 			return single != null;
 		}
 
+		static List<CPos> TrimUntilCellInPlace(List<CPos> route, CPos stopCell)
+		{
+			var count = 0;
+			while (count < route.Count && route[count] != stopCell)
+				count++;
+
+			if (count == 0)
+				return PathFinder.NoPath;
+
+			if (!ReferenceEquals(route, PathFinder.NoPath))
+			{
+				if (count < route.Count)
+					route.RemoveRange(count, route.Count - count);
+				return route;
+			}
+
+			var result = new List<CPos>(count);
+			for (var i = 0; i < count; i++)
+				result.Add(route[i]);
+			return result;
+		}
+
 		List<CPos> EvalPath(BlockedByActor check)
 		{
-			return TakeUntilCell(getPath(check), mobile.ToCell);
+			var route = getPath(check);
+			return ownsPathList ? TrimUntilCellInPlace(route, mobile.ToCell) : TakeUntilCell(route, mobile.ToCell);
 		}
 
 		protected override void OnFirstRun(Actor self)
@@ -211,6 +252,13 @@ namespace OpenRA.Mods.Common.Activities
 			{
 				var movableDestination = mobile.NearestMoveableCell(destination.Value);
 				destination = mobile.CanEnterCell(movableDestination, check: BlockedByActor.Immovable) ? movableDestination : null;
+			}
+
+			if (mobile.PathFinder is PathFinder pf && !pf.TryConsumeTickPathBudget())
+			{
+				pendingInitialPath = true;
+				path = PathFinder.NoPath;
+				return;
 			}
 
 			// TODO: Change this to BlockedByActor.Stationary after improving the local avoidance behaviour
@@ -237,6 +285,20 @@ namespace OpenRA.Mods.Common.Activities
 
 			if (mobile.IsTraitDisabled || mobile.IsTraitPaused)
 				return false;
+
+			if (pendingInitialPath)
+			{
+				if (mobile.PathFinder is PathFinder pf && !pf.TryConsumeTickPathBudget())
+					return false;
+
+				pendingInitialPath = false;
+				foreach (var check in PathSearchOrder)
+				{
+					path = EvalPath(check);
+					if (path.Count > 0)
+						break;
+				}
+			}
 
 			if (UsesGroupDriveTrack && groupDriveTarget is CPos driveTarget && !IsCanceling && (destination == mobile.ToCell || path.Count == 0))
 			{
@@ -517,6 +579,28 @@ namespace OpenRA.Mods.Common.Activities
 			return false;
 		}
 
+		List<CPos> FindDetourAvoidingCell(Actor self, CPos avoidCell)
+		{
+			mobile.RemoveInfluence();
+			var detourPath = mobile.PathFinder is Ra2PathFinder ra2DetourFinder
+				? ra2DetourFinder.FindPathAvoidingCell(self, mobile.ToCell, destination.Value, BlockedByActor.Stationary, avoidCell, ignoreActor)
+				: mobile.PathFinder.FindPathToTargetCell(
+					self, new[] { mobile.ToCell }, destination.Value, BlockedByActor.Stationary,
+					customCost: c => c == avoidCell ? PathGraph.PathCostForInvalidPath : 0,
+					ignoreActor: ignoreActor);
+			mobile.AddInfluence();
+			return TakeUntilCell(detourPath, mobile.ToCell);
+		}
+
+		static bool HasNeighborWithinCellRange(CPos from, CPos target, int cellRange)
+		{
+			var maxSq = cellRange * cellRange;
+			for (var i = 0; i < CVec.Directions.Length; i++)
+				if ((from + CVec.Directions[i] - target).LengthSquared <= maxSq)
+					return true;
+			return false;
+		}
+
 		protected virtual (CPos Cell, SubCell SubCell)? PopPath(Actor self)
 		{
 			if (path.Count == 0)
@@ -639,19 +723,9 @@ namespace OpenRA.Mods.Common.Activities
 				{
 					// Blocker is a friendly unit settled at its destination; do not nudge it.
 					// Find an alternative path around it if possible.
-					var alt = PathFinder.NoPath;
-					if (HasPassableDetourStep(self, nextCell))
-					{
-						mobile.RemoveInfluence();
-						var altPath = mobile.PathFinder is Ra2PathFinder ra2DetourFinder
-							? ra2DetourFinder.FindPathAvoidingCell(self, mobile.ToCell, destination.Value, BlockedByActor.Stationary, nextCell, ignoreActor)
-							: mobile.PathFinder.FindPathToTargetCell(
-								self, new[] { mobile.ToCell }, destination.Value, BlockedByActor.Stationary,
-								customCost: c => c == nextCell ? PathGraph.PathCostForInvalidPath : 0,
-								ignoreActor: ignoreActor);
-						mobile.AddInfluence();
-						alt = TakeUntilCell(altPath, mobile.ToCell);
-					}
+					var alt = HasPassableDetourStep(self, nextCell)
+						? FindDetourAvoidingCell(self, nextCell)
+						: PathFinder.NoPath;
 
 					if (alt.Count > 0 && mobile.CanEnterCell(alt[^1], ignoreActor, BlockedByActor.All))
 					{
@@ -672,7 +746,25 @@ namespace OpenRA.Mods.Common.Activities
 				{
 					// See if they will move
 					if (mobile.UsesRa2GroundMovement)
-						self.NotifyBlocker(self.World.ActorMap.GetActorsAt(nextCell).OrderBy(a => a.ActorID));
+					{
+						var blockers = self.World.ActorMap.GetActorsAt(nextCell);
+						var blockerCount = 0;
+						foreach (var _ in blockers)
+							if (++blockerCount > 1)
+								break;
+						if (blockerCount <= 1)
+							self.NotifyBlocker(blockers);
+						else
+						{
+							var sorted = scratchBlockers ??= new List<Actor>(8);
+							sorted.Clear();
+							foreach (var b in blockers)
+								sorted.Add(b);
+							sorted.Sort(CompareActorId);
+							self.NotifyBlocker(sorted);
+							sorted.Clear();
+						}
+					}
 					else
 						self.NotifyBlocker(nextCell);
 				}
@@ -702,14 +794,7 @@ namespace OpenRA.Mods.Common.Activities
 							if ((selfSpeed > blockerSpeed || waitTicksRemaining < mobile.Info.LocomotorInfo.WaitAverage - 3) &&
 								HasPassableDetourStep(self, nextCell))
 							{
-								mobile.RemoveInfluence();
-								var detourPath = mobile.PathFinder.FindPathToTargetCell(
-									self, new[] { mobile.ToCell }, destination.Value, BlockedByActor.Stationary,
-									customCost: c => c == nextCell ? PathGraph.PathCostForInvalidPath : 0,
-									ignoreActor: ignoreActor);
-								mobile.AddInfluence();
-
-								var detour = detourPath.TakeWhile(a => a != mobile.ToCell).ToList();
+								var detour = FindDetourAvoidingCell(self, nextCell);
 								if (detour.Count > 0 && mobile.CanEnterCell(detour[^1], ignoreActor, BlockedByActor.All))
 								{
 									path = detour;
@@ -748,14 +833,7 @@ namespace OpenRA.Mods.Common.Activities
 						if (movingBlockerActor != null && movingBlockerActor.AppearsFriendlyTo(self) &&
 							HasPassableDetourStep(self, nextCell))
 						{
-							mobile.RemoveInfluence();
-							var detourPath = mobile.PathFinder.FindPathToTargetCell(
-								self, new[] { mobile.ToCell }, destination.Value, BlockedByActor.Stationary,
-								customCost: c => c == nextCell ? PathGraph.PathCostForInvalidPath : 0,
-								ignoreActor: ignoreActor);
-							mobile.AddInfluence();
-
-							var detour = detourPath.TakeWhile(a => a != mobile.ToCell).ToList();
+							var detour = FindDetourAvoidingCell(self, nextCell);
 							if (detour.Count > 0 && mobile.CanEnterCell(detour[^1], ignoreActor, BlockedByActor.All))
 							{
 								path = detour;
@@ -768,6 +846,10 @@ namespace OpenRA.Mods.Common.Activities
 
 					return null;
 				}
+
+				// Defer excess repaths when many units are blocked on the same tick.
+				if (mobile.PathFinder is PathFinder repathPf && !repathPf.TryConsumeTickPathBudget())
+					return null;
 
 				// Calculate a new path
 				mobile.RemoveInfluence();
@@ -799,8 +881,7 @@ namespace OpenRA.Mods.Common.Activities
 						// Do not turn toward an occupied fallback cell and append it again on every retry.
 						if (mobile.UsesRa2GroundMovement && GetType() == typeof(Move) && cellRange > 0 &&
 							settledBlockerActor != null && settledBlockerActor.AppearsFriendlyTo(self) &&
-							mobile.CanStayInCell(mobile.ToCell) && CVec.Directions.Any(direction =>
-								(mobile.ToCell + direction - destination.Value).LengthSquared <= cellRange * cellRange))
+							mobile.CanStayInCell(mobile.ToCell) && HasNeighborWithinCellRange(mobile.ToCell, destination.Value, cellRange))
 							path.Clear();
 
 						return null;
@@ -887,8 +968,19 @@ namespace OpenRA.Mods.Common.Activities
 
 		void ScatterGroupDriveBlocker(Actor self, CPos cell)
 		{
-			foreach (var actor in self.World.ActorMap.GetActorsAt(cell).OrderBy(actor => actor.ActorID))
+			var actors = scratchScatterBlockers ??= new List<Actor>(8);
+			actors.Clear();
+			foreach (var a in self.World.ActorMap.GetActorsAt(cell))
+				actors.Add(a);
+			if (actors.Count == 0)
+				return;
+
+			if (actors.Count > 1)
+				actors.Sort(CompareActorId);
+
+			for (var i = 0; i < actors.Count; i++)
 			{
+				var actor = actors[i];
 				if (actor == self || actor.Owner != self.Owner || actor.OccupiesSpace is not Mobile blocker ||
 					!blocker.UsesRa2GroundMovement || blocker.IsTraitPaused || blocker.IsTraitDisabled || blocker.IsImmovable ||
 					blocker.TurnToMove || blocker.FromCell != cell || blocker.ToCell != cell || blocker.ToSubCell != SubCell.FullCell)
@@ -910,6 +1002,8 @@ namespace OpenRA.Mods.Common.Activities
 				else
 					scatterableAttack.TryQueueScatterMove(actor, scatterMove);
 			}
+
+			actors.Clear();
 		}
 
 		bool TryCompleteGroupArrival(Actor self, CPos target)
@@ -1187,7 +1281,7 @@ namespace OpenRA.Mods.Common.Activities
 			var layers = world.GetCustomMovementLayers();
 			var bridge = layers.Length > CustomMovementLayerType.ElevatedBridge ? layers[CustomMovementLayerType.ElevatedBridge] : null;
 			bool HasBridge(CPos c) => bridge != null && bridge.CenterOfCell(c) != WPos.Zero;
-			if (HasBridge(source) || HasBridge(seed))
+			if (!map.Height.Contains(source) || !map.Height.Contains(seed) || HasBridge(source) || HasBridge(seed))
 				return null;
 
 			var accepted = 0;
@@ -1568,8 +1662,7 @@ namespace OpenRA.Mods.Common.Activities
 
 			var alternative = useRa2DirectRepath && navCell is CPos target
 				&& Ra2PathFinder.UsesGroundSearch(self.World.Map, mobile.ToCell, target)
-				? finder.FindGroundPath(self, mobile.ToCell, target, BlockedByActor.All, ignoreActor, reservationCost)
-					.TakeWhile(cell => cell != mobile.ToCell).ToList()
+				? TrimUntilCellInPlace(finder.FindGroundPath(self, mobile.ToCell, target, BlockedByActor.All, ignoreActor, reservationCost), mobile.ToCell)
 				: EvalPath(BlockedByActor.All);
 
 			if (alternative.Count > 0 && (groundGroup || mobile.CanEnterCell(alternative[^1], ignoreActor)))
@@ -1662,6 +1755,12 @@ namespace OpenRA.Mods.Common.Activities
 			if (destination != null)
 				return new Target[] { Target.FromCell(self.World, destination.Value) };
 			return Target.None;
+		}
+
+		public override bool TargetsActor(Actor self, Actor target)
+		{
+			// Move.GetTargets only yields Terrain cell targets or Target.None.
+			return false;
 		}
 
 		public override IEnumerable<TargetLineNode> TargetLineNodes(Actor self)
@@ -1905,12 +2004,11 @@ namespace OpenRA.Mods.Common.Activities
 			}
 		}
 
-		sealed class GroupDriveCell : Activity
+		sealed class GroupDriveCell : Activity, Ra2GroupDriveTrack.IPointVisitor
 		{
 			readonly Move move;
 			readonly CPos end;
 			readonly WPos anchor;
-			readonly Action<CVec, int, WAngle> applyPoint;
 			Ra2GroupDriveTrack track;
 			CPos? middle;
 			bool sourceHeld = true;
@@ -1923,11 +2021,10 @@ namespace OpenRA.Mods.Common.Activities
 				this.middle = middle;
 				this.end = end;
 				this.anchor = anchor;
-				applyPoint = ApplyPoint;
 				IsInterruptible = false;
 			}
 
-			void ApplyPoint(CVec point, int ordinal, WAngle facing)
+			void Ra2GroupDriveTrack.IPointVisitor.Visit(CVec point, int ordinal, WAngle facing)
 			{
 				var mobile = move.mobile;
 				if (ordinal >= 0)
@@ -1973,7 +2070,7 @@ namespace OpenRA.Mods.Common.Activities
 					}
 				}
 
-				if (!track.Advance(budget, applyPoint))
+				if (!track.Advance(budget, this))
 					return false;
 
 				if (mobile.FromCell != end)
@@ -2206,6 +2303,11 @@ namespace OpenRA.Mods.Common.Activities
 			public override IEnumerable<Target> GetTargets(Actor self)
 			{
 				return Move.GetTargets(self);
+			}
+
+			public override bool TargetsActor(Actor self, Actor target)
+			{
+				return Move.TargetsActor(self, target);
 			}
 		}
 

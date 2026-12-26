@@ -112,6 +112,7 @@ namespace OpenRA.Mods.RA2.Campaign
 							w.Add(actorToAdd);
 					});
 
+					WakeActor(staged);
 					team.Members.Add(staged);
 					busyIds.Add(staged.ActorID);
 					if (!string.IsNullOrEmpty(tt.TagId))
@@ -134,6 +135,7 @@ namespace OpenRA.Mods.RA2.Campaign
 						oldTeam.TransportActors.Remove(a);
 					}
 
+					WakeActor(a);
 					team.Members.Add(a);
 					busyIds.Add(a.ActorID);
 					if (!string.IsNullOrEmpty(tt.TagId))
@@ -936,13 +938,18 @@ namespace OpenRA.Mods.RA2.Campaign
 					break;
 				}
 
-				case 9: // Deploy (GI deploy / MCV deploy)
+				case 9: // Deploy / Toggle Deploy (GI deploy/undeploy, MCV deploy)
 				{
 					foreach (var m in members)
 					{
 						var deploy = m.TraitOrDefault<GrantConditionOnDeploy>();
-						if (deploy != null && deploy.DeployState == DeployState.Undeployed)
-							deploy.Deploy();
+						if (deploy != null)
+						{
+							if (deploy.DeployState == DeployState.Undeployed)
+								deploy.Deploy();
+							else if (deploy.DeployState == DeployState.Deployed)
+								deploy.Undeploy();
+						}
 						else if (m.TraitOrDefault<Transforms>() is { } trf)
 							trf.DeployTransform(false);
 					}
@@ -1394,6 +1401,19 @@ namespace OpenRA.Mods.RA2.Campaign
 					break;
 				}
 
+				case 18: // Undeploy / Stand up (used by Boot Camp scripted GI stand-up)
+				{
+					foreach (var m in members)
+					{
+						var deploy = m.TraitOrDefault<GrantConditionOnDeploy>();
+						if (deploy != null && deploy.DeployState == DeployState.Deployed)
+							deploy.Undeploy();
+					}
+
+					AdvanceScriptStep(team);
+					break;
+				}
+
 				case 41: // YR StopPanic / Regroup
 				{
 					foreach (var m in members)
@@ -1404,16 +1424,20 @@ namespace OpenRA.Mods.RA2.Campaign
 
 				case 56: // YR ChronoshiftToBuilding / Attack specific enemy building type
 				{
-					var bIdx = step.Argument & 0xFFFF;
-					data.BuildingTypeByIndex.TryGetValue(bIdx, out var targetType);
-					Actor target = null;
-					var bestDist = int.MaxValue;
-					var refPos = members[0].Location;
-					foreach (var a in world.Actors)
+					if (!team.StepIssued)
 					{
-						if (a.IsDead || !a.IsInWorld || !team.Owner.IsAlliedWith(a.Owner) && a.Info.HasTraitInfo<BuildingInfo>())
+						team.StepIssued = true;
+						team.StepStartedTick = currentTick;
+						var bIdx = step.Argument & 0xFFFF;
+						data.BuildingTypeByIndex.TryGetValue(bIdx, out var targetType);
+						Actor target = null;
+						var bestDist = int.MaxValue;
+						var refPos = members[0].Location;
+						foreach (var a in world.Actors)
 						{
-							if (a.IsDead || !a.IsInWorld || team.Owner.RelationshipWith(a.Owner) != PlayerRelationship.Enemy)
+							if (a.IsDead || !a.IsInWorld || !a.Info.HasTraitInfo<BuildingInfo>())
+								continue;
+							if (team.Owner.RelationshipWith(a.Owner) != PlayerRelationship.Enemy)
 								continue;
 							if (!string.IsNullOrEmpty(targetType) && !a.Info.Name.Equals(targetType, StringComparison.OrdinalIgnoreCase))
 								continue;
@@ -1424,120 +1448,185 @@ namespace OpenRA.Mods.RA2.Campaign
 								target = a;
 							}
 						}
-					}
 
-					foreach (var m in members)
+						foreach (var m in members)
+						{
+							var attack = m.TraitsImplementing<AttackBase>().FirstOrDefault(ab => !ab.IsTraitDisabled);
+							if (attack != null && target != null)
+								m.QueueActivity(false, attack.GetAttackActivity(m, AttackSource.Default, Target.FromActor(target), true, true));
+							else
+								QueueSafeHunt(m);
+						}
+					}
+					else if ((currentTick - team.StepStartedTick >= 30 && members.All(m => m.IsIdle)) ||
+						currentTick - team.StepStartedTick >= 600)
 					{
-						var attack = m.TraitsImplementing<AttackBase>().FirstOrDefault(ab => !ab.IsTraitDisabled);
-						if (attack != null && target != null)
-							m.QueueActivity(false, attack.GetAttackActivity(m, AttackSource.Default, Target.FromActor(target), true, true));
-						else
-							m.QueueActivity(false, new Hunt(m));
+						AdvanceScriptStep(team);
 					}
 
-					AdvanceScriptStep(team);
 					break;
 				}
 
 				case 59: // YR AttackStructureAtWaypoint (or garrison defensive structure)
 				{
-					if (data.Waypoints.TryGetValue(step.Argument, out var wpCell))
+					if (!team.StepIssued)
 					{
-						var target = world.Actors
-							.Where(a => !a.IsDead && a.IsInWorld && a.Info.HasTraitInfo<BuildingInfo>() && (a.Location - wpCell).LengthSquared <= 36)
-							.OrderBy(a => (a.Location - wpCell).LengthSquared)
-							.FirstOrDefault();
-						foreach (var m in members)
+						team.StepIssued = true;
+						team.StepStartedTick = currentTick;
+						if (data.Waypoints.TryGetValue(step.Argument, out var wpCell))
 						{
-							var attack = m.TraitsImplementing<AttackBase>().FirstOrDefault(ab => !ab.IsTraitDisabled);
-							if (attack != null && target != null && team.Owner.RelationshipWith(target.Owner) == PlayerRelationship.Enemy)
-								m.QueueActivity(false, attack.GetAttackActivity(m, AttackSource.Default, Target.FromActor(target), true, true));
-							else
+							var target = world.Actors
+								.Where(a => !a.IsDead && a.IsInWorld && a.Info.HasTraitInfo<BuildingInfo>() && (a.Location - wpCell).LengthSquared <= 36)
+								.OrderBy(a => (a.Location - wpCell).LengthSquared)
+								.FirstOrDefault();
+							foreach (var m in members)
 							{
-								var mob = m.TraitOrDefault<Mobile>();
-								if (mob != null)
-									m.QueueActivity(false, new AttackMoveActivity(m, () => mob.MoveTo(wpCell, 2)));
+								var attack = m.TraitsImplementing<AttackBase>().FirstOrDefault(ab => !ab.IsTraitDisabled);
+								if (attack != null && target != null && team.Owner.RelationshipWith(target.Owner) == PlayerRelationship.Enemy)
+									m.QueueActivity(false, attack.GetAttackActivity(m, AttackSource.Default, Target.FromActor(target), true, true));
+								else
+									OrderActorAttackMoveTo(m, wpCell);
 							}
 						}
+						else
+						{
+							AdvanceScriptStep(team);
+						}
+					}
+					else if ((currentTick - team.StepStartedTick >= 30 && members.All(m => m.IsIdle)) ||
+						currentTick - team.StepStartedTick >= 600)
+					{
+						AdvanceScriptStep(team);
 					}
 
-					AdvanceScriptStep(team);
 					break;
 				}
 
 				case 60: // YR EnterGrinder (nearest friendly yagrnd)
 				{
-					var grinder = world.Actors
-						.Where(a => !a.IsDead && a.IsInWorld && a.Owner.IsAlliedWith(team.Owner) && a.Info.Name.Equals("yagrnd", StringComparison.OrdinalIgnoreCase))
-						.OrderBy(a => (a.Location - members[0].Location).LengthSquared)
-						.FirstOrDefault();
-					if (grinder != null)
+					if (!team.StepIssued)
 					{
-						foreach (var m in members)
+						team.StepIssued = true;
+						team.StepStartedTick = currentTick;
+						var grinder = world.Actors
+							.Where(a => !a.IsDead && a.IsInWorld && a.Owner.IsAlliedWith(team.Owner) && a.Info.Name.Equals("yagrnd", StringComparison.OrdinalIgnoreCase))
+							.OrderBy(a => (a.Location - members[0].Location).LengthSquared)
+							.FirstOrDefault();
+						if (grinder != null)
 						{
-							var grindable = m.TraitOrDefault<Traits.YrGrindable>();
-							var grinderTrait = grinder.TraitOrDefault<Traits.YrGrinder>();
-							if (grindable != null && grinderTrait != null && grinderTrait.CanAccept(grinder, m))
-								grindable.ResolveOrder(m, new Order("EnterGrinder", m, Target.FromActor(grinder), false));
-							else
-								OrderActorMoveTo(m, grinder.Location, 2);
+							foreach (var m in members)
+							{
+								var grindable = m.TraitOrDefault<Traits.YrGrindable>();
+								var grinderTrait = grinder.TraitOrDefault<Traits.YrGrinder>();
+								if (grindable != null && grinderTrait != null && grinderTrait.CanAccept(grinder, m))
+									grindable.ResolveOrder(m, new Order("EnterGrinder", m, Target.FromActor(grinder), false));
+								else
+									OrderActorMoveTo(m, grinder.Location, 2);
+							}
+						}
+						else
+						{
+							AdvanceScriptStep(team);
 						}
 					}
+					else if ((currentTick - team.StepStartedTick >= 30 && members.All(m => m.IsIdle)) ||
+						currentTick - team.StepStartedTick >= 600)
+					{
+						AdvanceScriptStep(team);
+					}
 
-					AdvanceScriptStep(team);
 					break;
 				}
 
 				case 61: // YR OccupyTankBunker (nearest friendly nabnkr / cabunk*)
 				{
-					var bunker = world.Actors
-						.Where(a => !a.IsDead && a.IsInWorld && a.Owner.IsAlliedWith(team.Owner) &&
-							(a.Info.Name.Equals("nabnkr", StringComparison.OrdinalIgnoreCase) || a.Info.Name.StartsWith("cabunk", StringComparison.OrdinalIgnoreCase)) &&
-							(a.TraitOrDefault<Cargo>() is not { } bc || bc.CanLoad(members[0])))
-						.OrderBy(a => (a.Location - members[0].Location).LengthSquared)
-						.FirstOrDefault();
-					if (bunker != null)
+					if (!team.StepIssued)
 					{
-						foreach (var m in members)
-							OrderActorEnterBuildingOrMove(m, bunker);
+						team.StepIssued = true;
+						team.StepStartedTick = currentTick;
+						var bunker = world.Actors
+							.Where(a => !a.IsDead && a.IsInWorld && a.Owner.IsAlliedWith(team.Owner) &&
+								(a.Info.Name.Equals("nabnkr", StringComparison.OrdinalIgnoreCase) || a.Info.Name.StartsWith("cabunk", StringComparison.OrdinalIgnoreCase)) &&
+								(a.TraitOrDefault<Cargo>() is not { } bc || bc.CanLoad(members[0])))
+							.OrderBy(a => (a.Location - members[0].Location).LengthSquared)
+							.FirstOrDefault();
+						if (bunker != null)
+						{
+							foreach (var m in members)
+								OrderActorEnterBuildingOrMove(m, bunker);
+						}
+						else
+						{
+							AdvanceScriptStep(team);
+						}
+					}
+					else if ((currentTick - team.StepStartedTick >= 30 && members.All(m => m.IsIdle)) ||
+						currentTick - team.StepStartedTick >= 600)
+					{
+						AdvanceScriptStep(team);
 					}
 
-					AdvanceScriptStep(team);
 					break;
 				}
 
 				case 62: // YR EnterBioReactor (nearest friendly yapowr)
 				{
-					var reactor = world.Actors
-						.Where(a => !a.IsDead && a.IsInWorld && a.Owner.IsAlliedWith(team.Owner) && a.Info.Name.Equals("yapowr", StringComparison.OrdinalIgnoreCase) &&
-							(a.TraitOrDefault<Cargo>() is not { } rc || rc.CanLoad(members[0])))
-						.OrderBy(a => (a.Location - members[0].Location).LengthSquared)
-						.FirstOrDefault();
-					if (reactor != null)
+					if (!team.StepIssued)
 					{
-						foreach (var m in members)
-							OrderActorEnterBuildingOrMove(m, reactor);
+						team.StepIssued = true;
+						team.StepStartedTick = currentTick;
+						var reactor = world.Actors
+							.Where(a => !a.IsDead && a.IsInWorld && a.Owner.IsAlliedWith(team.Owner) && a.Info.Name.Equals("yapowr", StringComparison.OrdinalIgnoreCase) &&
+								(a.TraitOrDefault<Cargo>() is not { } rc || rc.CanLoad(members[0])))
+							.OrderBy(a => (a.Location - members[0].Location).LengthSquared)
+							.FirstOrDefault();
+						if (reactor != null)
+						{
+							foreach (var m in members)
+								OrderActorEnterBuildingOrMove(m, reactor);
+						}
+						else
+						{
+							AdvanceScriptStep(team);
+						}
+					}
+					else if ((currentTick - team.StepStartedTick >= 30 && members.All(m => m.IsIdle)) ||
+						currentTick - team.StepStartedTick >= 600)
+					{
+						AdvanceScriptStep(team);
 					}
 
-					AdvanceScriptStep(team);
 					break;
 				}
 
 				case 64: // YR GarrisonStructure (move infantry into nearest neutral/allied garrisonable building)
 				{
-					var garBldg = world.Actors
-						.Where(a => !a.IsDead && a.IsInWorld && a.Info.HasTraitInfo<AttackGarrisonedInfo>() &&
-							(a.Owner.NonCombatant || a.Owner.IsAlliedWith(team.Owner)) &&
-							(a.TraitOrDefault<Cargo>() is not { } gc || gc.CanLoad(members[0])))
-						.OrderBy(a => (a.Location - members[0].Location).LengthSquared)
-						.FirstOrDefault();
-					if (garBldg != null)
+					if (!team.StepIssued)
 					{
-						foreach (var m in members)
-							OrderActorEnterBuildingOrMove(m, garBldg);
+						team.StepIssued = true;
+						team.StepStartedTick = currentTick;
+						var garBldg = world.Actors
+							.Where(a => !a.IsDead && a.IsInWorld && a.Info.HasTraitInfo<AttackGarrisonedInfo>() &&
+								(a.Owner.NonCombatant || a.Owner.IsAlliedWith(team.Owner)) &&
+								(a.TraitOrDefault<Cargo>() is not { } gc || gc.CanLoad(members[0])))
+							.OrderBy(a => (a.Location - members[0].Location).LengthSquared)
+							.FirstOrDefault();
+						if (garBldg != null)
+						{
+							foreach (var m in members)
+								OrderActorEnterBuildingOrMove(m, garBldg);
+						}
+						else
+						{
+							AdvanceScriptStep(team);
+						}
+					}
+					else if ((currentTick - team.StepStartedTick >= 30 && members.All(m => m.IsIdle)) ||
+						currentTick - team.StepStartedTick >= 600)
+					{
+						AdvanceScriptStep(team);
 					}
 
-					AdvanceScriptStep(team);
 					break;
 				}
 

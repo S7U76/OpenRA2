@@ -352,6 +352,7 @@ natbnk:
 
 yaggun:
 	Inherits: ^Structure
+	Inherits@Muzzle: ^WithMachineGunMuzzle
 	Defaults:
 		Filename: ygggun.shp
 		Offset: 0, -15, 15
@@ -360,6 +361,9 @@ yaggun:
 		Filename: ygggunmk.shp
 		Length: 13
 		ShadowStart: 13
+	muzzle:
+		Offset: 0, 0, 48
+		ZOffset: 512
 	icon:
 		Filename: ggunicon.shp
 

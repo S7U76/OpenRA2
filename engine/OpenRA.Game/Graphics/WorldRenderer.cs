@@ -68,6 +68,10 @@ namespace OpenRA.Graphics
 		readonly List<IRenderable> renderablesBuffer = new();
 		readonly List<IWorldPixelBlendRenderable> pixelBlendBatch = new();
 		readonly List<IWorldPixelBlendRenderable> activePixelBlendBatch = new();
+		static readonly Comparison<Actor> CompareActorId = (a, b) => a.ActorID.CompareTo(b.ActorID);
+		readonly Action<Actor, IRenderAboveShroud> collectOverlayRenderable;
+		readonly Action<Actor, IRenderAnnotations> collectAnnotationRenderable;
+		readonly Action<Actor, IRenderAboveWorld> renderAboveWorld;
 		Sheet pixelBlendSheet;
 
 		internal WorldRenderer(ModData modData, World world)
@@ -78,6 +82,9 @@ namespace OpenRA.Graphics
 			Viewport = new Viewport(this, world.Map);
 
 			createPaletteReference = CreatePaletteReference;
+			collectOverlayRenderable = CollectOverlayRenderable;
+			collectAnnotationRenderable = CollectAnnotationRenderable;
+			renderAboveWorld = RenderAboveWorld;
 
 			var mapGrid = modData.Manifest.Get<MapGrid>();
 			enableDepthBuffer = mapGrid.EnableDepthBuffer;
@@ -148,7 +155,7 @@ namespace OpenRA.Graphics
 		{
 			// Equal-depth renderables must keep the same order when actors change screen-map bins.
 			sortedActors.AddRange(onScreenActors);
-			sortedActors.Sort((a, b) => a.ActorID.CompareTo(b.ActorID));
+			sortedActors.Sort(CompareActorId);
 			foreach (var actor in sortedActors)
 				renderablesBuffer.AddRange(actor.Render(this));
 			sortedActors.Clear();
@@ -185,17 +192,34 @@ namespace OpenRA.Graphics
 			renderablesBuffer.Clear();
 		}
 
+		void CollectOverlayRenderable(Actor actor, IRenderAboveShroud trait)
+		{
+			if (!actor.IsInWorld || actor.Disposed || (trait.SpatiallyPartitionable && !onScreenActors.Contains(actor)))
+				return;
+
+			foreach (var renderable in trait.RenderAboveShroud(actor, this))
+				preparedOverlayRenderables.Add(renderable.PrepareRender(this));
+		}
+
+		void CollectAnnotationRenderable(Actor actor, IRenderAnnotations trait)
+		{
+			if (!actor.IsInWorld || actor.Disposed || (trait.SpatiallyPartitionable && !onScreenActors.Contains(actor)))
+				return;
+
+			foreach (var renderAnnotation in trait.RenderAnnotations(actor, this))
+				preparedAnnotationRenderables.Add(renderAnnotation.PrepareRender(this));
+		}
+
+		void RenderAboveWorld(Actor actor, IRenderAboveWorld trait)
+		{
+			if (actor.IsInWorld && !actor.Disposed)
+				trait.RenderAboveWorld(actor, this);
+		}
+
 		// PERF: Avoid LINQ.
 		void GenerateOverlayRenderables()
 		{
-			World.ApplyToActorsWithTrait<IRenderAboveShroud>((actor, trait) =>
-			{
-				if (!actor.IsInWorld || actor.Disposed || (trait.SpatiallyPartitionable && !onScreenActors.Contains(actor)))
-					return;
-
-				foreach (var renderable in trait.RenderAboveShroud(actor, this))
-					preparedOverlayRenderables.Add(renderable.PrepareRender(this));
-			});
+			World.ApplyToActorsWithTrait(collectOverlayRenderable);
 
 			foreach (var a in World.Selection.Actors)
 			{
@@ -231,14 +255,7 @@ namespace OpenRA.Graphics
 		// PERF: Avoid LINQ.
 		void GenerateAnnotationRenderables()
 		{
-			World.ApplyToActorsWithTrait<IRenderAnnotations>((actor, trait) =>
-			{
-				if (!actor.IsInWorld || actor.Disposed || (trait.SpatiallyPartitionable && !onScreenActors.Contains(actor)))
-					return;
-
-				foreach (var renderAnnotation in trait.RenderAnnotations(actor, this))
-					preparedAnnotationRenderables.Add(renderAnnotation.PrepareRender(this));
-			});
+			World.ApplyToActorsWithTrait(collectAnnotationRenderable);
 
 			foreach (var a in World.Selection.Actors)
 			{
@@ -325,11 +342,7 @@ namespace OpenRA.Graphics
 			foreach (var renderable in preparedAboveWorldRenderables)
 				renderable.Render(this);
 
-			World.ApplyToActorsWithTrait<IRenderAboveWorld>((actor, trait) =>
-			{
-				if (actor.IsInWorld && !actor.Disposed)
-					trait.RenderAboveWorld(actor, this);
-			});
+			World.ApplyToActorsWithTrait(renderAboveWorld);
 
 			if (enableDepthBuffer)
 				Game.Renderer.ClearDepthBuffer();

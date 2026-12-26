@@ -52,24 +52,57 @@ namespace OpenRA.Mods.Common.Warheads
 				effectiveRange = Exts.MakeArray(Falloff.Length, i => i * Spread);
 		}
 
+		struct SpreadImpactVisitor : ActorMap.IActorVisitor
+		{
+			public SpreadDamageWarhead Warhead;
+			public WPos Pos;
+			public Actor FiredBy;
+			public WarheadArgs Args;
+
+			public void Visit(Actor victim)
+			{
+				Warhead.ApplyImpactToVictim(victim, Pos, FiredBy, Args);
+			}
+		}
+
 		protected override void DoImpact(WPos pos, Actor firedBy, WarheadArgs args)
 		{
 			var debugVis = firedBy.World.WorldActor.TraitOrDefault<DebugVisualizations>();
 			if (debugVis != null && debugVis.CombatGeometry)
 				firedBy.World.WorldActor.Trait<WarheadDebugOverlay>().AddImpact(pos, effectiveRange, DebugOverlayColor);
 
-			foreach (var victim in firedBy.World.FindActorsOnCircle(pos, effectiveRange[^1]))
+			if (firedBy.World.ActorMap is ActorMap am)
 			{
-				if (!IsValidAgainst(victim, firedBy))
-					continue;
-
-				HitShape closestActiveShape = null;
-				var closestDistance = int.MaxValue;
-
-				// PERF: Avoid using TraitsImplementing<HitShape> that needs to find the actor in the trait dictionary.
-				foreach (var targetPos in victim.EnabledTargetablePositions)
+				var visitor = new SpreadImpactVisitor
 				{
-					if (targetPos is HitShape h)
+					Warhead = this,
+					Pos = pos,
+					FiredBy = firedBy,
+					Args = args
+				};
+				am.VisitActorsInCircle(pos, effectiveRange[^1] + am.LargestActorRadius, ref visitor);
+				return;
+			}
+
+			foreach (var victim in firedBy.World.FindActorsOnCircle(pos, effectiveRange[^1]))
+				ApplyImpactToVictim(victim, pos, firedBy, args);
+		}
+
+		void ApplyImpactToVictim(Actor victim, WPos pos, Actor firedBy, WarheadArgs args)
+		{
+			if (!IsValidAgainst(victim, firedBy))
+				return;
+
+			HitShape closestActiveShape = null;
+			var closestDistance = int.MaxValue;
+
+			// PERF: Direct array scan avoids EnabledTargetablePositions LINQ iterator allocation.
+			var targetablePositions = victim.TargetablePositionsArray;
+			if (targetablePositions != null)
+			{
+				for (var i = 0; i < targetablePositions.Length; i++)
+				{
+					if (targetablePositions[i] is HitShape h && !h.IsTraitDisabled)
 					{
 						var distance = h.DistanceFromEdge(victim, pos).Length;
 						if (distance < closestDistance)
@@ -79,49 +112,66 @@ namespace OpenRA.Mods.Common.Warheads
 						}
 					}
 				}
-
-				// Cannot be damaged without an active HitShape.
-				if (closestActiveShape == null)
-					continue;
-
-				var falloffDistance = 0;
-				switch (DamageCalculationType)
-				{
-					case DamageCalculationType.HitShape:
-						falloffDistance = closestDistance;
-						break;
-					case DamageCalculationType.ClosestTargetablePosition:
-						falloffDistance = victim.GetTargetablePositions().Select(x => (x - pos).Length).Min();
-						break;
-					case DamageCalculationType.CenterPosition:
-						falloffDistance = (victim.CenterPosition - pos).Length;
-						break;
-				}
-
-				// The range to target is more than the range the warhead covers, so GetDamageFalloff() is going to give us 0 and we're going to do 0 damage anyway, so bail early.
-				if (falloffDistance > effectiveRange[^1].Length)
-					continue;
-
-				var localModifiers = args.DamageModifiers.Append(GetDamageFalloff(falloffDistance));
-				var impactOrientation = args.ImpactOrientation;
-
-				// If a warhead lands outside the victim's HitShape, we need to calculate the vertical and horizontal impact angles
-				// from impact position, rather than last projectile facing/angle.
-				if (falloffDistance > 0)
-				{
-					var towardsTargetYaw = (victim.CenterPosition - args.ImpactPosition).Yaw;
-					var impactAngle = Util.GetVerticalAngle(args.ImpactPosition, victim.CenterPosition);
-					impactOrientation = new WRot(WAngle.Zero, impactAngle, towardsTargetYaw);
-				}
-
-				var updatedWarheadArgs = new WarheadArgs(args)
-				{
-					DamageModifiers = localModifiers.ToArray(),
-					ImpactOrientation = impactOrientation,
-				};
-
-				InflictDamage(victim, firedBy, closestActiveShape, updatedWarheadArgs);
 			}
+
+			// Cannot be damaged without an active HitShape.
+			if (closestActiveShape == null)
+				return;
+
+			var falloffDistance = 0;
+			switch (DamageCalculationType)
+			{
+				case DamageCalculationType.HitShape:
+					falloffDistance = closestDistance;
+					break;
+				case DamageCalculationType.ClosestTargetablePosition:
+					falloffDistance = (victim.ClosestTargetablePosition(pos) - pos).Length;
+					break;
+				case DamageCalculationType.CenterPosition:
+					falloffDistance = (victim.CenterPosition - pos).Length;
+					break;
+			}
+
+			// The range to target is more than the range the warhead covers, so GetDamageFalloff() is going to give us 0 and we're going to do 0 damage anyway, so bail early.
+			if (falloffDistance > effectiveRange[^1].Length)
+				return;
+
+			var falloff = GetDamageFalloff(falloffDistance);
+			if (GetType() == typeof(SpreadDamageWarhead))
+			{
+				var a = (decimal)Damage;
+				var mods = args.DamageModifiers;
+				for (var i = 0; i < mods.Length; i++)
+					a *= mods[i] / 100m;
+				a *= falloff / 100m;
+				a *= DamageVersus(victim, closestActiveShape, args) / 100m;
+				victim.InflictDamage(firedBy, new Damage((int)a, DamageTypes));
+				return;
+			}
+
+			var oldMods = args.DamageModifiers;
+			var localModifiers = new int[oldMods.Length + 1];
+			System.Array.Copy(oldMods, localModifiers, oldMods.Length);
+			localModifiers[oldMods.Length] = falloff;
+
+			var impactOrientation = args.ImpactOrientation;
+
+			// If a warhead lands outside the victim's HitShape, we need to calculate the vertical and horizontal impact angles
+			// from impact position, rather than last projectile facing/angle.
+			if (falloffDistance > 0)
+			{
+				var towardsTargetYaw = (victim.CenterPosition - args.ImpactPosition).Yaw;
+				var impactAngle = Util.GetVerticalAngle(args.ImpactPosition, victim.CenterPosition);
+				impactOrientation = new WRot(WAngle.Zero, impactAngle, towardsTargetYaw);
+			}
+
+			var updatedWarheadArgs = new WarheadArgs(args)
+			{
+				DamageModifiers = localModifiers,
+				ImpactOrientation = impactOrientation,
+			};
+
+			InflictDamage(victim, firedBy, closestActiveShape, updatedWarheadArgs);
 		}
 
 		int GetDamageFalloff(int distance)

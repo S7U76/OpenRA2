@@ -9,6 +9,7 @@
  */
 #endregion
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenRA.Mods.Common.Traits;
@@ -58,11 +59,19 @@ namespace OpenRA.Mods.Common
 			return stance == PlayerRelationship.Enemy;
 		}
 
+		static readonly Action<INotifyBlockingMove, (Actor Blocker, Actor Self)> NotifyBlockingMoveAction =
+			(moveBlocked, state) => moveBlocked.OnNotifyBlockingMove(state.Blocker, state.Self);
+
 		public static void NotifyBlocker(this Actor self, IEnumerable<Actor> blockers)
 		{
 			foreach (var blocker in blockers)
-				foreach (var moveBlocked in blocker.TraitsImplementing<INotifyBlockingMove>())
-					moveBlocked.OnNotifyBlockingMove(blocker, self);
+				blocker.ApplyToTraits((blocker, self), NotifyBlockingMoveAction);
+		}
+
+		public static void NotifyBlocker(this Actor self, ActorsAtEnumerable blockers)
+		{
+			foreach (var blocker in blockers)
+				blocker.ApplyToTraits((blocker, self), NotifyBlockingMoveAction);
 		}
 
 		public static void NotifyBlocker(this Actor self, CPos position)

@@ -15,6 +15,10 @@ ltnk:
 
 ytnk:
 	Inherits@MC: ^MindControllable
+	Inherits@Muzzle: ^WithMachineGunMuzzle
+	muzzle:
+		Offset: 0, 0, 24
+		ZOffset: 512
 	icon:
 		Filename: ytnkicon.shp
 

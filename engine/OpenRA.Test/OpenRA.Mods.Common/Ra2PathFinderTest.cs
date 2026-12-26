@@ -401,8 +401,8 @@ namespace OpenRA.Test
 			SetField(next.Info, "Ra2DriveSpeed", leaderSpeed);
 			SetField(mobile.Info, "Ra2DriveAccelerates", followerAccelerates);
 			SetField(next.Info, "Ra2DriveAccelerates", leaderAccelerates);
-			SetField(mobile, "speedModifiers", new Lazy<IEnumerable<int>>(() => Array.Empty<int>()));
-			SetField(next, "speedModifiers", new Lazy<IEnumerable<int>>(() => Array.Empty<int>()));
+			SetField(mobile, "speedModifiers", Array.Empty<ISpeedModifier>());
+			SetField(next, "speedModifiers", Array.Empty<ISpeedModifier>());
 			if (sameOwner)
 				SetField(leader, "<Owner>k__BackingField", follower.Owner);
 
@@ -1121,7 +1121,7 @@ namespace OpenRA.Test
 			var selfMobile = (Mobile)self.OccupiesSpace;
 			SetField(selfMobile.Info, "<LocomotorInfo>k__BackingField", fixture.Locomotor.Info);
 			SetField(selfMobile.Info, "Ra2DriveSpeed", (byte)6);
-			SetField(selfMobile, "speedModifiers", new Lazy<IEnumerable<int>>(() => Array.Empty<int>()));
+			SetField(selfMobile, "speedModifiers", Array.Empty<ISpeedModifier>());
 			AddOccupant(fixture, self, source);
 			fixture.Block(source, false);
 
@@ -1150,7 +1150,7 @@ namespace OpenRA.Test
 			evacMobile.ToSubCell = SubCell.FullCell;
 			SetField(evacMobile.Info, "Ra2DriveSpeed", (byte)4);
 			SetField(evacMobile, "movementTypes", MovementType.Horizontal);
-			SetField(evacMobile, "speedModifiers", new Lazy<IEnumerable<int>>(() => Array.Empty<int>()));
+			SetField(evacMobile, "speedModifiers", Array.Empty<ISpeedModifier>());
 
 			// Replace occupant at step with evacuating friendly unit moving diagonally so Ra2DriveLeader does not tail-follow.
 			var layer = ((Array)typeof(ActorMap).GetField("influence", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(fixture.ActorMap)).GetValue(0);
@@ -1655,7 +1655,7 @@ namespace OpenRA.Test
 			SetField(mobile, "<ToCell>k__BackingField", source);
 			SetField(mobile, "FromSubCell", SubCell.FullCell);
 			SetField(mobile, "ToSubCell", SubCell.FullCell);
-			SetField(mobile, "speedModifiers", new Lazy<IEnumerable<int>>(() => Array.Empty<int>()));
+			SetField(mobile, "speedModifiers", Array.Empty<ISpeedModifier>());
 			SetField(tank, "<OccupiesSpace>k__BackingField", mobile);
 
 			var finder = CreateRa2PathFinder(tank, groupDrive: true, zoneConstrained: true, originalLimit: true);
@@ -1925,7 +1925,7 @@ namespace OpenRA.Test
 				SetField(mobile, "FromSubCell", SubCell.FullCell);
 				SetField(mobile, "ToSubCell", SubCell.FullCell);
 				SetField(mobile, "orientation", WRot.FromYaw(new WAngle(640)));
-				SetField(mobile, "speedModifiers", new Lazy<IEnumerable<int>>(() => Array.Empty<int>()));
+				SetField(mobile, "speedModifiers", Array.Empty<ISpeedModifier>());
 				SetField(actor, "<OccupiesSpace>k__BackingField", mobile);
 				return actor;
 			}
@@ -2006,6 +2006,43 @@ namespace OpenRA.Test
 			SetField(info, "SharesCell", sharesCell);
 			var usesGround = typeof(Ra2PathFinder).GetMethod("UsesGroundLocomotor", BindingFlags.Static | BindingFlags.NonPublic);
 			Assert.That((bool)usesGround.Invoke(null, new object[] { info }), Is.EqualTo(expected));
+		}
+
+		[Test]
+		public void FindClassicNearbyCellReturnsNullWhenSeedIsOutsideMapBounds()
+		{
+			var (world, map, _, locomotor) = CreateFlatIsometricFixture(32, 32);
+			var traitDictType = typeof(World).GetField("TraitDict", BindingFlags.Instance | BindingFlags.NonPublic).FieldType;
+			SetField(world, "TraitDict", Activator.CreateInstance(traitDictType, true));
+			SetField(locomotor, "terrainInfos", new[] { new LocomotorInfo.TerrainInfo(100, 100) });
+
+			var source = new MPos(10, 14).ToCPos(map);
+			var actor = (Actor)RuntimeHelpers.GetUninitializedObject(typeof(Actor));
+			var actorInfo = (ActorInfo)RuntimeHelpers.GetUninitializedObject(typeof(ActorInfo));
+			SetField(actorInfo, "Name", "htnk");
+			SetField(actor, "World", world);
+			SetField(actor, "Info", actorInfo);
+
+			var mobile = (Mobile)RuntimeHelpers.GetUninitializedObject(typeof(Mobile));
+			var mobileInfo = new MobileInfo();
+			SetField(mobileInfo, "Locomotor", "tracked");
+			SetField(mobileInfo, "<LocomotorInfo>k__BackingField", locomotor.Info);
+			SetField(mobile, "Info", mobileInfo);
+			SetField(mobile, "<Locomotor>k__BackingField", locomotor);
+			SetField(mobile, "<FromCell>k__BackingField", source);
+			SetField(mobile, "<ToCell>k__BackingField", source);
+			SetField(mobile, "FromSubCell", SubCell.FullCell);
+			SetField(mobile, "ToSubCell", SubCell.FullCell);
+			SetField(actor, "<OccupiesSpace>k__BackingField", mobile);
+
+			// Seed right outside the map border (e.g. an aircraft flying off-map) so ring offsets enter playable cells.
+			var offMapSeed = new MPos(0, 0).ToCPos(map) - new CVec(1, 0);
+			Assert.That(map.Height.Contains(offMapSeed), Is.False);
+
+			var findNearby = typeof(Move).GetMethod("FindClassicNearbyCell", BindingFlags.Static | BindingFlags.NonPublic);
+			Assert.That(findNearby, Is.Not.Null);
+			var result = (CPos?)findNearby.Invoke(null, new object[] { actor, mobile, offMapSeed });
+			Assert.That(result, Is.Null);
 		}
 	}
 }

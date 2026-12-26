@@ -82,8 +82,10 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 
 			widget.Get<LogicTickerWidget>("RADAR_TICKER").OnTick = () =>
 			{
-				var enabled = devMode.DisableShroud || world.ActorsHavingTrait<ProvidesRadar>(r => !r.IsTraitDisabled)
-					.Any(a => a.Owner == player);
+				var enabled = devMode.DisableShroud
+					|| campaign?.HasFreeRadar == true
+					|| world.ActorsHavingTrait<ProvidesRadar>(r => !r.IsTraitDisabled)
+						.Any(a => a.Owner == player);
 				var now = Game.RunTime;
 				if (enabled != available)
 				{

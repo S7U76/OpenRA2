@@ -160,6 +160,10 @@ namespace OpenRA.Mods.Common.Traits
 		readonly HashSet<CPos> dirtyCells = new();
 		readonly bool sharesCell;
 
+		byte[] dirtyGroundCells;
+		int mapWidth;
+		int mapHeight;
+		MapGridType gridType;
 		HashSet<CPos> overheadBridgeCells;
 		CellLayer<short>[] cellsCost;
 		CellLayer<CellCache>[] blockingCache;
@@ -443,11 +447,17 @@ namespace OpenRA.Mods.Common.Traits
 
 			if (check > BlockedByActor.None)
 			{
+				if (!sharesCell && preferredSubCell == SubCell.FullCell)
+				{
+					var cellFlag = GetCache(cell).CellFlag;
+					foreach (var otherActor in world.ActorMap.GetActorsAt(cell))
+						if (IsBlockedBy(self, otherActor, ignoreActor, false, cell, check, cellFlag))
+							return SubCell.Invalid;
+
+					return SubCell.FullCell;
+				}
+
 				bool CheckTransient(Actor otherActor) => IsBlockedBy(self, otherActor, ignoreActor, false, cell, check, GetCache(cell).CellFlag);
-
-				if (!sharesCell)
-					return world.ActorMap.AnyActorsAt(cell, SubCell.FullCell, CheckTransient) ? SubCell.Invalid : SubCell.FullCell;
-
 				return world.ActorMap.FreeSubCell(cell, preferredSubCell, CheckTransient);
 			}
 
@@ -455,6 +465,40 @@ namespace OpenRA.Mods.Common.Traits
 				return world.ActorMap.AnyActorsAt(cell, SubCell.FullCell) ? SubCell.Invalid : SubCell.FullCell;
 
 			return world.ActorMap.FreeSubCell(cell, preferredSubCell);
+		}
+
+		struct IsCrushableByVisitor : ITraitVisitor<ICrushable>
+		{
+			public Actor Other;
+			public Actor Crusher;
+			public BitSet<CrushClass> Crushes;
+			public bool Crushable;
+
+			public bool Visit(ICrushable crushable)
+			{
+				if (crushable.CrushableBy(Other, Crusher, Crushes))
+				{
+					Crushable = true;
+					return false;
+				}
+
+				return true;
+			}
+		}
+
+		struct CellBlockingCrushableVisitor : ITraitVisitor<ICrushable>
+		{
+			public Actor Actor;
+			public BitSet<CrushClass> Crushes;
+			public LongBitSet<PlayerBitMask> Players;
+			public bool HasAny;
+
+			public bool Visit(ICrushable crushable)
+			{
+				HasAny = true;
+				Players = Players.Union(crushable.CrushableBy(Actor, Crushes));
+				return true;
+			}
 		}
 
 		/// <remarks>This logic is replicated in <see cref="HierarchicalPathFinder.ActorIsBlocking"/> and
@@ -497,14 +541,13 @@ namespace OpenRA.Mods.Common.Traits
 			if (!cellFlag.HasCellFlag(CellFlag.HasCrushableActor) || Info.Crushes.IsEmpty)
 				return true;
 
-			// If the other actor in our way cannot be crushed, we are blocked.
-			// PERF: Avoid LINQ.
-			var crushables = otherActor.TraitsImplementing<ICrushable>();
-			foreach (var crushable in crushables)
-				if (crushable.CrushableBy(otherActor, actor, Info.Crushes))
-					return false;
+			if (otherMobile != null && !otherMobile.HasCrushableTrait)
+				return true;
 
-			return true;
+			// If the other actor in our way cannot be crushed, we are blocked.
+			var visitor = new IsCrushableByVisitor { Other = otherActor, Crusher = actor, Crushes = Info.Crushes };
+			otherActor.VisitTraits<ICrushable, IsCrushableByVisitor>(ref visitor);
+			return !visitor.Crushable;
 		}
 
 		public void WorldLoaded(World w, WorldRenderer wr)
@@ -517,6 +560,10 @@ namespace OpenRA.Mods.Common.Traits
 
 			cellsCost = new[] { new CellLayer<short>(map) };
 			blockingCache = new[] { new CellLayer<CellCache>(map) };
+			mapWidth = map.MapSize.X;
+			mapHeight = map.MapSize.Y;
+			gridType = map.Grid.Type;
+			dirtyGroundCells = new byte[mapWidth * mapHeight];
 
 			if (Info.TooBigToFitUnderBridge)
 			{
@@ -571,7 +618,23 @@ namespace OpenRA.Mods.Common.Traits
 
 		CellCache GetCache(CPos cell)
 		{
-			if (dirtyCells.Remove(cell))
+			if (cell.Layer == 0 && dirtyGroundCells != null)
+			{
+				var uv = cell.ToMPos(gridType);
+				if ((uint)uv.U < (uint)mapWidth && (uint)uv.V < (uint)mapHeight)
+				{
+					var idx = uv.V * mapWidth + uv.U;
+					if (dirtyGroundCells[idx] != 0)
+					{
+						dirtyGroundCells[idx] = 0;
+						UpdateCellBlocking(cell);
+					}
+
+					return blockingCache[0].RawEntries[idx];
+				}
+			}
+
+			if (dirtyCells.Count > 0 && dirtyCells.Remove(cell))
 				UpdateCellBlocking(cell);
 
 			var cache = blockingCache[cell.Layer];
@@ -581,6 +644,16 @@ namespace OpenRA.Mods.Common.Traits
 
 		void CellUpdated(CPos cell)
 		{
+			if (cell.Layer == 0 && dirtyGroundCells != null)
+			{
+				var uv = cell.ToMPos(gridType);
+				if ((uint)uv.U < (uint)mapWidth && (uint)uv.V < (uint)mapHeight)
+				{
+					dirtyGroundCells[uv.V * mapWidth + uv.U] = 1;
+					return;
+				}
+			}
+
 			dirtyCells.Add(cell);
 		}
 
@@ -678,7 +751,14 @@ namespace OpenRA.Mods.Common.Traits
 				var actors = actorMap.GetActorsAt(cell);
 				var cellFlag = CellFlag.HasFreeSpace;
 
-				if (!actors.Any())
+				var hasAny = false;
+				foreach (var _ in actors)
+				{
+					hasAny = true;
+					break;
+				}
+
+				if (!hasAny)
 				{
 					cache[cell] = new CellCache(default, cellFlag);
 					return;
@@ -692,13 +772,13 @@ namespace OpenRA.Mods.Common.Traits
 
 				var cellImmovablePlayers = default(LongBitSet<PlayerBitMask>);
 				var cellCrushablePlayers = world.AllPlayersMask;
+				var worldHasCrushables = world.HasAnyTrait<ICrushable>();
 
 				foreach (var actor in actors)
 				{
 					var actorImmovablePlayers = world.AllPlayersMask;
 					var actorCrushablePlayers = world.NoPlayersMask;
 
-					var crushables = actor.TraitsImplementing<ICrushable>();
 					var mobile = actor.OccupiesSpace as Mobile;
 					var isMovable = mobile != null && !mobile.IsTraitDisabled && !mobile.IsTraitPaused && !mobile.IsImmovable;
 					var isMoving = isMovable && mobile.CurrentMovementTypes.HasMovementType(MovementType.Horizontal);
@@ -708,11 +788,20 @@ namespace OpenRA.Mods.Common.Traits
 					if (isTransitOnly)
 						cellFlag |= CellFlag.HasTransitOnlyActor;
 
-					if (crushables.Any())
+					if (worldHasCrushables && (mobile == null || mobile.HasCrushableTrait))
 					{
-						cellFlag |= CellFlag.HasCrushableActor;
-						foreach (var crushable in crushables)
-							actorCrushablePlayers = actorCrushablePlayers.Union(crushable.CrushableBy(actor, Info.Crushes));
+						var crushVisitor = new CellBlockingCrushableVisitor
+						{
+							Actor = actor,
+							Crushes = Info.Crushes,
+							Players = actorCrushablePlayers
+						};
+						actor.VisitTraits<ICrushable, CellBlockingCrushableVisitor>(ref crushVisitor);
+						if (crushVisitor.HasAny)
+						{
+							cellFlag |= CellFlag.HasCrushableActor;
+							actorCrushablePlayers = crushVisitor.Players;
+						}
 					}
 
 					if (isMoving)
@@ -727,7 +816,7 @@ namespace OpenRA.Mods.Common.Traits
 					}
 
 					// PERF: Only perform ITemporaryBlocker trait look-up if mod/map rules contain any actors that are temporary blockers
-					if (world.RulesContainTemporaryBlocker)
+					if (world.RulesContainTemporaryBlocker && (mobile == null || mobile.HasTemporaryBlockerTrait))
 					{
 						// If there is a temporary blocker in this cell.
 						if (actor.TraitOrDefault<ITemporaryBlocker>() != null)

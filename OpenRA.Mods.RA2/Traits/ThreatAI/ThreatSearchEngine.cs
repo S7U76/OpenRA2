@@ -100,24 +100,215 @@ namespace OpenRA.Mods.RA2.Traits
 	// TechnoClass::Greatest_Threat: armed Rocketeer scan, without DistributedFire or wall attacks.
 	internal static class NativeThreatSearch
 	{
+		internal interface IThreatCellScanner
+		{
+			int? ScoreAir(in RocketeerAirTracker.AirEntry entry);
+			(Actor Actor, int Score) ScanGroundCell(CPos cell);
+		}
+
+		internal interface ICellCandidateScorer
+		{
+			int Kind(Actor actor);
+			bool IsAllied(Actor actor);
+			int? Score(Actor actor);
+		}
+
+		struct AirBestVisitor<TScanner> : RocketeerAirTracker.IAirEntryVisitor
+			where TScanner : struct, IThreatCellScanner
+		{
+			public TScanner Scanner;
+			public Actor Best;
+			public int BestScore;
+
+			public void Visit(in RocketeerAirTracker.AirEntry entry)
+			{
+				var score = Scanner.ScoreAir(in entry);
+				if (score.HasValue && score.Value > BestScore)
+				{
+					Best = entry.Actor;
+					BestScore = score.Value;
+				}
+			}
+		}
+
 		[ThreadStatic]
 		static List<Actor> scratchContents;
 
-		// Armed ordinary Rocketeer: upper content wins; choose once before detailed filtering.
-		internal static (Actor Actor, int Score) FindInCell(Actor self, IEnumerable<Actor> lower, IEnumerable<Actor> upper,
+		internal static (Actor Actor, int Score) FindInCell<TScorer>(Actor self, OpenRA.Traits.ActorMapInfluenceNode head, ref TScorer scorer)
+			where TScorer : struct, ICellCandidateScorer
+		{
+			if (head == null)
+				return (null, 0);
+
+			if (head.Next == null)
+			{
+				var a = head.Actor;
+				if (a == self || scorer.IsAllied(a) || scorer.Kind(a) == 0)
+					return (null, 0);
+
+				var singleScore = scorer.Score(a);
+				return singleScore.HasValue ? (a, singleScore.Value) : (null, 0);
+			}
+
+			var anyNonAllied = false;
+			for (var node = head; node != null; node = node.Next)
+			{
+				var a = node.Actor;
+				if (a != self && !scorer.IsAllied(a))
+				{
+					anyNonAllied = true;
+					break;
+				}
+			}
+
+			if (!anyNonAllied)
+				return (null, 0);
+
+			var contents = scratchContents ??= new List<Actor>(8);
+			contents.Clear();
+			for (var node = head; node != null; node = node.Next)
+				contents.Add(node.Actor);
+
+			return SelectFromScratch(self, contents, ref scorer);
+		}
+
+		internal static (Actor Actor, int Score) FindInCell<TScorer>(Actor self, OpenRA.Traits.ActorsAtEnumerable actors, ref TScorer scorer)
+			where TScorer : struct, ICellCandidateScorer
+		{
+			var contents = scratchContents ??= new List<Actor>(8);
+			contents.Clear();
+			var anyNonAllied = false;
+			foreach (var a in actors)
+			{
+				contents.Add(a);
+				if (a != self && !scorer.IsAllied(a))
+					anyNonAllied = true;
+			}
+
+			if (contents.Count == 0 || !anyNonAllied)
+				return (null, 0);
+
+			return SelectFromScratch(self, contents, ref scorer);
+		}
+
+		internal static (Actor Actor, int Score) FindInCell<TScorer>(Actor self, List<Actor> actors, ref TScorer scorer)
+			where TScorer : struct, ICellCandidateScorer
+		{
+			var count = actors.Count;
+			if (count == 0)
+				return (null, 0);
+
+			var anyNonAllied = false;
+			for (var i = 0; i < count; i++)
+			{
+				var a = actors[i];
+				if (a != self && !scorer.IsAllied(a))
+				{
+					anyNonAllied = true;
+					break;
+				}
+			}
+
+			if (!anyNonAllied)
+				return (null, 0);
+
+			return SelectFromScratch(self, actors, ref scorer);
+		}
+
+		static (Actor Actor, int Score) SelectFromScratch<TScorer>(Actor self, List<Actor> contents, ref TScorer scorer)
+			where TScorer : struct, ICellCandidateScorer
+		{
+			Actor candidate = null;
+			var foundHostile = false;
+			var count = contents.Count;
+			for (var i = 0; i < count; i++)
+			{
+				var actor = contents[i];
+				var actorKind = scorer.Kind(actor);
+				if (actorKind == 6) continue;
+				if (actor == self) continue;
+				candidate = actorKind == 0 ? null : actor;
+				if (candidate != null && !scorer.IsAllied(candidate))
+				{
+					foundHostile = true;
+					break;
+				}
+			}
+
+			if (!foundHostile)
+			{
+				for (var i = count - 1; i >= 0; i--)
+				{
+					var actor = contents[i];
+					if (scorer.Kind(actor) != 6) continue;
+					if (actor == self) continue;
+					candidate = actor;
+					if (!scorer.IsAllied(candidate)) break;
+				}
+			}
+
+			if (candidate == null || scorer.IsAllied(candidate)) return (null, 0);
+			var value = scorer.Score(candidate);
+			return value.HasValue ? (candidate, value.Value) : (null, 0);
+		}
+
+		internal static Actor Find<TScanner>(CPos center, int radius, RocketeerAirTracker airTracker, ref TScanner scanner, bool airOnly = false)
+			where TScanner : struct, IThreatCellScanner
+		{
+			Actor best = null;
+			var bestScore = -1;
+			if (airTracker != null)
+			{
+				var visitor = new AirBestVisitor<TScanner> { Scanner = scanner, Best = null, BestScore = -1 };
+				airTracker.VisitEntries(center, radius, ref visitor);
+				scanner = visitor.Scanner;
+				best = visitor.Best;
+				bestScore = visitor.BestScore;
+			}
+
+			if (airOnly) return best;
+
+			for (var ring = 0; ring < radius; ring++)
+			{
+				for (var x = -ring; x <= ring; x++)
+				{
+					var c1 = scanner.ScanGroundCell(new CPos(center.X + x, center.Y - ring));
+					if (c1.Actor != null && c1.Score > bestScore) { best = c1.Actor; bestScore = c1.Score; }
+
+					var c2 = scanner.ScanGroundCell(new CPos(center.X + x, center.Y + ring));
+					if (c2.Actor != null && c2.Score > bestScore) { best = c2.Actor; bestScore = c2.Score; }
+				}
+
+				for (var y = 1 - ring; y < ring; y++)
+				{
+					var c1 = scanner.ScanGroundCell(new CPos(center.X - ring, center.Y + y));
+					if (c1.Actor != null && c1.Score > bestScore) { best = c1.Actor; bestScore = c1.Score; }
+
+					var c2 = scanner.ScanGroundCell(new CPos(center.X + ring, center.Y + y));
+					if (c2.Actor != null && c2.Score > bestScore) { best = c2.Actor; bestScore = c2.Score; }
+				}
+
+				if (best != null && (ring == radius / 4 || ring == radius / 2)) return best;
+			}
+
+			return best;
+		}
+
+		// Zero-boxing fast path for single-layer ActorMap queries.
+		internal static (Actor Actor, int Score) FindInCell(Actor self, OpenRA.Traits.ActorsAtEnumerable actors,
 			Func<Actor, int> kind, Func<Actor, bool> allied, Func<Actor, int?> score)
 		{
 			var contents = scratchContents ??= new List<Actor>(8);
 			contents.Clear();
-			foreach (var a in upper)
-				contents.Add(a);
-			if (contents.Count == 0)
+			var anyNonAllied = false;
+			foreach (var a in actors)
 			{
-				foreach (var a in lower)
-					contents.Add(a);
+				contents.Add(a);
+				if (a != self && !allied(a))
+					anyNonAllied = true;
 			}
 
-			if (contents.Count == 0)
+			if (contents.Count == 0 || !anyNonAllied)
 				return (null, 0);
 
 			Actor candidate = null;
@@ -125,9 +316,70 @@ namespace OpenRA.Mods.RA2.Traits
 			for (var i = 0; i < contents.Count; i++)
 			{
 				var actor = contents[i];
-				if (kind(actor) == 6) continue;
+				var actorKind = kind(actor);
+				if (actorKind == 6) continue;
 				if (actor == self) continue;
-				candidate = kind(actor) == 0 ? null : actor;
+				candidate = actorKind == 0 ? null : actor;
+				if (candidate != null && !allied(candidate))
+				{
+					foundHostile = true;
+					break;
+				}
+			}
+
+			if (!foundHostile)
+			{
+				for (var i = contents.Count - 1; i >= 0; i--)
+				{
+					var actor = contents[i];
+					if (kind(actor) != 6) continue;
+					if (actor == self) continue;
+					candidate = actor;
+					if (!allied(candidate)) break;
+				}
+			}
+
+			if (candidate == null || allied(candidate)) return (null, 0);
+			var value = score(candidate);
+			return value.HasValue ? (candidate, value.Value) : (null, 0);
+		}
+
+		// Armed ordinary Rocketeer: upper content wins; choose once before detailed filtering.
+		internal static (Actor Actor, int Score) FindInCell(Actor self, IEnumerable<Actor> lower, IEnumerable<Actor> upper,
+			Func<Actor, int> kind, Func<Actor, bool> allied, Func<Actor, int?> score)
+		{
+			var contents = scratchContents ??= new List<Actor>(8);
+			contents.Clear();
+			var anyNonAllied = false;
+			foreach (var a in upper)
+			{
+				contents.Add(a);
+				if (a != self && !allied(a))
+					anyNonAllied = true;
+			}
+
+			if (contents.Count == 0)
+			{
+				foreach (var a in lower)
+				{
+					contents.Add(a);
+					if (a != self && !allied(a))
+						anyNonAllied = true;
+				}
+			}
+
+			if (contents.Count == 0 || !anyNonAllied)
+				return (null, 0);
+
+			Actor candidate = null;
+			var foundHostile = false;
+			for (var i = 0; i < contents.Count; i++)
+			{
+				var actor = contents[i];
+				var actorKind = kind(actor);
+				if (actorKind == 6) continue;
+				if (actor == self) continue;
+				candidate = actorKind == 0 ? null : actor;
 				if (candidate != null && !allied(candidate))
 				{
 					foundHostile = true;

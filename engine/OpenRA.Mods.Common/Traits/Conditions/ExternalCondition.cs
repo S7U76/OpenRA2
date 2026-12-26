@@ -38,7 +38,7 @@ namespace OpenRA.Mods.Common.Traits
 		public override object Create(ActorInitializer init) { return new ExternalCondition(this); }
 	}
 
-	public class ExternalCondition : ITick, INotifyCreated
+	public class ExternalCondition : IActiveTick
 	{
 		readonly struct TimedToken
 		{
@@ -55,10 +55,10 @@ namespace OpenRA.Mods.Common.Traits
 		}
 
 		public readonly ExternalConditionInfo Info;
-		readonly Dictionary<object, HashSet<int>> permanentTokens = new();
+		Dictionary<object, HashSet<int>> permanentTokens;
 
 		// Tokens are sorted on insert/remove by ascending expiry time
-		readonly List<TimedToken> timedTokens = new();
+		List<TimedToken> timedTokens;
 		IConditionTimerWatcher[] watchers;
 		int duration;
 		int expires;
@@ -75,12 +75,18 @@ namespace OpenRA.Mods.Common.Traits
 
 			// Timed tokens do not count towards the source cap: the condition with the shortest
 			// remaining duration can always be revoked to make room.
-			if (Info.SourceCap > 0)
+			if (Info.SourceCap > 0 && permanentTokens != null)
 				if (permanentTokens.TryGetValue(source, out var permanentTokensForSource) && permanentTokensForSource.Count >= Info.SourceCap)
 					return false;
 
-			if (Info.TotalCap > 0 && permanentTokens.Values.Sum(t => t.Count) >= Info.TotalCap)
-				return false;
+			if (Info.TotalCap > 0 && permanentTokens != null)
+			{
+				var totalPermanent = 0;
+				foreach (var set in permanentTokens.Values)
+					totalPermanent += set.Count;
+				if (totalPermanent >= Info.TotalCap)
+					return false;
+			}
 
 			return true;
 		}
@@ -91,7 +97,8 @@ namespace OpenRA.Mods.Common.Traits
 				return Actor.InvalidConditionToken;
 
 			var token = self.GrantCondition(Info.Condition);
-			permanentTokens.TryGetValue(source, out var permanent);
+			HashSet<int> permanent = null;
+			permanentTokens?.TryGetValue(source, out permanent);
 
 			// Callers can override the amount of time remaining by passing a value
 			// between 1 and the duration
@@ -100,10 +107,16 @@ namespace OpenRA.Mods.Common.Traits
 
 			if (duration > 0)
 			{
+				timedTokens ??= new List<TimedToken>(1);
+
 				// Check level caps
 				if (Info.SourceCap > 0)
 				{
-					var timedCount = timedTokens.Count(t => t.Source == source);
+					var timedCount = 0;
+					for (var i = 0; i < timedTokens.Count; i++)
+						if (timedTokens[i].Source == source)
+							timedCount++;
+
 					if ((permanent?.Count ?? 0) + timedCount >= Info.SourceCap)
 					{
 						// Get timed token from the same source with closest expiration.
@@ -120,7 +133,11 @@ namespace OpenRA.Mods.Common.Traits
 
 				if (Info.TotalCap > 0)
 				{
-					var totalCount = permanentTokens.Values.Sum(t => t.Count) + timedTokens.Count;
+					var totalCount = timedTokens.Count;
+					if (permanentTokens != null)
+						foreach (var set in permanentTokens.Values)
+							totalCount += set.Count;
+
 					if (totalCount >= Info.TotalCap && timedTokens.Count > 0)
 					{
 						var expire = timedTokens[0].Token;
@@ -143,9 +160,15 @@ namespace OpenRA.Mods.Common.Traits
 					expires = timedToken.Expires;
 					this.duration = duration;
 				}
+
+				watchers ??= self.TraitsImplementing<IConditionTimerWatcher>().Where(Notifies).ToArray();
+				self.World.AddActiveTick(self, this);
 			}
 			else if (permanent == null)
+			{
+				permanentTokens ??= new Dictionary<object, HashSet<int>>(1);
 				permanentTokens.Add(source, new HashSet<int> { token });
+			}
 			else
 				permanent.Add(token);
 
@@ -159,19 +182,30 @@ namespace OpenRA.Mods.Common.Traits
 			if (source == null)
 				return false;
 
-			if (permanentTokens.TryGetValue(source, out var permanentTokensForSource))
+			if (permanentTokens != null && permanentTokens.TryGetValue(source, out var permanentTokensForSource))
 			{
 				if (!permanentTokensForSource.Remove(token))
 					return false;
 			}
-			else
+			else if (timedTokens != null)
 			{
 				var index = timedTokens.FindIndex(p => p.Token == token);
 				if (index >= 0 && timedTokens[index].Source == source)
+				{
 					timedTokens.RemoveAt(index);
+					if (timedTokens.Count == 0)
+					{
+						self.World.RemoveActiveTick(this);
+						if (watchers != null)
+							foreach (var w in watchers)
+								w.Update(0, 0);
+					}
+				}
 				else
 					return false;
 			}
+			else
+				return false;
 
 			if (self.TokenValid(token))
 				self.RevokeCondition(token);
@@ -179,10 +213,13 @@ namespace OpenRA.Mods.Common.Traits
 			return true;
 		}
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
-			if (timedTokens.Count == 0)
+			if (timedTokens == null || timedTokens.Count == 0)
+			{
+				self.World.RemoveActiveTick(this);
 				return;
+			}
 
 			// Remove expired tokens
 			var worldTick = self.World.WorldTick;
@@ -201,9 +238,12 @@ namespace OpenRA.Mods.Common.Traits
 				timedTokens.RemoveRange(0, count);
 				if (timedTokens.Count == 0)
 				{
+					self.World.RemoveActiveTick(this);
+
 					// Notify watchers that all timers have expired.
-					foreach (var w in watchers)
-						w.Update(0, 0);
+					if (watchers != null)
+						foreach (var w in watchers)
+							w.Update(0, 0);
 
 					return;
 				}
@@ -212,7 +252,7 @@ namespace OpenRA.Mods.Common.Traits
 			// Watchers will be receiving notifications while the condition is enabled.
 			// They will also be provided with the number of ticks before the last timer ends,
 			// as well as the duration of the longest active instance.
-			if (timedTokens.Count > 0)
+			if (timedTokens.Count > 0 && watchers != null && watchers.Length > 0)
 			{
 				var remaining = expires - worldTick;
 				foreach (var w in watchers)
@@ -221,10 +261,5 @@ namespace OpenRA.Mods.Common.Traits
 		}
 
 		bool Notifies(IConditionTimerWatcher watcher) { return watcher.Condition == Info.Condition; }
-
-		void INotifyCreated.Created(Actor self)
-		{
-			watchers = self.TraitsImplementing<IConditionTimerWatcher>().Where(Notifies).ToArray();
-		}
 	}
 }

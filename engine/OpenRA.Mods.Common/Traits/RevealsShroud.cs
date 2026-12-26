@@ -30,9 +30,13 @@ namespace OpenRA.Mods.Common.Traits
 	{
 		readonly RevealsShroudInfo info;
 		readonly Shroud.SourceType type;
+		IRevealsShroudModifier[] rangeModifierTraits;
 		IEnumerable<int> rangeModifiers;
 
 		protected override bool IsRa2SightSource => true;
+		protected override bool SupportsPrevalidatedIndices => true;
+		protected override bool HasDynamicRange => rangeModifierTraits != null && rangeModifierTraits.Length > 0;
+		protected override bool AffectsPlayer(Actor self, Player player) => info.ValidRelationships.HasRelationship(self.Owner.RelationshipWith(player));
 
 		public RevealsShroud(RevealsShroudInfo info)
 			: base(info)
@@ -46,7 +50,10 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			base.Created(self);
 
-			rangeModifiers = self.TraitsImplementing<IRevealsShroudModifier>().ToArray().Select(x => x.GetRevealsShroudModifier());
+			rangeModifierTraits = self.TraitsImplementing<IRevealsShroudModifier>().ToArray();
+			rangeModifiers = rangeModifierTraits.Length > 0
+				? rangeModifierTraits.Select(x => x.GetRevealsShroudModifier())
+				: null;
 		}
 
 		protected override void AddCellsToPlayerShroud(Actor self, Player p, PPos[] uv)
@@ -55,6 +62,22 @@ namespace OpenRA.Mods.Common.Traits
 				return;
 
 			p.Shroud.AddSource(this, type, uv);
+		}
+
+		protected override void AddCellsToPlayerShroud(Actor self, Player p, PPos[] uv, int count)
+		{
+			if (!info.ValidRelationships.HasRelationship(self.Owner.RelationshipWith(p)))
+				return;
+
+			p.Shroud.AddSource(this, type, uv, count);
+		}
+
+		protected override void AddPrevalidatedIndicesToPlayerShroud(Actor self, Player p, int[] indices, int count)
+		{
+			if (!info.ValidRelationships.HasRelationship(self.Owner.RelationshipWith(p)))
+				return;
+
+			p.Shroud.AddPrevalidatedSource(this, type, indices, count);
 		}
 
 		protected override void RemoveCellsFromPlayerShroud(Actor self, Player p) { p.Shroud.RemoveSource(this); }
@@ -73,6 +96,9 @@ namespace OpenRA.Mods.Common.Traits
 			{
 				if (CachedTraitDisabled)
 					return WDist.Zero;
+
+				if (rangeModifiers == null)
+					return Info.Range;
 
 				var range = Util.ApplyPercentageModifiers(Info.Range.Length, rangeModifiers);
 				return new WDist(range);

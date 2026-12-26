@@ -32,7 +32,7 @@ namespace OpenRA.Mods.Common.Traits
 		public override object Create(ActorInitializer init) { return new KillsSelf(init.Self, this); }
 	}
 
-	sealed class KillsSelf : ConditionalTrait<KillsSelfInfo>, INotifyAddedToWorld, ITick
+	sealed class KillsSelf : ConditionalTrait<KillsSelfInfo>, INotifyAddedToWorld, INotifyRemovedFromWorld, IActiveTick
 	{
 		int lifetime;
 
@@ -46,8 +46,18 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			// Actors can be created without being added to the world
 			// We want to make sure that this only triggers once they are inserted into the world
-			if (lifetime == 0 && self.IsInWorld)
+			if (!self.IsInWorld || self.IsDead)
+				return;
+
+			if (lifetime == 0)
 				self.World.AddFrameEndTask(w => Kill(self));
+			else
+				self.World.AddActiveTick(self, this);
+		}
+
+		protected override void TraitDisabled(Actor self)
+		{
+			self.World.RemoveActiveTick(this);
 		}
 
 		void INotifyAddedToWorld.AddedToWorld(Actor self)
@@ -56,16 +66,27 @@ namespace OpenRA.Mods.Common.Traits
 				TraitEnabled(self);
 		}
 
-		void ITick.Tick(Actor self)
+		void INotifyRemovedFromWorld.RemovedFromWorld(Actor self)
+		{
+			self.World.RemoveActiveTick(this);
+		}
+
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			if (!self.IsInWorld || self.IsDead || IsTraitDisabled)
+			{
+				self.World.RemoveActiveTick(this);
 				return;
+			}
 
 			if (!self.World.Map.Contains(self.Location))
 				return;
 
 			if (lifetime-- <= 0)
+			{
 				self.World.AddFrameEndTask(w => Kill(self));
+				self.World.RemoveActiveTick(this);
+			}
 		}
 
 		void Kill(Actor self)

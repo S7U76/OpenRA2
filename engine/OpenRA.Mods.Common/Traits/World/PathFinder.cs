@@ -52,15 +52,67 @@ namespace OpenRA.Mods.Common.Traits
 		/// computation effort - even if this means paths may be sub-optimal.
 		/// </summary>
 		const int DefaultHeuristicWeightPercentage = 125;
+		const int MaxDeferredPathSearchesPerTick = 96;
 
 		readonly World world;
 		PathFinderOverlay pathFinderOverlay;
 		Dictionary<Locomotor, HierarchicalPathFinder> hierarchicalPathFindersBlockedByNoneByLocomotor;
 		Dictionary<Locomotor, HierarchicalPathFinder> hierarchicalPathFindersBlockedByImmovableByLocomotor;
+		int budgetTick = -1;
+		int searchesThisTick;
 
 		public PathFinder(Actor self)
 		{
 			world = self.World;
+		}
+
+		internal bool TryConsumeTickPathBudget()
+		{
+			var tick = world.WorldTick;
+			if (budgetTick != tick)
+			{
+				budgetTick = tick;
+				searchesThisTick = 0;
+			}
+
+			if (searchesThisTick >= MaxDeferredPathSearchesPerTick)
+				return false;
+
+			searchesThisTick++;
+			return true;
+		}
+
+		internal static bool IsSurroundedOnGroundLayer(Actor self, Locomotor locomotor, CPos source, CPos target, BlockedByActor check, Actor ignoreActor)
+		{
+			if (source == target || source.Layer != 0 || (check != BlockedByActor.All && check != BlockedByActor.Stationary))
+				return false;
+
+			if (self.World.ActorMap is ActorMap)
+			{
+				var customLayers = self.World.GetCustomMovementLayers();
+				if (customLayers != null)
+				{
+					for (var i = 1; i < customLayers.Length; i++)
+					{
+						var layer = customLayers[i];
+						if (layer != null && layer.EnabledForLocomotor(locomotor.Info))
+						{
+							var entryCell = new CPos(source.X, source.Y, layer.Index);
+							if (layer.EntryMovementCost(locomotor.Info, entryCell) != PathGraph.MovementCostForUnreachableCell)
+								return false;
+						}
+					}
+				}
+			}
+
+			foreach (var dir in CVec.Directions)
+			{
+				var next = source + dir;
+				if (locomotor.MovementCostToEnterCell(self, source, next, check, ignoreActor) != PathGraph.MovementCostForUnreachableCell)
+					return false;
+			}
+
+			return true;
 		}
 
 		public (
@@ -204,7 +256,7 @@ namespace OpenRA.Mods.Common.Traits
 #if RA2_PATH_PROBE
 			using var sample = PathProbe.MeasureQuery(self);
 #endif
-			var sourcesList = sources.ToList();
+			var sourcesList = sources as IReadOnlyList<CPos> ?? sources.ToList();
 			if (sourcesList.Count == 0)
 				return NoPath;
 
@@ -231,17 +283,21 @@ namespace OpenRA.Mods.Common.Traits
 					return new List<CPos>(2) { target, source };
 				}
 
+				if (customCost == null && IsSurroundedOnGroundLayer(self, locomotor, source, target, check, ignoreActor))
+					return NoPath;
+
 				// Use a hierarchical path search, which performs a guided bidirectional search.
 				return GetHierarchicalPathFinder(locomotor, check, ignoreActor).FindPath(
 					self, source, target, check, DefaultHeuristicWeightPercentage, customCost, ignoreActor, laneBias, pathFinderOverlay);
 			}
 
+			var mutableSources = sourcesList as List<CPos> ?? sourcesList.ToList();
 			if (this is Ra2PathFinder && Ra2PathFinder.UsesGroundLocomotor(locomotor.Info))
-				sourcesList.Sort((left, right) => left.Bits.CompareTo(right.Bits));
+				mutableSources.Sort((left, right) => left.Bits.CompareTo(right.Bits));
 
 			// Use a hierarchical path search, which performs a guided unidirectional search.
 			return GetHierarchicalPathFinder(locomotor, check, ignoreActor).FindPath(
-				self, sourcesList, target, check, DefaultHeuristicWeightPercentage, customCost, ignoreActor, laneBias, pathFinderOverlay);
+				self, mutableSources, target, check, DefaultHeuristicWeightPercentage, customCost, ignoreActor, laneBias, pathFinderOverlay);
 		}
 
 		private protected HierarchicalPathFinder GetHierarchicalPathFinder(Locomotor locomotor, BlockedByActor check, Actor ignoreActor)

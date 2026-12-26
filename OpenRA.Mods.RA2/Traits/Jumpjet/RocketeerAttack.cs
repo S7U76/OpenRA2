@@ -16,6 +16,7 @@ using OpenRA.Activities;
 using OpenRA.Mods.Common;
 using OpenRA.Mods.Common.Traits;
 using OpenRA.Primitives;
+using OpenRA.Support;
 using OpenRA.Traits;
 
 namespace OpenRA.Mods.RA2.Traits
@@ -67,19 +68,26 @@ namespace OpenRA.Mods.RA2.Traits
 		{
 			if (movement.IsNativeStep)
 			{
-				var hasTarget = requestFrame == movement.NativeFrame && !IsTraitDisabled && firingTarget.IsValidFor(self);
-				var canFire = false;
-				if (hasTarget && firingVisible && !IsTraitPaused && movement.CanFire)
-					foreach (var armament in firingArmaments)
-						if (armament.ReadyForFiringCycle(self, firingTarget)) { canFire = true; break; }
+				var frame = movement.NativeFrame;
+				var hasTarget = requestFrame == frame && !IsTraitDisabled && firingTarget.IsValidFor(self);
 				var motion = movement.Motion;
-				var shot = firing.Tick(movement.NativeFrame, hasTarget, canFire, motion.Moving,
-					motion.State != JumpjetState.Grounded && motion.State != JumpjetState.Hovering,
-					motion.Speed / motion.MaximumSpeed);
-				if (firing.StartedThisTick) movement.FaceTarget(firingTarget.CenterPosition);
-				if (shot) DoAttack(self, firingTarget);
+				var state = motion.State;
+				var movingNow = state != JumpjetState.Grounded && state != JumpjetState.Hovering;
+				if (hasTarget || movingNow || firing.Pending || firing.Action != 0 || firing.Stage != 0)
+				{
+					var canFire = false;
+					if (hasTarget && firingVisible && !IsTraitPaused && movement.CanFire)
+						foreach (var armament in firingArmaments)
+							if (armament.ReadyForFiringCycle(self, firingTarget)) { canFire = true; break; }
+					var shot = firing.Tick(frame, hasTarget, canFire, motion.Moving,
+						movingNow, motion.Speed / motion.MaximumSpeed);
+					if (firing.StartedThisTick) movement.FaceTarget(firingTarget.CenterPosition);
+					if (shot) DoAttack(self, firingTarget);
+				}
 			}
-			base.Tick(self);
+
+			if (wasAiming != IsAiming)
+				base.Tick(self);
 		}
 
 		List<MiniYamlNode> IGameSaveTraitData.IssueTraitData(Actor self)
@@ -106,10 +114,19 @@ namespace OpenRA.Mods.RA2.Traits
 		{
 			return Poll(1, nativeInfo.AttackDelay, frame, random);
 		}
+		internal bool PollMission(int frame, MersenneTwister random)
+		{
+			return Poll(1, nativeInfo.AttackDelay, frame, random);
+		}
 		internal void LeaveAttackMission() { mission = -1; }
 		internal void OverrideMission(int value) { mission = value; }
 		internal bool PollMove(int frame, Func<int, int> random) { return Poll(2, nativeInfo.MoveDelay, frame, random); }
+		internal bool PollMove(int frame, MersenneTwister random) { return Poll(2, nativeInfo.MoveDelay, frame, random); }
 		internal bool PollGuard(int frame, Func<int, int> random)
+		{
+			return Poll(5, nativeInfo.GuardDelay, frame, random);
+		}
+		internal bool PollGuard(int frame, MersenneTwister random)
 		{
 			return Poll(5, nativeInfo.GuardDelay, frame, random);
 		}
@@ -119,6 +136,14 @@ namespace OpenRA.Mods.RA2.Traits
 			if (mission != value) { mission = value; nextMission = frame; }
 			if (frame < nextMission) return false;
 			nextMission = frame + delay + random(3);
+			return true;
+		}
+		bool Poll(int value, int delay, int frame, MersenneTwister random)
+		{
+			// Commence resets the timer only on a different mission; Override/Restore keep it.
+			if (mission != value) { mission = value; nextMission = frame; }
+			if (frame < nextMission) return false;
+			nextMission = frame + delay + random.Next(3);
 			return true;
 		}
 		public override Activity GetAttackActivity(Actor self, AttackSource source, in Target newTarget,
@@ -148,12 +173,39 @@ namespace OpenRA.Mods.RA2.Traits
 					yield return new JumpjetPosition(x / 256 * 256 + 128, y / 256 * 256 + 128, 0);
 				}
 		}
+
+		internal static bool TryFindSelectablePosition(World world, Actor self, Rocketeer movement, JumpjetPosition from, JumpjetPosition target, int range, int buildingRadius, out JumpjetPosition selected)
+		{
+			if (range >= 512) range -= 128;
+			var radius = Math.Max(0, (int)(range + buildingRadius - 281.6));
+			if (radius > 0 && radius < 255) radius = 255;
+			var direction = ((((JumpjetLocomotion.Direction(target, from) >> 7) + 1) >> 1) & 255);
+			for (; radius > 204.8; radius -= 256)
+			{
+				for (var i = 0; i < Angles.Length; i++)
+				{
+					var angle = ((short)((direction + Angles[i]) << 8) - 16383) * -9.587672516830327E-05;
+					var x = JumpjetMath.Position(target.X, JumpjetMath.Cos(angle) * radius);
+					var y = JumpjetMath.Position(target.Y, -JumpjetMath.Sin(angle) * radius);
+					var p = new JumpjetPosition(x / 256 * 256 + 128, y / 256 * 256 + 128, 0);
+					if (Rocketeer.CanSelectDestination(world, self, movement.Cell(p)))
+					{
+						selected = p;
+						return true;
+					}
+				}
+			}
+
+			selected = default;
+			return false;
+		}
 	}
 
 	sealed class RocketeerAttackActivity : Activity, IActivityNotifyStanceChanged
 	{
 		readonly Rocketeer movement;
 		readonly RocketeerAttack attack;
+		readonly RocketeerNativeTargets nativeTargets;
 		readonly bool allowMove, forceAttack;
 		readonly Color? color;
 		Target target, lastVisible;
@@ -165,6 +217,7 @@ namespace OpenRA.Mods.RA2.Traits
 		{
 			Passive = passive; this.restoring = restoring;
 			movement = self.Trait<Rocketeer>(); attack = self.Trait<RocketeerAttack>();
+			nativeTargets = passive ? self.Trait<RocketeerNativeTargets>() : null;
 			this.target = target; this.allowMove = allowMove; this.forceAttack = forceAttack; this.color = color;
 			var type = target.Type;
 			if (type != TargetType.Invalid && (type != TargetType.Actor || target.Actor.CanBeViewedByPlayer(self.Owner)))
@@ -178,20 +231,47 @@ namespace OpenRA.Mods.RA2.Traits
 			movement.ClearAim();
 			if (IsCanceling || attack.IsTraitDisabled) return true;
 			// Mission dispatch precedes the Techno targeting timer.
-			var guardDue = Passive && attack.PollGuard(movement.NativeFrame, self.World.SharedRandom.Next);
+			var guardDue = Passive && attack.PollGuard(movement.NativeFrame, self.World.SharedRandom);
 			target = target.Recalculate(self.Owner, out var hidden);
-			if (Passive) target = self.Trait<RocketeerNativeTargets>().Poll(target);
+			if (Passive) target = nativeTargets.Poll(target);
 			if (!hidden && target.IsValidFor(self)) lastVisible = Target.FromTargetPositions(target);
 			var current = hidden || !target.IsValidFor(self) ? lastVisible : target;
 			if (!current.IsValidFor(self)) return true;
-			var armaments = attack.ChooseArmamentsForTarget(target, forceAttack).ToArray();
-			if (armaments.Length == 0) return true;
-			var range = armaments.Max(a => a.MaxRange());
+			var cachedArmaments = attack.CachedArmaments;
+			var range = WDist.Zero;
+			var anyArmament = false;
+			if (cachedArmaments != null)
+			{
+				if (forceAttack || (target.Type != TargetType.Terrain && target.Type != TargetType.Invalid && !target.RequiresForceFire))
+				{
+					Player owner = null;
+					if (target.Type == TargetType.FrozenActor) owner = target.FrozenActor.Owner;
+					else if (target.Type == TargetType.Actor) owner = target.Actor.Owner;
+					for (var i = 0; i < cachedArmaments.Length; i++)
+					{
+						var a = cachedArmaments[i];
+						if (!attack.CanArmamentTarget(a, target, forceAttack, owner)) continue;
+						anyArmament = true;
+						var r = a.MaxRange();
+						if (r > range) range = r;
+					}
+				}
+			}
+			else
+			{
+				foreach (var a in attack.ChooseArmamentsForTarget(target, forceAttack))
+				{
+					anyArmament = true;
+					var r = a.MaxRange();
+					if (r > range) range = r;
+				}
+			}
+			if (!anyArmament) return true;
 			attack.SetFiringTarget(target, !hidden);
 			var inRange = RocketeerWeaponRange.Contains(self, current, range);
 			movement.Motion.HasTarget = true;
 			if (movement.Motion.State == JumpjetState.Grounded && (!Passive || guardDue)) movement.MoveTo(self.CenterPosition);
-			if (Passive ? guardDue : attack.PollMission(movement.NativeFrame, self.World.SharedRandom.Next))
+			if (Passive ? guardDue : attack.PollMission(movement.NativeFrame, self.World.SharedRandom))
 			{
 				if (!inRange && allowMove)
 				{
@@ -201,12 +281,9 @@ namespace OpenRA.Mods.RA2.Traits
 						var dimensions = target.Actor.Info.TraitInfo<BuildingInfo>().Dimensions;
 						radius = (dimensions.X + dimensions.Y) * 64;
 					}
-					foreach (var p in JumpjetAttackApproach.Positions(movement.Motion.Position, movement.NativeCoordinates(Rocketeer.FromWorld(current.CenterPosition)), range.Length / 4, radius))
-					{
-						var cell = movement.Cell(p);
-						if (!Rocketeer.CanSelectDestination(self.World, self, cell)) continue;
-						movement.MoveTo(movement.WorldPosition(p)); break;
-					}
+					if (JumpjetAttackApproach.TryFindSelectablePosition(self.World, self, movement, movement.Motion.Position,
+						movement.NativeCoordinates(Rocketeer.FromWorld(current.CenterPosition)), range.Length / 4, radius, out var selectedPos))
+						movement.MoveTo(movement.WorldPosition(selectedPos));
 				}
 			}
 			if (!movement.CanFire) return false;
@@ -226,6 +303,7 @@ namespace OpenRA.Mods.RA2.Traits
 			if (!forceAttack && newStance < oldStance) Cancel(self);
 		}
 		public override IEnumerable<Target> GetTargets(Actor self) { yield return target; }
+		public override bool TargetsActor(Actor self, Actor target) { return this.target.Type == TargetType.Actor && this.target.Actor == target; }
 		public override IEnumerable<TargetLineNode> TargetLineNodes(Actor self) { if (color.HasValue) yield return new TargetLineNode(target, color.Value); }
 	}
 }

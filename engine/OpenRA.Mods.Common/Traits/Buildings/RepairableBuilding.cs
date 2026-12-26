@@ -63,7 +63,7 @@ namespace OpenRA.Mods.Common.Traits
 		public override object Create(ActorInitializer init) { return new RepairableBuilding(init.Self, this); }
 	}
 
-	public class RepairableBuilding : ConditionalTrait<RepairableBuildingInfo>, ITick
+	public class RepairableBuilding : ConditionalTrait<RepairableBuildingInfo>, IActiveTick
 	{
 		readonly IHealth health;
 		readonly Predicate<Player> isNotActiveAlly;
@@ -105,6 +105,25 @@ namespace OpenRA.Mods.Common.Traits
 				self.RevokeCondition(repairTokens.Pop());
 		}
 
+		bool NeedsActiveTick => !IsTraitDisabled && (Repairers.Count > 0 || remainingTicks > 0 || RepairActive);
+
+		protected override void TraitEnabled(Actor self)
+		{
+			if (NeedsActiveTick)
+				self.World.AddActiveTick(self, this);
+		}
+
+		protected override void TraitDisabled(Actor self)
+		{
+			if (RepairActive && Info.CancelWhenDisabled)
+			{
+				Repairers.Clear();
+				UpdateCondition(self);
+			}
+
+			self.World.RemoveActiveTick(this);
+		}
+
 		public void RepairBuilding(Actor self, Player player)
 		{
 			if (IsTraitDisabled || !self.AppearsFriendlyTo(player.PlayerActor))
@@ -114,11 +133,14 @@ namespace OpenRA.Mods.Common.Traits
 			if (Repairers.Remove(player))
 			{
 				UpdateCondition(self);
-				if (!Repairers.Any())
+				if (Repairers.Count == 0)
 				{
 					Game.Sound.PlayNotification(self.World.Map.Rules, player, "Speech", Info.RepairingStoppedNotification, player.Faction.InternalName);
 					TextNotificationsManager.AddTransientLine(Info.RepairingStoppedTextNotification, self.Owner);
 				}
+
+				if (!NeedsActiveTick)
+					self.World.RemoveActiveTick(this);
 
 				return;
 			}
@@ -133,9 +155,10 @@ namespace OpenRA.Mods.Common.Traits
 			TextNotificationsManager.AddTransientLine(Info.RepairingTextNotification, self.Owner);
 
 			UpdateCondition(self);
+			self.World.AddActiveTick(self, this);
 		}
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			if (IsTraitDisabled)
 			{
@@ -145,6 +168,7 @@ namespace OpenRA.Mods.Common.Traits
 					UpdateCondition(self);
 				}
 
+				self.World.RemoveActiveTick(this);
 				return;
 			}
 
@@ -157,6 +181,7 @@ namespace OpenRA.Mods.Common.Traits
 				if (Repairers.Count == 0)
 				{
 					RepairActive = false;
+					self.World.RemoveActiveTick(this);
 					return;
 				}
 
@@ -169,7 +194,10 @@ namespace OpenRA.Mods.Common.Traits
 				var cost = Math.Max(1, (int)((long)hpToRepair * Info.RepairPercent * buildingValue / (health.MaxHP * 100L)));
 
 				// TakeCash will return false if the player can't pay, and will stop him from contributing this Tick
-				var activePlayers = Repairers.Count(player => player.PlayerActor.Trait<PlayerResources>().TakeCash(cost, true));
+				var activePlayers = 0;
+				for (var i = 0; i < Repairers.Count; i++)
+					if (Repairers[i].PlayerActor.Trait<PlayerResources>().TakeCash(cost, true))
+						activePlayers++;
 
 				RepairActive = activePlayers > 0;
 
@@ -194,6 +222,7 @@ namespace OpenRA.Mods.Common.Traits
 					Repairers.Clear();
 					RepairActive = false;
 					UpdateCondition(self);
+					self.World.RemoveActiveTick(this);
 					return;
 				}
 

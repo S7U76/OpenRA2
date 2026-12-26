@@ -29,7 +29,8 @@ namespace OpenRA
 	public sealed class World : IDisposable
 	{
 		internal readonly TraitDictionary TraitDict = new();
-		readonly SortedDictionary<uint, Actor> actors = new();
+		readonly Dictionary<uint, Actor> actors = new();
+		readonly List<Actor> actorList = new();
 		bool actorSyncHashValid;
 		int actorSyncHash, actorSyncHashCount;
 		readonly List<IEffect> effects = new();
@@ -39,6 +40,77 @@ namespace OpenRA
 		readonly ModData modData;
 
 		readonly Queue<Action<World>> frameEndActions = new();
+		readonly List<(Actor Actor, IActiveTick Trait)> activeTicks = new();
+		readonly Dictionary<IActiveTick, bool> activeTickState = new();
+		bool activeTicksDirty;
+
+		public void AddActiveTick(Actor actor, IActiveTick trait)
+		{
+			if (activeTickState == null)
+				return;
+
+			if (activeTickState.TryGetValue(trait, out var isActive))
+			{
+				if (!isActive)
+					activeTickState[trait] = true;
+
+				return;
+			}
+
+			activeTickState.Add(trait, true);
+			activeTicks.Add((actor, trait));
+		}
+
+		public void RemoveActiveTick(IActiveTick trait)
+		{
+			if (activeTickState != null && activeTickState.TryGetValue(trait, out var isActive) && isActive)
+			{
+				activeTickState[trait] = false;
+				activeTicksDirty = true;
+			}
+		}
+
+		void TickActive()
+		{
+			var count = activeTicks.Count;
+			for (var i = 0; i < count; i++)
+			{
+				var entry = activeTicks[i];
+				if (activeTicksDirty && (!activeTickState.TryGetValue(entry.Trait, out var isActive) || !isActive))
+					continue;
+
+				if (entry.Actor.Disposed)
+				{
+					activeTickState[entry.Trait] = false;
+					activeTicksDirty = true;
+					continue;
+				}
+
+				entry.Trait.ActiveTick(entry.Actor);
+			}
+
+			if (!activeTicksDirty)
+				return;
+
+			var write = 0;
+			for (var read = 0; read < activeTicks.Count; read++)
+			{
+				var entry = activeTicks[read];
+				if (activeTickState.TryGetValue(entry.Trait, out var isActive) && isActive && !entry.Actor.Disposed)
+				{
+					if (write != read)
+						activeTicks[write] = entry;
+					write++;
+				}
+				else
+					activeTickState.Remove(entry.Trait);
+			}
+
+			if (write < activeTicks.Count)
+				activeTicks.RemoveRange(write, activeTicks.Count - write);
+
+			activeTicksDirty = false;
+		}
 
 		public readonly GameSpeed GameSpeed;
 
@@ -345,6 +417,24 @@ namespace OpenRA
 		{
 			a.IsInWorld = true;
 			actors.Add(a.ActorID, a);
+			if (actorList.Count == 0 || actorList[^1].ActorID < a.ActorID)
+				actorList.Add(a);
+			else
+			{
+				var lo = 0;
+				var hi = actorList.Count;
+				while (lo < hi)
+				{
+					var mid = (lo + hi) >> 1;
+					if (actorList[mid].ActorID < a.ActorID)
+						lo = mid + 1;
+					else
+						hi = mid;
+				}
+
+				actorList.Insert(lo, a);
+			}
+
 			actorSyncHashValid = false;
 			ActorAdded(a);
 
@@ -356,7 +446,27 @@ namespace OpenRA
 		{
 			a.IsInWorld = false;
 			if (actors.Remove(a.ActorID))
+			{
+				var lo = 0;
+				var hi = actorList.Count - 1;
+				while (lo <= hi)
+				{
+					var mid = (lo + hi) >> 1;
+					var id = actorList[mid].ActorID;
+					if (id == a.ActorID)
+					{
+						actorList.RemoveAt(mid);
+						break;
+					}
+
+					if (id < a.ActorID)
+						lo = mid + 1;
+					else
+						hi = mid - 1;
+				}
+
 				actorSyncHashValid = false;
+			}
 
 			ActorRemoved(a);
 
@@ -458,10 +568,15 @@ namespace OpenRA
 				WorldTick++;
 
 				using (new PerfSample("tick_actors"))
-					foreach (var a in actors.Values)
-						a.Tick();
+				{
+					for (var i = 0; i < actorList.Count; i++)
+						actorList[i].Tick();
+				}
 
-				ApplyToActorsWithTraitTimed<ITick>((actor, trait) => trait.Tick(actor), "Trait");
+				TraitDict.TickAll();
+
+				if (activeTicks.Count > 0)
+					TickActive();
 
 				effects.DoTimed(e => e.Tick(this), "Effect");
 			}
@@ -480,7 +595,7 @@ namespace OpenRA
 			ScreenMap.TickRender();
 		}
 
-		public IEnumerable<Actor> Actors => actors.Values;
+		public IEnumerable<Actor> Actors => actorList;
 		public IEnumerable<IEffect> Effects => effects;
 		public IEnumerable<IEffect> UnpartitionedEffects => unpartitionedEffects;
 		public IEnumerable<ISync> SyncedEffects => syncedEffects;
@@ -563,6 +678,11 @@ namespace OpenRA
 			return TraitDict.ActorsHavingTrait(predicate);
 		}
 
+		public bool HasAnyTrait<T>()
+		{
+			return TraitDict.HasAny<T>();
+		}
+
 		public void OnPlayerWinStateChanged(Player player)
 		{
 			var pi = gameInfo.GetPlayer(player);
@@ -628,8 +748,8 @@ namespace OpenRA
 			ModelCache.Dispose();
 
 			// Dispose newer actors first, and the world actor last
-			foreach (var a in actors.Values.Reverse())
-				a.Dispose();
+			for (var i = actorList.Count - 1; i >= 0; i--)
+				actorList[i].Dispose();
 
 			// Actor disposals are done in a FrameEndTask
 			while (frameEndActions.Count != 0)

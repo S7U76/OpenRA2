@@ -24,7 +24,7 @@ namespace OpenRA.Mods.RA2.Traits
 		public override object Create(ActorInitializer init) => new Ra2IvanBomb();
 	}
 
-	public sealed class Ra2IvanBomb : ITick, INotifyKilled, IRenderAnnotations, ISync
+	public sealed class Ra2IvanBomb : IActiveTick, INotifyKilled, IRenderAnnotations, ISync
 	{
 		// Classic RA2: store a frame deadline and expire strictly after it.
 		const int Fuse = 450;
@@ -46,12 +46,19 @@ namespace OpenRA.Mods.RA2.Traits
 			planter = source;
 			plantedAt = host.World.WorldTick;
 			detonation = weapon;
+			host.World.AddActiveTick(host, this);
 			return true;
 		}
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
-			if (planter != null && self.IsInWorld && self.World.WorldTick > plantedAt + Fuse)
+			if (planter == null)
+			{
+				self.World.RemoveActiveTick(this);
+				return;
+			}
+
+			if (self.IsInWorld && self.World.WorldTick > plantedAt + Fuse)
 				Detonate(self);
 		}
 
@@ -67,6 +74,7 @@ namespace OpenRA.Mods.RA2.Traits
 			planter = null;
 			plantedAt = 0;
 			detonation = null;
+			self.World.RemoveActiveTick(this);
 
 			if (self.IsInWorld)
 				weapon.Impact(Target.FromPos(self.CenterPosition), source);

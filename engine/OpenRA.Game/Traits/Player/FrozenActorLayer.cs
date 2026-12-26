@@ -46,6 +46,45 @@ namespace OpenRA.Traits
 		public Player Owner { get; private set; }
 		public BitSet<TargetableType> TargetTypes { get; private set; }
 		public IEnumerable<WPos> TargetablePositions => targetablePositions;
+		public bool HasSimpleCenterTargetablePosition => targetablePositions.Count == 1 && targetablePositions[0] == CenterPosition;
+
+		public bool IsAnyTargetablePositionInRange(WPos origin, WDist range)
+		{
+			var rangeSq = range.LengthSquared;
+			var count = targetablePositions.Count;
+			for (var i = 0; i < count; i++)
+				if ((targetablePositions[i] - origin).HorizontalLengthSquared <= rangeSq)
+					return true;
+
+			return false;
+		}
+
+		public WPos ClosestTargetablePosition(WPos origin)
+		{
+			var count = targetablePositions.Count;
+			if (count == 0)
+				return WPos.Zero;
+
+			var bestPos = targetablePositions[0];
+			var bestDistSq = (bestPos - origin).LengthSquared;
+			for (var i = 1; i < count; i++)
+			{
+				var p = targetablePositions[i];
+				var distSq = (p - origin).LengthSquared;
+				if (distSq < bestDistSq)
+				{
+					bestDistSq = distSq;
+					bestPos = p;
+				}
+			}
+
+			return bestPos;
+		}
+
+		internal WPos[] CopyTargetablePositions()
+		{
+			return targetablePositions.ToArray();
+		}
 
 		public ITooltipInfo TooltipInfo { get; private set; }
 		public Player TooltipOwner { get; private set; }
@@ -455,6 +494,8 @@ namespace OpenRA.Traits
 			// Player-actor render traits don't require screen bounds
 			yield break;
 		}
+
+		public bool HasFrozenActors => frozenActorsById.Count > 0;
 
 		public FrozenActor FromID(uint id)
 		{

@@ -57,6 +57,12 @@ namespace OpenRA.Mods.RA2.Traits.Render
 		[Desc("RA2 art.ini TurretOffset in leptons along the hull's local forward axis.")]
 		public readonly int TurretOffset = 0;
 
+		[Desc("Optional pivot offset in RA2 leptons along the turret's own forward axis (centers off-origin turret VXLs on their pedestal).")]
+		public readonly int TurretPivotOffset = 0;
+
+		[Desc("Animate multi-frame turret HVA (e.g. spinning Gattling barrels) while firing.")]
+		public readonly bool AnimateTurretWhileFiring = false;
+
 		[Desc("Number of quantized facings on flat ground (32 = stock RA2, 64 = extra smooth).")]
 		public readonly int Facings = 64;
 
@@ -181,7 +187,9 @@ namespace OpenRA.Mods.RA2.Traits.Render
 
 			if (!string.IsNullOrEmpty(info.Turret) || !string.IsNullOrEmpty(info.Barrel))
 			{
-				var turretOffsetPx = visualOffset + Ra2VoxelMath.ProjectTurretOffsetPx(info.TurretOffset, bodyFacing, 0);
+				var turretOffsetPx = visualOffset
+					+ Ra2VoxelMath.ProjectTurretOffsetPx(info.TurretOffset, bodyFacing, 0)
+					+ Ra2VoxelMath.ProjectTurretOffsetPx(info.TurretPivotOffset, turretFacing, 0);
 				var barrelOver = Ra2VoxelMath.DrawBarrelOverTurret(turretFacing);
 				var turretSprite = !string.IsNullOrEmpty(info.Turret)
 					? rendererWorld.GetSprite(info.Turret, 0, turretFacing, info.Facings, 0, false)
@@ -218,7 +226,9 @@ namespace OpenRA.Mods.RA2.Traits.Render
 
 			if (!string.IsNullOrEmpty(info.Turret) || !string.IsNullOrEmpty(info.Barrel))
 			{
-				var turretOffsetPx = visualOffset + Ra2VoxelMath.ProjectTurretOffsetPx(info.TurretOffset, bodyFacing, 0);
+				var turretOffsetPx = visualOffset
+					+ Ra2VoxelMath.ProjectTurretOffsetPx(info.TurretOffset, bodyFacing, 0)
+					+ Ra2VoxelMath.ProjectTurretOffsetPx(info.TurretPivotOffset, turretFacing, 0);
 				if (!string.IsNullOrEmpty(info.Turret))
 				{
 					var turretSprite = rendererWorld.GetSprite(info.Turret, 0, turretFacing, info.Facings, 0, false);
@@ -244,7 +254,7 @@ namespace OpenRA.Mods.RA2.Traits.Render
 	}
 
 	public sealed class WithRa2VoxelUnit : ConditionalTrait<WithRa2VoxelUnitInfo>,
-		IRender, IAutoMouseBounds, IBodyMouseBounds, ITick, IDockClientBody,
+		IRender, IAutoMouseBounds, IBodyMouseBounds, IActiveTick, IDockClientBody,
 		INotifyOwnerChanged, INotifyEffectiveOwnerChanged
 	{
 		readonly Ra2VoxelRendererWorld rendererWorld;
@@ -256,6 +266,7 @@ namespace OpenRA.Mods.RA2.Traits.Render
 		Ra2SquidParasiteVictim squidVictim;
 		Armament[] armaments;
 		IReloadModifier[] reloadModifiers;
+		YrGattling yrGattling;
 		string cachedPaletteName;
 		PaletteReference cachedPalette;
 		bool isDocked;
@@ -263,6 +274,9 @@ namespace OpenRA.Mods.RA2.Traits.Render
 		int animTick;
 		int animFrame;
 		int frameCount = -1;
+		int turretAnimTick;
+		int turretAnimFrame;
+		int turretFrameCount = -1;
 
 		public WithRa2VoxelUnit(ActorInitializer init, WithRa2VoxelUnitInfo info)
 			: base(info)
@@ -284,9 +298,15 @@ namespace OpenRA.Mods.RA2.Traits.Render
 				armaments = self.TraitsImplementing<Armament>().ToArray();
 				reloadModifiers = self.TraitsImplementing<IReloadModifier>().ToArray();
 			}
+
+			if (Info.AnimateTurretWhileFiring)
+				yrGattling = self.TraitOrDefault<YrGattling>();
+
+			if (Info.AnimateInAir || armaments != null || Info.AnimateTurretWhileFiring)
+				self.World.AddActiveTick(self, this);
 		}
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			if (IsTraitDisabled)
 				return;
@@ -317,11 +337,46 @@ namespace OpenRA.Mods.RA2.Traits.Render
 
 			if (armaments != null)
 			{
-				var arm = armaments.FirstOrDefault(a => !a.IsTraitDisabled);
-				var reload = arm == null ? 0 : Util.ApplyPercentageModifiers(
-					arm.Weapon.ReloadDelay,
-					reloadModifiers.Select(m => m.GetReloadModifier()).ToArray());
-				chargeStage = arm == null ? 0 : Ra2PrismMath.ChargeStage(arm.FireDelay, reload);
+				Armament arm = null;
+				for (var i = 0; i < armaments.Length; i++)
+				{
+					if (!armaments[i].IsTraitDisabled)
+					{
+						arm = armaments[i];
+						break;
+					}
+				}
+
+				if (arm == null || arm.FireDelay <= 0)
+					chargeStage = 0;
+				else
+				{
+					var reload = (decimal)arm.Weapon.ReloadDelay;
+					for (var i = 0; i < reloadModifiers.Length; i++)
+						reload *= reloadModifiers[i].GetReloadModifier() / 100m;
+					chargeStage = Ra2PrismMath.ChargeStage(arm.FireDelay, (int)reload);
+				}
+			}
+
+			if (Info.AnimateTurretWhileFiring && !string.IsNullOrEmpty(CurrentTurretName))
+			{
+				if (yrGattling != null && yrGattling.IsSpinning)
+				{
+					if (turretFrameCount < 0)
+						turretFrameCount = Math.Max(1, rendererWorld.GetFrameCount(CurrentTurretName));
+
+					var stepTicks = yrGattling.Stage >= 2 ? 1 : yrGattling.Stage == 1 ? 2 : 3;
+					if (turretFrameCount > 1 && ++turretAnimTick >= stepTicks)
+					{
+						turretAnimTick = 0;
+						turretAnimFrame = (turretAnimFrame + 1) % turretFrameCount;
+					}
+				}
+				else
+				{
+					turretAnimTick = 0;
+					turretAnimFrame = 0;
+				}
 			}
 		}
 
@@ -424,7 +479,7 @@ namespace OpenRA.Mods.RA2.Traits.Render
 
 			return BuildRenderables(
 				rendererWorld, Info, CurrentBodyName, CurrentTurretName, animFrame,
-				pos, groundPos, height, bodyFacing, turretFacing, rampIndex, pitch, roll, palette);
+				pos, groundPos, height, bodyFacing, turretFacing, rampIndex, pitch, roll, palette, turretAnimFrame);
 		}
 
 		IEnumerable<Rectangle> IRender.ScreenBounds(Actor self, WorldRenderer wr)
@@ -503,7 +558,8 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			byte rampIndex,
 			WAngle pitch,
 			WAngle roll,
-			PaletteReference palette)
+			PaletteReference palette,
+			int turretFrame = 0)
 		{
 			var facings = rampIndex == 0 ? info.Facings : info.RampFacings;
 			var visualOffset = info.VisualOffset;
@@ -541,14 +597,16 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			if (!hasTurret && !hasBarrel)
 				yield break;
 
-			var turretOffsetPx = visualOffset + Ra2VoxelMath.ProjectTurretOffsetPx(info.TurretOffset, bodyFacing, rampIndex);
+			var turretOffsetPx = visualOffset
+				+ Ra2VoxelMath.ProjectTurretOffsetPx(info.TurretOffset, bodyFacing, rampIndex)
+				+ Ra2VoxelMath.ProjectTurretOffsetPx(info.TurretPivotOffset, turretFacing, rampIndex);
 			var barrelOverTurret = Ra2VoxelMath.DrawBarrelOverTurret(turretFacing);
 
 			var turretSprite = hasTurret
-				? rendererWorld.GetSprite(turretName, 0, turretFacing, facings, rampIndex, false, pitch, roll)
+				? rendererWorld.GetSprite(turretName, turretFrame, turretFacing, facings, rampIndex, false, pitch, roll)
 				: null;
 			var barrelSprite = hasBarrel
-				? rendererWorld.GetSprite(info.Barrel, 0, turretFacing, facings, rampIndex, false, pitch, roll)
+				? rendererWorld.GetSprite(info.Barrel, turretFrame, turretFacing, facings, rampIndex, false, pitch, roll)
 				: null;
 
 			if (barrelOverTurret)

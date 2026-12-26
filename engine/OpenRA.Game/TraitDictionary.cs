@@ -14,9 +14,15 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenRA.Primitives;
 using OpenRA.Support;
+using OpenRA.Traits;
 
 namespace OpenRA
 {
+	public interface ITraitVisitor<in T>
+	{
+		bool Visit(T trait);
+	}
+
 	/// <summary>
 	/// Provides efficient ways to query a set of actors by their traits.
 	/// </summary>
@@ -88,6 +94,26 @@ namespace OpenRA
 			return InnerGet<T>().GetMultiple(actor.ActorID);
 		}
 
+		public void ApplyTo<T, TState>(Actor actor, TState state, Action<T, TState> action)
+		{
+			CheckDestroyed(actor);
+			if (traits.TryGetValue(typeof(T), out var container))
+				((TraitContainer<T>)container).ApplyTo(actor.ActorID, state, action);
+		}
+
+		public void VisitTraits<T, TVisitor>(Actor actor, ref TVisitor visitor)
+			where TVisitor : struct, ITraitVisitor<T>
+		{
+			CheckDestroyed(actor);
+			if (traits.TryGetValue(typeof(T), out var container))
+				((TraitContainer<T>)container).Visit(actor.ActorID, ref visitor);
+		}
+
+		public bool HasAny<T>()
+		{
+			return traits.TryGetValue(typeof(T), out var container) && container.HasAny;
+		}
+
 		public IEnumerable<TraitPair<T>> ActorsWithTrait<T>()
 		{
 			return InnerGet<T>().All();
@@ -122,12 +148,23 @@ namespace OpenRA
 			InnerGet<T>().ApplyToAllTimed(action, text);
 		}
 
+		public void TickAll()
+		{
+			var container = InnerGet<ITick>();
+			var start = PerfTickLogger.GetTimestamp();
+			if (start == PerfTickLogger.TimestampDisabled)
+				container.TickAllFast();
+			else
+				container.ApplyToAllTimed((actor, trait) => trait.Tick(actor), "Trait");
+		}
+
 		interface ITraitContainer
 		{
 			bool Add(Actor actor, object trait);
 			void RemoveActor(uint actor);
 
 			int Queries { get; }
+			bool HasAny { get; }
 		}
 
 		sealed class TraitContainer<T> : ITraitContainer
@@ -156,8 +193,11 @@ namespace OpenRA
 			readonly Dictionary<uint, ActorTraits> actors = new();
 			ActorTraits first, last;
 			int version;
+			(Actor Actor, ITick Trait, int TraitIndex)[] tickCache;
+			int tickCacheVersion = -1;
 
 			public int Queries { get; private set; }
+			public bool HasAny => actors.Count > 0;
 
 			public bool Add(Actor actor, object trait)
 			{
@@ -219,7 +259,34 @@ namespace OpenRA
 			{
 				// PERF: Custom enumerator for efficiency - using `yield` is slower.
 				++Queries;
+				if (actors.Count == 0 || !actors.ContainsKey(actor))
+					return Array.Empty<T>();
+
 				return new MultipleEnumerable(this, actor);
+			}
+
+			public void ApplyTo<TState>(uint actor, TState state, Action<T, TState> action)
+			{
+				++Queries;
+				if (!actors.TryGetValue(actor, out var entry))
+					return;
+
+				var count = entry.Count;
+				for (var i = 0; i < count; i++)
+					action(entry[i], state);
+			}
+
+			public void Visit<TVisitor>(uint actor, ref TVisitor visitor)
+				where TVisitor : struct, ITraitVisitor<T>
+			{
+				++Queries;
+				if (!actors.TryGetValue(actor, out var entry))
+					return;
+
+				var count = entry.Count;
+				for (var i = 0; i < count; i++)
+					if (!visitor.Visit(entry[i]))
+						return;
 			}
 
 			sealed class MultipleEnumerable : IEnumerable<T>
@@ -409,9 +476,99 @@ namespace OpenRA
 				}
 			}
 
+			void RebuildTickCache()
+			{
+				var total = 0;
+				for (var node = first; node != null; node = node.Next)
+					total += node.Count;
+
+				if (tickCache == null || tickCache.Length != total)
+					tickCache = total == 0 ? Array.Empty<(Actor, ITick, int)>() : new (Actor, ITick, int)[total];
+
+				var idx = 0;
+				for (var node = first; node != null; node = node.Next)
+				{
+					var actor = node.Actor;
+					var count = node.Count;
+					for (var i = 0; i < count; i++)
+						tickCache[idx++] = (actor, (ITick)(object)node[i], i);
+				}
+
+				tickCacheVersion = version;
+			}
+
+			public void TickAllFast()
+			{
+				if (tickCacheVersion != version)
+					RebuildTickCache();
+
+				var cache = tickCache;
+				var len = cache.Length;
+				var capturedVersion = version;
+				for (var idx = 0; idx < len; idx++)
+				{
+					var entry = cache[idx];
+					entry.Trait.Tick(entry.Actor);
+					if (version != capturedVersion)
+					{
+						TickAllResync(entry.Actor.ActorID, entry.TraitIndex + 1);
+						return;
+					}
+				}
+			}
+
+			void TickAllResync(uint lastActorId, int startTraitIndex)
+			{
+				var capturedVersion = version;
+				ActorTraits current;
+				var startIndex = startTraitIndex;
+				if (!actors.TryGetValue(lastActorId, out current))
+				{
+					current = first;
+					while (current != null && current.Actor.ActorID <= lastActorId)
+						current = current.Next;
+					startIndex = 0;
+				}
+
+				while (current != null)
+				{
+					var actor = current.Actor;
+					var count = current.Count;
+					for (var i = startIndex; i < count; i++)
+					{
+						((ITick)(object)current[i]).Tick(actor);
+						if (version != capturedVersion)
+						{
+							var actorId = actor.ActorID;
+							capturedVersion = version;
+							if (!actors.TryGetValue(actorId, out current))
+							{
+								current = first;
+								while (current != null && current.Actor.ActorID <= actorId)
+									current = current.Next;
+								startIndex = 0;
+								goto next_actor;
+							}
+
+							count = current.Count;
+						}
+					}
+
+					current = current.Next;
+					startIndex = 0;
+				next_actor: ;
+				}
+			}
+
 			public void ApplyToAllTimed(Action<Actor, T> action, string text)
 			{
 				var start = PerfTickLogger.GetTimestamp();
+				if (start == PerfTickLogger.TimestampDisabled)
+				{
+					ApplyToAll(action);
+					return;
+				}
+
 				var entries = new AllEnumerator(this);
 				while (entries.MoveNext())
 				{

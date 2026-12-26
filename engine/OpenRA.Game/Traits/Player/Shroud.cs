@@ -80,19 +80,35 @@ namespace OpenRA.Traits
 		public int RevealedCells { get; private set; }
 
 		enum ShroudCellType : byte { Shroud, Fog, Visible }
-		sealed class ShroudSource
+		readonly struct ShroudSource
 		{
 			public readonly SourceType Type;
 			public readonly PPos[] ProjectedCells;
+			public readonly int[] PrevalidatedIndices;
+			public readonly int Count;
 			public readonly bool HasShroudCell;
 
-			public ShroudSource(SourceType type, PPos[] projectedCells, bool hasShroudCell)
+			public ShroudSource(SourceType type, PPos[] projectedCells, int count, bool hasShroudCell)
 			{
 				Type = type;
 				ProjectedCells = projectedCells;
+				PrevalidatedIndices = null;
+				Count = count;
 				HasShroudCell = hasShroudCell;
 			}
+
+			public ShroudSource(SourceType type, int[] prevalidatedIndices, int count)
+			{
+				Type = type;
+				ProjectedCells = null;
+				PrevalidatedIndices = prevalidatedIndices;
+				Count = count;
+				HasShroudCell = count > 0;
+			}
 		}
+
+		[ThreadStatic]
+		static List<PPos> scratchRa2Cells;
 
 		// Visible is not a super set of Explored. IsExplored may return false even if IsVisible returns true.
 		[Flags]
@@ -343,7 +359,8 @@ namespace OpenRA.Traits
 			var unitLevel = pos.Z / heightStep;
 			var maxDistSq = (radiusCells + 1) * (radiusCells + 1);
 
-			var result = new List<PPos>((2 * radiusCells + 1) * (2 * radiusCells + 1));
+			var result = scratchRa2Cells ??= new List<PPos>((2 * radiusCells + 1) * (2 * radiusCells + 1));
+			result.Clear();
 			for (var dx = -radiusCells; dx <= radiusCells; dx++)
 			{
 				var dxSq = dx * dx;
@@ -367,14 +384,178 @@ namespace OpenRA.Traits
 			return result.ToArray();
 		}
 
+		public static int FillRa2ProjectedCellsInRange(Map map, WPos pos, int radiusCells, int maxHeightDelta, ref PPos[] buffer)
+		{
+			if (radiusCells <= 0)
+				return 0;
+
+			var projectedPos = pos - new WVec(0, pos.Z, pos.Z);
+			var projectedCell = map.CellContaining(projectedPos);
+			var heightStep = map.Grid.Type == MapGridType.RectangularIsometric ? 724 : 512;
+			var unitLevel = pos.Z / heightStep;
+			var maxDistSq = (radiusCells + 1) * (radiusCells + 1);
+
+			var maxCells = (2 * radiusCells + 1) * (2 * radiusCells + 1);
+			if (buffer == null || buffer.Length < maxCells)
+				buffer = new PPos[maxCells];
+
+			var count = 0;
+			for (var dx = -radiusCells; dx <= radiusCells; dx++)
+			{
+				var dxSq = dx * dx;
+				for (var dy = -radiusCells; dy <= radiusCells; dy++)
+				{
+					if (dxSq + dy * dy >= maxDistSq)
+						continue;
+
+					var c = new CPos(projectedCell.X + dx, projectedCell.Y + dy);
+					var puv = (PPos)c.ToMPos(map);
+					if (!map.ContainsShroudCell(puv))
+						continue;
+
+					if (maxHeightDelta >= 0 && map.ProjectedHeight(puv) >= unitLevel + maxHeightDelta)
+						continue;
+
+					buffer[count++] = puv;
+				}
+			}
+
+			return count;
+		}
+
+		public static int FillRa2ProjectedCellIndices(Map map, WPos pos, int radiusCells, int maxHeightDelta, ref int[] buffer)
+		{
+			if (radiusCells <= 0)
+				return 0;
+
+			var projectedPos = pos - new WVec(0, pos.Z, pos.Z);
+			var projectedCell = map.CellContaining(projectedPos);
+			var heightStep = map.Grid.Type == MapGridType.RectangularIsometric ? 724 : 512;
+			var unitLevel = pos.Z / heightStep;
+			var maxDistSq = (radiusCells + 1) * (radiusCells + 1);
+			var gridType = map.Grid.Type;
+			var mapWidth = map.MapSize.X;
+			var checkHeight = maxHeightDelta >= 0 && map.MaxProjectedHeight >= unitLevel + maxHeightDelta;
+			var heightLimit = unitLevel + maxHeightDelta;
+
+			var maxCells = (2 * radiusCells + 1) * (2 * radiusCells + 1);
+			if (buffer == null || buffer.Length < maxCells)
+				buffer = new int[maxCells];
+
+			var count = 0;
+			for (var dx = -radiusCells; dx <= radiusCells; dx++)
+			{
+				var dxSq = dx * dx;
+				var cx = projectedCell.X + dx;
+				for (var dy = -radiusCells; dy <= radiusCells; dy++)
+				{
+					if (dxSq + dy * dy >= maxDistSq)
+						continue;
+
+					var puv = (PPos)new CPos(cx, projectedCell.Y + dy).ToMPos(gridType);
+					if (!map.ContainsShroudCell(puv))
+						continue;
+
+					if (checkHeight && map.ProjectedHeight(puv) >= heightLimit)
+						continue;
+
+					buffer[count++] = puv.V * mapWidth + puv.U;
+				}
+			}
+
+			return count;
+		}
+
+		public void AddPrevalidatedSource(object key, SourceType type, int[] indices, int count)
+		{
+			if (sources.ContainsKey(key))
+				throw new InvalidOperationException("Attempting to add duplicate shroud source");
+
+			if (count > 0)
+			{
+				anyCellTouched = true;
+				switch (type)
+				{
+					case SourceType.PassiveVisibility:
+						passiveVisibilityEnabled = true;
+						if (!info.Ra2ShroudBehavior)
+						{
+							for (var i = 0; i < count; i++)
+							{
+								var index = indices[i];
+								MarkTouched(index);
+								passiveVisibleCount[index]++;
+								explored[index] = true;
+							}
+						}
+						else
+						{
+							for (var i = 0; i < count; i++)
+							{
+								var index = indices[i];
+								MarkTouched(index);
+								passiveVisibleCount[index]++;
+								if (generatedShroudCount[index] == 0)
+									explored[index] = true;
+							}
+						}
+
+						break;
+					case SourceType.Visibility:
+						for (var i = 0; i < count; i++)
+						{
+							var index = indices[i];
+							MarkTouched(index);
+							visibleCount[index]++;
+							explored[index] = true;
+						}
+
+						break;
+					case SourceType.Shroud:
+						shroudGenerationEnabled = true;
+						if (info.Ra2ShroudBehavior)
+						{
+							for (var i = 0; i < count; i++)
+							{
+								var index = indices[i];
+								MarkTouched(index);
+								generatedShroudCount[index]++;
+								if (visibleCount[index] == 0)
+									explored[index] = false;
+							}
+						}
+						else
+						{
+							for (var i = 0; i < count; i++)
+							{
+								var index = indices[i];
+								MarkTouched(index);
+								generatedShroudCount[index]++;
+							}
+						}
+
+						break;
+				}
+			}
+
+			sources[key] = new ShroudSource(type, indices, count);
+		}
+
 		public void AddSource(object key, SourceType type, PPos[] projectedCells)
+		{
+			AddSource(key, type, projectedCells, projectedCells.Length);
+		}
+
+		public void AddSource(object key, SourceType type, PPos[] projectedCells, int count)
 		{
 			if (sources.ContainsKey(key))
 				throw new InvalidOperationException("Attempting to add duplicate shroud source");
 
 			var hasShroudCell = false;
-			foreach (var puv in projectedCells)
+			for (var i = 0; i < count; i++)
 			{
+				var puv = projectedCells[i];
+
 				// Native isometric maps retain visibility on the stored terrain around the usable area.
 				if (!map.ContainsShroudCell(puv))
 					continue;
@@ -404,7 +585,7 @@ namespace OpenRA.Traits
 				}
 			}
 
-			sources[key] = new ShroudSource(type, projectedCells, hasShroudCell);
+			sources[key] = new ShroudSource(type, projectedCells, count, hasShroudCell);
 		}
 
 		public void TouchSource(object key)
@@ -418,8 +599,81 @@ namespace OpenRA.Traits
 			if (!sources.TryGetValue(key, out var state))
 				return;
 
-			foreach (var puv in state.ProjectedCells)
+			if (state.PrevalidatedIndices != null)
 			{
+				var indices = state.PrevalidatedIndices;
+				var count = state.Count;
+				if (count > 0)
+				{
+					anyCellTouched = true;
+					switch (state.Type)
+					{
+						case SourceType.PassiveVisibility:
+							for (var i = 0; i < count; i++)
+							{
+								var index = indices[i];
+								MarkTouched(index);
+								passiveVisibleCount[index]--;
+							}
+
+							break;
+						case SourceType.Visibility:
+							if (info.Ra2ShroudBehavior)
+							{
+								for (var i = 0; i < count; i++)
+								{
+									var index = indices[i];
+									MarkTouched(index);
+									if (--visibleCount[index] == 0 && generatedShroudCount[index] > 0)
+										explored[index] = false;
+								}
+							}
+							else
+							{
+								for (var i = 0; i < count; i++)
+								{
+									var index = indices[i];
+									MarkTouched(index);
+									visibleCount[index]--;
+								}
+							}
+
+							break;
+						case SourceType.Shroud:
+							if (info.Ra2ShroudBehavior)
+							{
+								for (var i = 0; i < count; i++)
+								{
+									var index = indices[i];
+									MarkTouched(index);
+									if (--generatedShroudCount[index] == 0 && passiveVisibleCount[index] > 0)
+										explored[index] = true;
+								}
+							}
+							else
+							{
+								for (var i = 0; i < count; i++)
+								{
+									var index = indices[i];
+									MarkTouched(index);
+									generatedShroudCount[index]--;
+								}
+							}
+
+							break;
+					}
+				}
+
+				sources.Remove(key);
+				return;
+			}
+
+			var cells = state.ProjectedCells;
+			var cellCount = state.Count;
+			for (var i = 0; i < cellCount; i++)
+			{
+				var puv = cells[i];
+
 				// Match the domain used by AddSource.
 				if (map.ContainsShroudCell(puv))
 				{

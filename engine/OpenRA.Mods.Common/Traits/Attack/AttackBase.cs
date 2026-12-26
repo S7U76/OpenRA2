@@ -78,15 +78,17 @@ namespace OpenRA.Mods.Common.Traits
 		public bool IsAiming { get; set; }
 
 		public IEnumerable<Armament> Armaments => getArmaments();
+		public Armament[] CachedArmaments => cachedArmaments;
 
 		protected IFacing facing;
 		protected IPositionable positionable;
 		protected INotifyAiming[] notifyAiming;
 		protected Func<IEnumerable<Armament>> getArmaments;
+		Armament[] cachedArmaments;
 
 		readonly Actor self;
 
-		bool wasAiming;
+		protected bool wasAiming;
 
 		protected AttackBase(Actor self, AttackBaseInfo info)
 			: base(info)
@@ -124,10 +126,10 @@ namespace OpenRA.Mods.Common.Traits
 
 		protected virtual Func<IEnumerable<Armament>> InitializeGetArmaments(Actor self)
 		{
-			var armaments = self.TraitsImplementing<Armament>()
+			cachedArmaments = self.TraitsImplementing<Armament>()
 				.Where(a => Info.Armaments.Contains(a.Info.Name)).ToArray();
 
-			return () => armaments;
+			return () => cachedArmaments;
 		}
 
 		public bool TargetInFiringArc(Actor self, in Target target, WAngle facingTolerance)
@@ -168,6 +170,13 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			if (!CanAttack(self, target))
 				return;
+
+			if (cachedArmaments != null)
+			{
+				for (var i = 0; i < cachedArmaments.Length; i++)
+					cachedArmaments[i].CheckFire(self, facing, target);
+				return;
+			}
 
 			foreach (var a in Armaments)
 				a.CheckFire(self, facing, target);
@@ -237,6 +246,20 @@ namespace OpenRA.Mods.Common.Traits
 			if (Info.AttackRequiresEnteringCell && (positionable == null || !positionable.CanEnterCell(t.Actor.Location, null, BlockedByActor.None)))
 				return false;
 
+			if (cachedArmaments != null)
+			{
+				for (var i = 0; i < cachedArmaments.Length; i++)
+				{
+					var armament = cachedArmaments[i];
+					var checkIsValid = checkForCenterTargetingWeapons ? armament.Weapon.TargetActorCenter : !armament.IsTraitPaused;
+					var reloadingStateIsValid = !reloadingIsInvalid || !armament.IsReloading;
+					if (checkIsValid && reloadingStateIsValid && !armament.IsTraitDisabled && armament.Weapon.IsValidAgainst(t, self.World, self))
+						return true;
+				}
+
+				return false;
+			}
+
 			// PERF: Avoid LINQ.
 			foreach (var armament in Armaments)
 			{
@@ -261,7 +284,7 @@ namespace OpenRA.Mods.Common.Traits
 
 		public virtual WPos GetTargetPosition(WPos pos, in Target target)
 		{
-			return HasAnyValidWeapons(target, true) ? target.CenterPosition : target.Positions.PositionClosestTo(pos);
+			return target.HasSimpleCenterPosition || HasAnyValidWeapons(target, true) ? target.CenterPosition : target.PositionClosestTo(pos);
 		}
 
 		public WDist GetMinimumRange()
@@ -271,17 +294,33 @@ namespace OpenRA.Mods.Common.Traits
 
 			// PERF: Avoid LINQ.
 			var min = WDist.MaxValue;
-			foreach (var armament in Armaments)
+			if (cachedArmaments != null)
 			{
-				if (armament.IsTraitDisabled)
-					continue;
+				for (var i = 0; i < cachedArmaments.Length; i++)
+				{
+					var armament = cachedArmaments[i];
+					if (armament.IsTraitDisabled || armament.IsTraitPaused)
+						continue;
 
-				if (armament.IsTraitPaused)
-					continue;
+					var range = armament.Weapon.MinRange;
+					if (min > range)
+						min = range;
+				}
+			}
+			else
+			{
+				foreach (var armament in Armaments)
+				{
+					if (armament.IsTraitDisabled)
+						continue;
 
-				var range = armament.Weapon.MinRange;
-				if (min > range)
-					min = range;
+					if (armament.IsTraitPaused)
+						continue;
+
+					var range = armament.Weapon.MinRange;
+					if (min > range)
+						min = range;
+				}
 			}
 
 			return min != WDist.MaxValue ? min : WDist.Zero;
@@ -294,6 +333,22 @@ namespace OpenRA.Mods.Common.Traits
 
 			// PERF: Avoid LINQ.
 			var max = WDist.Zero;
+			if (cachedArmaments != null)
+			{
+				for (var i = 0; i < cachedArmaments.Length; i++)
+				{
+					var armament = cachedArmaments[i];
+					if (armament.IsTraitDisabled || armament.IsTraitPaused)
+						continue;
+
+					var range = armament.MaxRange();
+					if (max < range)
+						max = range;
+				}
+
+				return max;
+			}
+
 			foreach (var armament in Armaments)
 			{
 				if (armament.IsTraitDisabled)
@@ -317,20 +372,39 @@ namespace OpenRA.Mods.Common.Traits
 
 			// PERF: Avoid LINQ.
 			var min = WDist.MaxValue;
-			foreach (var armament in Armaments)
+			if (cachedArmaments != null)
 			{
-				if (armament.IsTraitDisabled)
-					continue;
+				for (var i = 0; i < cachedArmaments.Length; i++)
+				{
+					var armament = cachedArmaments[i];
+					if (armament.IsTraitDisabled || armament.IsTraitPaused)
+						continue;
 
-				if (armament.IsTraitPaused)
-					continue;
+					if (!armament.Weapon.IsValidAgainst(target, self.World, self))
+						continue;
 
-				if (!armament.Weapon.IsValidAgainst(target, self.World, self))
-					continue;
+					var range = armament.Weapon.MinRange;
+					if (min > range)
+						min = range;
+				}
+			}
+			else
+			{
+				foreach (var armament in Armaments)
+				{
+					if (armament.IsTraitDisabled)
+						continue;
 
-				var range = armament.Weapon.MinRange;
-				if (min > range)
-					min = range;
+					if (armament.IsTraitPaused)
+						continue;
+
+					if (!armament.Weapon.IsValidAgainst(target, self.World, self))
+						continue;
+
+					var range = armament.Weapon.MinRange;
+					if (min > range)
+						min = range;
+				}
 			}
 
 			return min != WDist.MaxValue ? min : WDist.Zero;
@@ -348,26 +422,58 @@ namespace OpenRA.Mods.Common.Traits
 			var maxFallback = WDist.Zero;
 
 			// PERF: Avoid LINQ.
-			foreach (var armament in Armaments)
+			if (cachedArmaments != null)
 			{
-				if (armament.IsTraitDisabled)
-					continue;
+				for (var i = 0; i < cachedArmaments.Length; i++)
+				{
+					var armament = cachedArmaments[i];
+					if (armament.IsTraitDisabled)
+						continue;
 
-				if (!armament.Weapon.IsValidAgainst(target, self.World, self))
-					continue;
+					if (!armament.Weapon.IsValidAgainst(target, self.World, self))
+						continue;
 
-				var range = armament.MaxRange();
-				if (maxFallback < range)
-					maxFallback = range;
+					var range = armament.MaxRange();
+					if (maxFallback < range)
+						maxFallback = range;
 
-				if (armament.IsTraitPaused)
-					continue;
+					if (armament.IsTraitPaused)
+						continue;
 
-				if (max < range)
-					max = range;
+					if (max < range)
+						max = range;
+				}
+			}
+			else
+			{
+				foreach (var armament in Armaments)
+				{
+					if (armament.IsTraitDisabled)
+						continue;
+
+					if (!armament.Weapon.IsValidAgainst(target, self.World, self))
+						continue;
+
+					var range = armament.MaxRange();
+					if (maxFallback < range)
+						maxFallback = range;
+
+					if (armament.IsTraitPaused)
+						continue;
+
+					if (max < range)
+						max = range;
+				}
 			}
 
 			return max != WDist.Zero ? max : maxFallback;
+		}
+
+		public bool CanArmamentTarget(Armament a, in Target t, bool forceAttack, Player targetOwner)
+		{
+			return !a.IsTraitDisabled
+				&& (targetOwner == null || (forceAttack ? a.Info.ForceTargetRelationships : a.Info.TargetRelationships).HasRelationship(self.Owner.RelationshipWith(targetOwner)))
+				&& a.Weapon.IsValidAgainst(t, self.World, self);
 		}
 
 		// Enumerates all armaments, that this actor possesses, that can be used against Target t
@@ -418,6 +524,15 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			// PERF: Avoid LINQ.
 			var stances = PlayerRelationship.None;
+			if (cachedArmaments != null)
+			{
+				for (var i = 0; i < cachedArmaments.Length; i++)
+					if (!cachedArmaments[i].IsTraitDisabled)
+						stances |= cachedArmaments[i].Info.TargetRelationships;
+
+				return stances;
+			}
+
 			foreach (var armament in Armaments)
 				if (!armament.IsTraitDisabled)
 					stances |= armament.Info.TargetRelationships;

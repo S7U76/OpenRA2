@@ -54,7 +54,7 @@ namespace OpenRA.Mods.Cnc.Traits
 		public override object Create(ActorInitializer init) { return new Chronoshiftable(init, this); }
 	}
 
-	public class Chronoshiftable : ConditionalTrait<ChronoshiftableInfo>, ITick, ISync, ISelectionBar,
+	public class Chronoshiftable : ConditionalTrait<ChronoshiftableInfo>, IActiveTick, ISync, ISelectionBar,
 		IDeathActorInitModifier, ITransformActorInitModifier
 	{
 		readonly Actor self;
@@ -88,9 +88,13 @@ namespace OpenRA.Mods.Cnc.Traits
 			}
 		}
 
-		void ITick.Tick(Actor self)
+		protected virtual bool NeedsActiveTick => Info.ReturnToOrigin && ReturnTicks > 0;
+
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			Tick(self);
+			if (!NeedsActiveTick)
+				self.World.RemoveActiveTick(this);
 		}
 
 		protected virtual void Tick(Actor self)
@@ -123,6 +127,8 @@ namespace OpenRA.Mods.Cnc.Traits
 		{
 			iPositionable = self.OccupiesSpace as IPositionable;
 			base.Created(self);
+			if (NeedsActiveTick)
+				self.World.AddActiveTick(self, this);
 		}
 
 		public virtual bool IsPhasing => false;
@@ -222,6 +228,8 @@ namespace OpenRA.Mods.Cnc.Traits
 			{
 				Origin = self.Location;
 				ReturnTicks = duration;
+				if (ReturnTicks > 0 && Info.ReturnToOrigin)
+					self.World.AddActiveTick(self, this);
 			}
 
 			this.duration = duration;

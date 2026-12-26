@@ -72,7 +72,10 @@ namespace OpenRA.Mods.RA2.Campaign
 							foreach (var a in world.Actors)
 							{
 								if (!a.IsDead && a.IsInWorld && wakeIds.Contains(a.ActorID))
+								{
+									WakeActor(a);
 									a.CancelActivity();
+								}
 							}
 						}
 
@@ -131,17 +134,24 @@ namespace OpenRA.Mods.RA2.Campaign
 
 					case 10: // PlayMovie
 					{
-						var movieName = ResolveMovieName(act.Param1Int, act.Param1Raw);
-						if (!string.IsNullOrEmpty(movieName))
-							OnPlayIngameMovie?.Invoke(movieName);
+						if (!world.IsLoadingGameSave)
+						{
+							var movieName = ResolveMovieName(act.Param1Int, act.Param1Raw);
+							if (!string.IsNullOrEmpty(movieName))
+								OnPlayIngameMovie?.Invoke(movieName);
+						}
+
 						break;
 					}
 
 					case 11: // TextTrigger (CSF HUD message)
 					{
-						var msg = data.ResolveCsf(act.Param1Raw);
-						if (!string.IsNullOrEmpty(msg))
-							OnTextMessage?.Invoke(act.Param1Raw, msg);
+						if (!world.IsLoadingGameSave)
+						{
+							var msg = data.ResolveCsf(act.Param1Raw);
+							if (!string.IsNullOrEmpty(msg))
+								OnTextMessage?.Invoke(act.Param1Raw, msg);
+						}
 
 						break;
 					}
@@ -206,6 +216,9 @@ namespace OpenRA.Mods.RA2.Campaign
 
 					case 20: // PlayMusicTheme
 					{
+						if (world.IsLoadingGameSave)
+							break;
+
 						var themeKey = (act.Param1Raw ?? "").Trim().ToLowerInvariant();
 						if (!string.IsNullOrEmpty(themeKey))
 						{
@@ -405,11 +418,22 @@ namespace OpenRA.Mods.RA2.Campaign
 						InputLocked = false;
 						break;
 
-					case 48: // MoveCameraToWaypoint
+					case 48: // MoveCameraToWaypoint (smooth pan at speed act.Param1Int; snap during GameSave replay)
 					{
 						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
 						if (worldRenderer != null && data.Waypoints.TryGetValue(wpIdx, out var cell))
-							worldRenderer.Viewport.Center(world.Map.CenterOfCell(cell));
+						{
+							if (world.IsLoadingGameSave)
+							{
+								CancelCameraPan();
+								worldRenderer.Viewport.Center(world.Map.CenterOfCell(cell));
+							}
+							else
+							{
+								StartCameraPan(world.Map.CenterOfCell(cell), act.Param1Int);
+							}
+						}
+
 						break;
 					}
 
@@ -417,8 +441,8 @@ namespace OpenRA.Mods.RA2.Campaign
 						HumanPlayer?.Shroud.ResetExploration();
 						break;
 
-					case 53: // EnableTrigger (MUST check target trigger's Easy/Med/Hard flags!)
-						if (triggers.TryGetValue(act.Param1Raw, out var etr) && !etr.Destroyed &&
+					case 53: // EnableTrigger (MUST check target trigger's Easy/Med/Hard flags; classic RA2/YR is a no-op if already enabled)
+						if (triggers.TryGetValue(act.Param1Raw, out var etr) && !etr.Destroyed && !etr.Enabled &&
 							IsDifficultyAllowed(etr.Data.EnabledEasy, etr.Data.EnabledNormal, etr.Data.EnabledHard))
 						{
 							etr.Enabled = true;
@@ -542,10 +566,13 @@ namespace OpenRA.Mods.RA2.Campaign
 					case 88: // PlayAnimAtWaypoint (sparks / water explosions / visual effects)
 					{
 						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
-						if (data.Waypoints.TryGetValue(wpIdx, out var animCell))
+						if (!world.IsLoadingGameSave && data.Waypoints.TryGetValue(wpIdx, out var animCell))
 							PlayCampaignAnimationAt(act.Param1Int, animCell);
 						break;
 					}
+
+					case 89: // RemoveParticleSystem / ClearSmoke (handled automatically on actor death)
+						break;
 
 					case 90: // LightningStrikeAtWaypoint
 					{
@@ -568,9 +595,13 @@ namespace OpenRA.Mods.RA2.Campaign
 					case 100: // PlayIngameMovie (sidebar radar 140x110 PIP; 0-based index into art.ini [Movies])
 					case 117: // PlayIngameMovie (variant)
 					{
-						var movieName = ResolveMovieName(act.Param1Int, act.Param1Raw);
-						if (!string.IsNullOrEmpty(movieName))
-							OnPlayIngameMovie?.Invoke(movieName);
+						if (!world.IsLoadingGameSave)
+						{
+							var movieName = ResolveMovieName(act.Param1Int, act.Param1Raw);
+							if (!string.IsNullOrEmpty(movieName))
+								OnPlayIngameMovie?.Invoke(movieName);
+						}
+
 						break;
 					}
 
@@ -657,7 +688,11 @@ namespace OpenRA.Mods.RA2.Campaign
 					{
 						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
 						if (worldRenderer != null && data.Waypoints.TryGetValue(wpIdx, out var cell))
+						{
+							CancelCameraPan();
 							worldRenderer.Viewport.Center(world.Map.CenterOfCell(cell));
+						}
+
 						break;
 					}
 
@@ -669,8 +704,17 @@ namespace OpenRA.Mods.RA2.Campaign
 					case 115: // FlashCameo (UI hint)
 						break;
 
-					case 106: // YR SetTechLevel (safe no-op override in OpenRA rules)
+					case 106: // YR SetObjectTechLevel (unlocks/overrides mission-specific buildables such as BEAG/TTNK/NAIRON/TERROR/DTRUCK)
+					{
+						if (HumanPlayer != null && !string.IsNullOrWhiteSpace(act.Param1Raw))
+						{
+							var techLevel = int.TryParse(act.WaypointRaw, out var wpTech) ? wpTech : act.Param2;
+							HumanPlayer.PlayerActor.TraitOrDefault<RA2CampaignTechOverrides>()
+								?.ApplyTechLevelOverride(HumanPlayer.PlayerActor, act.Param1Raw, techLevel);
+						}
+
 						break;
+					}
 
 					case 116: // StopSoundAtWaypoint
 						if (ambientSoundsByWaypoint.TryGetValue(act.WaypointIndex, out var snd))
@@ -1047,6 +1091,7 @@ namespace OpenRA.Mods.RA2.Campaign
 
 			missionEnded = true;
 			InputLocked = false;
+			CancelCameraPan();
 			OnMissionEnded?.Invoke(isWin);
 
 			var mo = HumanPlayer.PlayerActor.TraitOrDefault<MissionObjectives>();
@@ -1364,6 +1409,9 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		void FlashTeamActors(string teamTypeId, int frames)
 		{
+			if (world.IsLoadingGameSave)
+				return;
+
 			var (count, interval) = ResolveFlashSchedule(frames);
 			var flashed = false;
 
@@ -1398,7 +1446,7 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		void PlayEvaSpeech(string evaKey)
 		{
-			if (string.IsNullOrEmpty(evaKey))
+			if (world.IsLoadingGameSave || string.IsNullOrEmpty(evaKey))
 				return;
 
 			var isSoviet = HumanPlayer != null && HumanPlayer.Faction.Side.Equals("Soviets", StringComparison.OrdinalIgnoreCase);
@@ -1414,7 +1462,7 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		void PlayCampaignSound(string keyOrIndex, CPos? cell, int waypointIndex = -1)
 		{
-			if (string.IsNullOrEmpty(keyOrIndex))
+			if (world.IsLoadingGameSave || string.IsNullOrEmpty(keyOrIndex))
 				return;
 
 			var key = keyOrIndex;
@@ -1447,7 +1495,7 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		void TryPlayWav(string file, CPos? cell)
 		{
-			if (Game.Sound == null || !Game.ModData.DefaultFileSystem.Exists(file))
+			if (world.IsLoadingGameSave || Game.Sound == null || !Game.ModData.DefaultFileSystem.Exists(file))
 				return;
 
 			if (cell.HasValue)

@@ -27,12 +27,18 @@ namespace OpenRA.Mods.Common.Traits.Render
 		public override object Create(ActorInitializer init) { return new WithMuzzleOverlay(init.Self, this); }
 	}
 
-	sealed class WithMuzzleOverlay : ConditionalTrait<WithMuzzleOverlayInfo>, INotifyAttack, IRender, ITick
+	sealed class WithMuzzleOverlay : ConditionalTrait<WithMuzzleOverlayInfo>, INotifyAttack, IRender, IActiveTick
 	{
-		readonly Dictionary<Barrel, bool> visible = new();
-		readonly Dictionary<Barrel, AnimationWithOffset> anims = new();
-		readonly Func<WAngle> getFacing;
-		readonly Armament[] armaments;
+		struct BarrelMuzzle
+		{
+			public Armament Armament;
+			public Barrel Barrel;
+			public AnimationWithOffset Anim;
+			public bool Visible;
+		}
+
+		readonly BarrelMuzzle[] muzzles;
+		int activeMuzzles;
 
 		public WithMuzzleOverlay(Actor self, WithMuzzleOverlayInfo info)
 			: base(info)
@@ -40,66 +46,106 @@ namespace OpenRA.Mods.Common.Traits.Render
 			var render = self.Trait<RenderSprites>();
 			var facing = self.TraitOrDefault<IFacing>();
 
-			armaments = self.TraitsImplementing<Armament>()
+			var armaments = self.TraitsImplementing<Armament>()
 				.Where(arm => arm.Info.MuzzleSequence != null)
 				.ToArray();
 
+			var totalBarrels = 0;
+			for (var i = 0; i < armaments.Length; i++)
+				totalBarrels += armaments[i].Barrels.Length;
+
+			muzzles = new BarrelMuzzle[totalBarrels];
+			var idx = 0;
 			foreach (var arm in armaments)
 			{
+				var turreted = self.TraitsImplementing<Turreted>()
+					.FirstOrDefault(t => t.Name == arm.Info.Turret);
+
+				Func<WAngle> getFacing;
+				if (turreted != null)
+					getFacing = () => turreted.WorldOrientation.Yaw;
+				else if (facing != null)
+					getFacing = () => facing.Facing;
+				else
+					getFacing = () => WAngle.Zero;
+
 				foreach (var b in arm.Barrels)
 				{
 					var barrel = b;
-					var turreted = self.TraitsImplementing<Turreted>()
-						.FirstOrDefault(t => t.Name == arm.Info.Turret);
-
-					if (turreted != null)
-						getFacing = () => turreted.WorldOrientation.Yaw;
-					else if (facing != null)
-						getFacing = () => facing.Facing;
-					else
-						getFacing = () => WAngle.Zero;
-
+					var muzzleIndex = idx;
 					var muzzleFlash = new Animation(self.World, render.GetImage(self), getFacing)
 					{
 						IsDecoration = true
 					};
 
-					visible.Add(barrel, false);
-					anims.Add(barrel,
-						new AnimationWithOffset(muzzleFlash,
+					muzzles[idx] = new BarrelMuzzle
+					{
+						Armament = arm,
+						Barrel = barrel,
+						Visible = false,
+						Anim = new AnimationWithOffset(muzzleFlash,
 							() => info.IgnoreOffset ? WVec.Zero : arm.MuzzleOffset(self, barrel),
-							() => IsTraitDisabled || !visible[barrel],
-							p => RenderUtils.ZOffsetFromCenter(self, p, 2)));
+							() => IsTraitDisabled || !muzzles[muzzleIndex].Visible,
+							p => RenderUtils.ZOffsetFromCenter(self, p, 2))
+					};
+					idx++;
 				}
 			}
 		}
 
 		void INotifyAttack.Attacking(Actor self, in Target target, Armament a, Barrel barrel)
 		{
-			if (a == null || barrel == null || !armaments.Contains(a))
+			if (a == null || barrel == null)
 				return;
 
-			var sequence = a.Info.MuzzleSequence;
-			visible[barrel] = true;
-			anims[barrel].Animation.PlayThen(sequence, () => visible[barrel] = false);
+			for (var i = 0; i < muzzles.Length; i++)
+			{
+				if (muzzles[i].Armament == a && muzzles[i].Barrel == barrel)
+				{
+					var muzzleIndex = i;
+					if (!muzzles[muzzleIndex].Visible)
+					{
+						muzzles[muzzleIndex].Visible = true;
+						activeMuzzles++;
+						self.World.AddActiveTick(self, this);
+					}
+
+					muzzles[muzzleIndex].Anim.Animation.PlayThen(a.Info.MuzzleSequence, () =>
+					{
+						if (muzzles[muzzleIndex].Visible)
+						{
+							muzzles[muzzleIndex].Visible = false;
+							if (--activeMuzzles <= 0)
+							{
+								activeMuzzles = 0;
+								self.World.RemoveActiveTick(this);
+							}
+						}
+					});
+					return;
+				}
+			}
 		}
 
 		void INotifyAttack.PreparingAttack(Actor self, in Target target, Armament a, Barrel barrel) { }
 
 		IEnumerable<IRenderable> IRender.Render(Actor self, WorldRenderer wr)
 		{
-			foreach (var arm in armaments)
-			{
-				var palette = wr.Palette(arm.Info.MuzzlePalette);
-				foreach (var b in arm.Barrels)
-				{
-					var anim = anims[b];
-					if (anim.DisableFunc != null && anim.DisableFunc())
-						continue;
+			if (activeMuzzles == 0)
+				yield break;
 
-					foreach (var r in anim.Render(self, palette))
-						yield return r;
-				}
+			for (var i = 0; i < muzzles.Length; i++)
+			{
+				if (!muzzles[i].Visible)
+					continue;
+
+				var anim = muzzles[i].Anim;
+				if (anim.DisableFunc != null && anim.DisableFunc())
+					continue;
+
+				var palette = wr.Palette(muzzles[i].Armament.Info.MuzzlePalette);
+				foreach (var r in anim.Render(self, palette))
+					yield return r;
 			}
 		}
 
@@ -109,10 +155,17 @@ namespace OpenRA.Mods.Common.Traits.Render
 			yield break;
 		}
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
-			foreach (var a in anims.Values)
-				a.Animation.Tick();
+			if (activeMuzzles == 0)
+			{
+				self.World.RemoveActiveTick(this);
+				return;
+			}
+
+			for (var i = 0; i < muzzles.Length; i++)
+				if (muzzles[i].Visible)
+					muzzles[i].Anim.Animation.Tick();
 		}
 	}
 }

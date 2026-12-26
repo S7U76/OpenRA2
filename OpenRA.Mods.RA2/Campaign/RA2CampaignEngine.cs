@@ -112,6 +112,7 @@ namespace OpenRA.Mods.RA2.Campaign
 		}
 		public Player HumanPlayer { get; private set; }
 		public string NextMission => data?.NextMission ?? "";
+		public bool HasFreeRadar => data?.FreeRadar ?? false;
 
 		// Optional callbacks for thin Lua override layer (mission.lua) and campaign UI
 		public event Action<string, string> OnTriggerFired;
@@ -131,14 +132,14 @@ namespace OpenRA.Mods.RA2.Campaign
 		{
 			0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
 			27, 28, 32, 35, 36, 37, 38, 40, 41, 42, 44, 46, 47, 48, 51, 53, 54, 55, 56, 57,
-			60, 61, 63, 68, 70, 74, 75, 77, 78, 80, 81, 88, 90, 99, 100, 101, 102, 103, 104,
+			60, 61, 63, 68, 70, 74, 75, 77, 78, 80, 81, 88, 89, 90, 99, 100, 101, 102, 103, 104,
 			106, 107, 108, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 125,
 			127, 128, 129, 130, 131, 132, 135, 136, 137, 139
 		};
 
 		public static readonly HashSet<int> SupportedScriptActions = new()
 		{
-			0, 1, 3, 5, 6, 8, 9, 10, 11, 13, 14, 16, 17, 19, 20, 21, 24, 25, 34, 37, 39, 40,
+			0, 1, 3, 5, 6, 8, 9, 10, 11, 13, 14, 16, 17, 18, 19, 20, 21, 24, 25, 34, 37, 39, 40,
 			41, 42, 43, 45, 46, 47, 48, 49, 50, 53, 54, 55, 56, 58, 59, 60, 61, 62, 64
 		};
 
@@ -218,9 +219,13 @@ namespace OpenRA.Mods.RA2.Campaign
 		readonly Dictionary<string, TriggerRuntime> triggers = new(StringComparer.OrdinalIgnoreCase);
 		readonly List<TriggerRuntime> triggerOrder = new();
 		readonly Dictionary<string, List<TriggerRuntime>> triggersByTag = new(StringComparer.OrdinalIgnoreCase);
+		readonly Dictionary<string, string> primaryTagByTriggerId = new(StringComparer.OrdinalIgnoreCase);
 
 		readonly Dictionary<uint, string> actorTags = new();
 		readonly Dictionary<string, HashSet<uint>> actorsByTag = new(StringComparer.OrdinalIgnoreCase);
+		readonly Dictionary<uint, UnitStance> sleepingActors = new();
+		readonly HashSet<Player> housesStartedWithConYard = new();
+		readonly Dictionary<Player, int> aiNextBaseNodeTick = new();
 		readonly Dictionary<int, bool> localVars = new();
 		readonly Dictionary<int, bool> globalVars = new();
 		readonly Dictionary<Player, int> houseBuildingsDestroyed = new();
@@ -251,6 +256,11 @@ namespace OpenRA.Mods.RA2.Campaign
 		int missionTimerTicks;
 		string missionTimerText = "Time Remaining";
 		LabelWidget missionTimerWidget;
+
+		// Smooth camera pan state for Action 48 (MoveCameraToWaypoint); UI-only, never affects sync.
+		WPos? cameraPanTarget;
+		int cameraPanSpeed = 2;
+		int2? cameraPanLastCenter;
 
 		[Sync]
 		int syncHash;
@@ -307,6 +317,68 @@ namespace OpenRA.Mods.RA2.Campaign
 			var u1 = Math.Clamp(x + w, u0 + 1, usable.Right);
 			var v1 = Math.Clamp((y + h) * 2, v0 + 1, Math.Max(v0 + 1, usable.Bottom - 1));
 			worldRenderer.Viewport.SetDynamicBounds(new PPos(u0, v0), new PPos(u1, v1));
+		}
+
+		public static WPos StepCameraPan(WPos current, WPos target, int speedParam, out bool reached)
+		{
+			var stepDist = speedParam switch
+			{
+				<= 1 => 256,
+				2 => 448,
+				3 => 640,
+				4 => 832,
+				_ => 1024
+			};
+
+			var delta = target - current;
+			var dist = delta.HorizontalLength;
+			if (dist <= stepDist)
+			{
+				reached = true;
+				return target;
+			}
+
+			reached = false;
+			var nextX = current.X + (int)((long)delta.X * stepDist / dist);
+			var nextY = current.Y + (int)((long)delta.Y * stepDist / dist);
+			return new WPos(nextX, nextY, current.Z);
+		}
+
+		void StartCameraPan(WPos target, int speedParam)
+		{
+			if (worldRenderer == null)
+				return;
+
+			cameraPanTarget = target;
+			cameraPanSpeed = speedParam;
+			cameraPanLastCenter = worldRenderer.Viewport.CenterLocation;
+		}
+
+		void CancelCameraPan()
+		{
+			cameraPanTarget = null;
+			cameraPanLastCenter = null;
+		}
+
+		void TickCameraPan()
+		{
+			if (worldRenderer == null || cameraPanTarget is not { } target)
+				return;
+
+			var vp = worldRenderer.Viewport;
+			if (!InputLocked && cameraPanLastCenter is { } prev && vp.CenterLocation != prev)
+			{
+				CancelCameraPan();
+				return;
+			}
+
+			var before = vp.CenterLocation;
+			var next = StepCameraPan(vp.CenterPosition, target, cameraPanSpeed, out var reached);
+			vp.Center(next);
+			if (reached || vp.CenterLocation == before)
+				CancelCameraPan();
+			else
+				cameraPanLastCenter = vp.CenterLocation;
 		}
 
 		void InitializeHousesAndCredits()
@@ -380,6 +452,17 @@ namespace OpenRA.Mods.RA2.Campaign
 					passive.AlliedPlayersMask = passive.AlliedPlayersMask.Except(other.PlayerMask);
 				}
 			}
+
+			// Classic RA2/YR enemy AI houses are never blinded by shroud (keep allied bots shrouded so HumanPlayer vision never leaks).
+			foreach (var p in world.Players)
+			{
+				if (p == HumanPlayer || p.NonCombatant || !p.IsBot)
+					continue;
+				if (HumanPlayer != null && p.IsAlliedWith(HumanPlayer))
+					continue;
+
+				p.Shroud?.ExploreAll();
+			}
 		}
 
 		void InitializeVariablesAndTriggers()
@@ -396,6 +479,7 @@ namespace OpenRA.Mods.RA2.Campaign
 				triggerOrder.Add(rt);
 			}
 
+			primaryTagByTriggerId.Clear();
 			foreach (var tag in data.Tags.Values)
 			{
 				// Walk linked trigger chain attached to this Tag (:Spring)
@@ -412,6 +496,8 @@ namespace OpenRA.Mods.RA2.Campaign
 
 					if (!list.Contains(tr))
 						list.Add(tr);
+
+					primaryTagByTriggerId.TryAdd(tr.Data.Id, tag.Id);
 
 					curId = tr.Data.LinkedTriggerId;
 				}
@@ -460,10 +546,15 @@ namespace OpenRA.Mods.RA2.Campaign
 			}
 
 			var usedActorIds = new HashSet<uint>();
-			foreach (var kv in data.PlacedActorTags)
+			var matchedByKey = new Dictionary<string, Actor>(StringComparer.OrdinalIgnoreCase);
+
+			Actor ResolvePlacedActor(string key)
 			{
-				if (!mapActorDefs.TryGetValue(kv.Key, out var def))
-					continue;
+				if (matchedByKey.TryGetValue(key, out var existing))
+					return existing;
+
+				if (!mapActorDefs.TryGetValue(key, out var def))
+					return null;
 
 				var match = world.Actors.FirstOrDefault(a =>
 					!a.IsDead &&
@@ -475,20 +566,100 @@ namespace OpenRA.Mods.RA2.Campaign
 				if (match != null)
 				{
 					usedActorIds.Add(match.ActorID);
+					matchedByKey[key] = match;
+				}
+
+				return match;
+			}
+
+			foreach (var kv in data.PlacedActorTags)
+			{
+				var match = ResolvePlacedActor(kv.Key);
+				if (match != null)
 					AttachTag(match, kv.Value);
+			}
+
+			// Record which AI houses started with a Construction Yard for BaseNode rebuild gating.
+			housesStartedWithConYard.Clear();
+			foreach (var a in world.Actors)
+			{
+				if (!a.IsDead && a.IsInWorld && a.Owner != null && IsConstructionYardType(a.Info.Name))
+					housesStartedWithConYard.Add(a.Owner);
+			}
+
+			// Apply initial mission stances/orders from PlacedActorMissions (Sleep, Harmless, Harvest, Hunt).
+			foreach (var kv in data.PlacedActorMissions)
+			{
+				var actor = ResolvePlacedActor(kv.Key);
+				if (actor == null || actor.IsDead || !actor.IsInWorld)
+					continue;
+
+				var mission = kv.Value.Trim();
+				if (mission.Equals("Sleep", StringComparison.OrdinalIgnoreCase) ||
+					mission.Equals("Harmless", StringComparison.OrdinalIgnoreCase))
+				{
+					if (actor.Owner != HumanPlayer)
+						PutActorToSleep(actor);
+				}
+				else if (mission.Equals("Harvest", StringComparison.OrdinalIgnoreCase))
+				{
+					var harv = actor.TraitOrDefault<Harvester>();
+					if (harv != null)
+						actor.QueueActivity(false, new FindAndDeliverResources(actor));
+				}
+				else if (mission.Equals("Hunt", StringComparison.OrdinalIgnoreCase))
+				{
+					if (actor.Owner != HumanPlayer && actor.Info.HasTraitInfo<AttackBaseInfo>() && actor.Info.HasTraitInfo<IMoveInfo>())
+						QueueSafeHunt(actor);
 				}
 			}
 
-			// Apply initial deployed state for infantry if marked in PlacedActorMissions
-			foreach (var kv in data.PlacedActorMissions)
-			{
-				if (!kv.Value.Equals("Guard", StringComparison.OrdinalIgnoreCase))
-					continue;
+			StageOffMapScriptedActors();
+		}
 
-				// Placed actors already default to idle/guard in OpenRA.
+		public static Dictionary<string, string> BuildTriggerToTagMap(RA2CampaignData campaignData)
+		{
+			var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			if (campaignData == null)
+				return map;
+
+			foreach (var tag in campaignData.Tags.Values)
+			{
+				var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+				var curId = tag.TriggerId;
+				while (!string.IsNullOrEmpty(curId) && !curId.Equals("<none>", StringComparison.OrdinalIgnoreCase) &&
+					visited.Add(curId) && campaignData.Triggers.TryGetValue(curId, out var td))
+				{
+					map.TryAdd(td.Id, tag.Id);
+					curId = td.LinkedTriggerId;
+				}
 			}
 
-			StageOffMapScriptedActors();
+			return map;
+		}
+
+		void PutActorToSleep(Actor actor)
+		{
+			if (actor == null || actor.IsDead)
+				return;
+
+			var autoTarget = actor.TraitOrDefault<AutoTarget>();
+			if (autoTarget == null || sleepingActors.ContainsKey(actor.ActorID))
+				return;
+
+			sleepingActors[actor.ActorID] = autoTarget.Stance;
+			autoTarget.SetStance(actor, UnitStance.HoldFire);
+			actor.CancelActivity();
+		}
+
+		void WakeActor(Actor actor)
+		{
+			if (actor == null || !sleepingActors.Remove(actor.ActorID, out var savedStance))
+				return;
+
+			var autoTarget = actor.TraitOrDefault<AutoTarget>();
+			if (autoTarget != null && autoTarget.Stance == UnitStance.HoldFire)
+				autoTarget.SetStance(actor, savedStance != UnitStance.HoldFire ? savedStance : UnitStance.Defend);
 		}
 
 		HashSet<(Player Owner, string ActorType)> BuildAction4RecruitKeys()
@@ -705,6 +876,8 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (!initialized || actor == null)
 				return;
 
+			sleepingActors.Remove(actor.ActorID);
+
 			if (actor.Owner != null)
 			{
 				if (actor.Info.HasTraitInfo<BuildingInfo>() && actor.Info.HasTraitInfo<IHealthInfo>())
@@ -768,6 +941,8 @@ namespace OpenRA.Mods.RA2.Campaign
 		{
 			if (!initialized || actor == null)
 				return;
+
+			WakeActor(actor);
 
 			if (actorTags.TryGetValue(actor.ActorID, out var tagId))
 			{

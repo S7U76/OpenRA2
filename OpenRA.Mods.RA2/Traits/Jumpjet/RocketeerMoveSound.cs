@@ -21,7 +21,7 @@ namespace OpenRA.Mods.RA2.Traits
 	{
 		public override object Create(ActorInitializer init) { return new RocketeerMoveSound(); }
 	}
-	public class RocketeerMoveSound : ITick, INotifyCreated, INotifyRemovedFromWorld
+	public class RocketeerMoveSound : IActiveTick, INotifyCreated, INotifyRemovedFromWorld
 	{
 		sealed class CachedWav
 		{
@@ -43,7 +43,7 @@ namespace OpenRA.Mods.RA2.Traits
 		HashSet<RocketeerMoveSound> activeSounds;
 		ISound sound;
 		ISoundSource source;
-		bool running, suppressed;
+		bool running, suppressed, activeRegistered;
 		int stopFrames, frequency;
 		float volume;
 
@@ -51,6 +51,15 @@ namespace OpenRA.Mods.RA2.Traits
 		{
 			rocketeer = self.Trait<Rocketeer>();
 			activeSounds = ActiveSoundsByWorld.GetValue(self.World, _ => new HashSet<RocketeerMoveSound>());
+		}
+
+		internal void Activate(Actor self)
+		{
+			if (activeRegistered)
+				return;
+
+			activeRegistered = true;
+			self.World.AddActiveTick(self, this);
 		}
 
 		bool HasThreeOtherActiveSounds()
@@ -85,7 +94,7 @@ namespace OpenRA.Mods.RA2.Traits
 			return cached;
 		}
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			if (!RocketeerTiming.IsStep(self.World))
 			{
@@ -117,6 +126,11 @@ namespace OpenRA.Mods.RA2.Traits
 				Play(self, $"iroclo2{(char)('a' + Game.CosmeticRandom.Next(3))}.wav");
 			if (sound != null) sound.SetPosition(self.CenterPosition);
 			if (!running && sound != null && sound.Complete) Stop();
+			if (!moving && !running && sound == null)
+			{
+				activeRegistered = false;
+				self.World.RemoveActiveTick(this);
+			}
 		}
 		void Play(Actor self, string filename)
 		{
@@ -143,6 +157,15 @@ namespace OpenRA.Mods.RA2.Traits
 			sound = null;
 			source?.Dispose(); source = null;
 		}
-		void INotifyRemovedFromWorld.RemovedFromWorld(Actor self) { Stop(); running = false; }
+		void INotifyRemovedFromWorld.RemovedFromWorld(Actor self)
+		{
+			Stop();
+			running = false;
+			if (activeRegistered)
+			{
+				activeRegistered = false;
+				self.World.RemoveActiveTick(this);
+			}
+		}
 	}
 }

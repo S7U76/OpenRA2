@@ -162,8 +162,20 @@ YrGattlingAir:
 	Inherits: YrGattlingGround
 	Range: 8c0
 	ValidTargets: Air
+	Projectile: InstantHit
+		Blockable: false
 	Warhead@1Dam: SpreadDamage
 		Damage: 25
+		ValidTargets: Air
+	Warhead@2Eff: CreateEffect
+		Explosions: piffpiff
+		ValidTargets: Ground, Water, Air
+
+YrGattlingCannonAir:
+	Inherits: YrGattlingAir
+	Range: 12c0
+	Warhead@1Dam: SpreadDamage
+		Damage: 30
 		ValidTargets: Air
 
 YrChaosGas:

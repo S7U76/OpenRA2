@@ -13,7 +13,9 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using OpenRA.Mods.Common.Traits;
+using OpenRA.Traits;
 
 namespace OpenRA.Mods.Common.Pathfinder
 {
@@ -45,6 +47,9 @@ namespace OpenRA.Mods.Common.Pathfinder
 			new(0, 1), new(-1, 1), new(-1, 0), new(-1, -1)
 		};
 
+		static readonly int[] DirX = { 0, 1, 1, 1, 0, -1, -1, -1 };
+		static readonly int[] DirY = { -1, -1, 0, 1, 1, 1, 0, -1 };
+
 		static readonly int[] Costs = { 1, 1000, 1, 1, 60, 20, 8 };
 		internal static CVec Direction(int index) => Directions[index];
 		static readonly uint[] DirectionCostBits =
@@ -52,6 +57,18 @@ namespace OpenRA.Mods.Common.Pathfinder
 			0x3a83126f, 0x3ba3d70a, 0x3b03126f, 0x3bc49ba6,
 			0x3b449ba6, 0x3be56042, 0x3b83126f, 0x3c03126f
 		};
+
+		static readonly ulong[] StepCostNormal = BuildStepCostTable(false);
+		static readonly ulong[] StepCostTrunc = BuildStepCostTable(true);
+
+		static ulong[] BuildStepCostTable(bool truncateCosts)
+		{
+			var table = new ulong[17 * 8];
+			for (var cost = 0; cost <= 16; cost++)
+				for (var dir = 0; dir < 8; dir++)
+					table[(cost << 3) | dir] = ComputeStepCost(cost, dir, truncateCosts);
+			return table;
+		}
 
 		internal sealed class SearchCheckpoint
 		{
@@ -144,7 +161,6 @@ namespace OpenRA.Mods.Common.Pathfinder
 			public CPos Cell;
 			public int Parent;
 			public ulong Cost;
-			public ulong Score;
 		}
 
 		internal readonly struct HeapEntry
@@ -159,14 +175,24 @@ namespace OpenRA.Mods.Common.Pathfinder
 			}
 		}
 
+		// Fused per-cell search cost + cached entry state (16 bytes total, single cache line per cell).
+		internal struct GridCell
+		{
+			public ulong Cost;
+			public ushort CostStamp;
+			public ushort EntryStamp;
+			public short EntryHeight;
+			public sbyte Entry;
+		}
+
 		internal sealed class Workspace
 		{
 			readonly Dictionary<CPos, ulong> overflowCosts = new();
 			public readonly OpenSet Open = new();
 			public SearchNode[] Nodes = new SearchNode[1024];
-			public uint[] CostStamps;
-			public ulong[] CostValues;
-			public uint CostGen;
+			public GridCell[] GridCells;
+			public ushort CostGen;
+			public ushort EntryGen;
 			public int MapWidth;
 			public int MapHeight;
 			public MapGridType GridType;
@@ -178,26 +204,39 @@ namespace OpenRA.Mods.Common.Pathfinder
 				if (width <= 0 || height <= 0)
 					return;
 
-				if (CostStamps == null || MapWidth != width || MapHeight != height)
+				if (GridCells == null || MapWidth != width || MapHeight != height)
 				{
 					MapWidth = width;
 					MapHeight = height;
-					var length = width * height;
-					CostStamps = new uint[length];
-					CostValues = new ulong[length];
+					GridCells = new GridCell[width * height];
 					CostGen = 0;
+					EntryGen = 0;
 				}
 
 				GridType = type;
 			}
 
+			public ushort BeginEntrySearch()
+			{
+				if (GridCells != null && ++EntryGen == 0)
+				{
+					Array.Clear(GridCells, 0, GridCells.Length);
+					EntryGen = 1;
+					CostGen = 0;
+				}
+
+				return EntryGen;
+			}
+
 			public void ResetCosts()
 			{
-				if (CostStamps != null)
+				if (GridCells != null)
 				{
 					if (++CostGen == 0)
 					{
-						Array.Clear(CostStamps, 0, CostStamps.Length);
+						var cells = GridCells;
+						for (var i = 0; i < cells.Length; i++)
+							cells[i].CostStamp = 0;
 						CostGen = 1;
 					}
 				}
@@ -209,15 +248,15 @@ namespace OpenRA.Mods.Common.Pathfinder
 			[MethodImpl(MethodImplOptions.AggressiveInlining)]
 			public bool TryGetCost(CPos cell, out ulong cost)
 			{
-				if (CostStamps != null && cell.Layer == 0)
+				if (GridCells != null && cell.Layer == 0)
 				{
 					var uv = cell.ToMPos(GridType);
 					if ((uint)uv.U < (uint)MapWidth && (uint)uv.V < (uint)MapHeight)
 					{
-						var idx = uv.V * MapWidth + uv.U;
-						if (CostStamps[idx] == CostGen)
+						ref readonly var gc = ref GridCells[uv.V * MapWidth + uv.U];
+						if (gc.CostStamp == CostGen)
 						{
-							cost = CostValues[idx];
+							cost = gc.Cost;
 							return true;
 						}
 
@@ -232,14 +271,14 @@ namespace OpenRA.Mods.Common.Pathfinder
 			[MethodImpl(MethodImplOptions.AggressiveInlining)]
 			public void SetCost(CPos cell, ulong cost)
 			{
-				if (CostStamps != null && cell.Layer == 0)
+				if (GridCells != null && cell.Layer == 0)
 				{
 					var uv = cell.ToMPos(GridType);
 					if ((uint)uv.U < (uint)MapWidth && (uint)uv.V < (uint)MapHeight)
 					{
-						var idx = uv.V * MapWidth + uv.U;
-						CostStamps[idx] = CostGen;
-						CostValues[idx] = cost;
+						ref var gc = ref GridCells[uv.V * MapWidth + uv.U];
+						gc.CostStamp = CostGen;
+						gc.Cost = cost;
 						return;
 					}
 				}
@@ -253,23 +292,37 @@ namespace OpenRA.Mods.Common.Pathfinder
 			[MethodImpl(MethodImplOptions.AggressiveInlining)]
 			public void SetOverflowCost(CPos cell, ulong cost) => overflowCosts[cell] = cost;
 
-			public void RestoreFlat(SearchCheckpoint saved, Ra2ZoneRoute zones, int[] fineZones, int fineStride, int flatWidth)
+			public void RestoreFlat(SearchCheckpoint saved, Ra2ZoneRoute zones, int[] mposFineZones)
 			{
 				ResetCosts();
 				nodesUsed = saved.Count;
 				Open.CopyFrom(saved.Open);
 				var nodes = Nodes;
+				var cells = GridCells;
+				var costGen = CostGen;
+				var width = MapWidth;
+				var height = MapHeight;
 				for (var i = 0; i < nodesUsed; i++)
 				{
 					ref readonly var node = ref nodes[i];
-					SetCost(node.Cell, node.Cost);
-					if (i != 0 && zones.HasNextZone)
+					var cell = node.Cell;
+					if (cell.Layer == 0 && cell.X >= cell.Y)
 					{
-						var nx = node.Cell.X + 1;
-						var ny = node.Cell.Y + flatWidth;
-						if ((uint)nx < (uint)fineStride && (uint)ny < (uint)fineStride && fineZones[ny * fineStride + nx] == zones.NextZoneId)
-							zones.AdvanceZone(node.Cell);
+						var u = (cell.X - cell.Y) >> 1;
+						var v = cell.X + cell.Y;
+						if ((uint)u < (uint)width && (uint)v < (uint)height)
+						{
+							var idx = v * width + u;
+							ref var gc = ref cells[idx];
+							gc.CostStamp = costGen;
+							gc.Cost = node.Cost;
+							if (i != 0 && zones.HasNextZone && mposFineZones[idx] == zones.NextZoneId)
+								zones.AdvanceZone(cell);
+							continue;
+						}
 					}
+
+					SetOverflowCost(cell, node.Cost);
 				}
 			}
 
@@ -292,16 +345,23 @@ namespace OpenRA.Mods.Common.Pathfinder
 			[MethodImpl(MethodImplOptions.AggressiveInlining)]
 			public int CreateNode(CPos cell, int parent, ulong cost, CPos target, bool truncateCosts, out ulong score)
 			{
+				return CreateNode(cell, parent, cost, target.X, target.Y, truncateCosts, out score);
+			}
+
+			[MethodImpl(MethodImplOptions.AggressiveInlining)]
+			public int CreateNode(CPos cell, int parent, ulong cost, int targetX, int targetY, bool truncateCosts, out ulong score)
+			{
 				var idx = nodesUsed++;
 				if (idx >= Nodes.Length)
 					Array.Resize(ref Nodes, Nodes.Length * 2);
 
-				score = RoundToBinary32(cost + ApproximateDistance((cell - target).LengthSquared), truncateCosts);
+				var dx = cell.X - targetX;
+				var dy = cell.Y - targetY;
+				score = RoundToBinary32(cost + ApproximateDistance(dx * dx + dy * dy), truncateCosts);
 				ref var node = ref Nodes[idx];
 				node.Cell = cell;
 				node.Parent = parent;
 				node.Cost = cost;
-				node.Score = score;
 				return idx;
 			}
 
@@ -339,32 +399,37 @@ namespace OpenRA.Mods.Common.Pathfinder
 				if (index >= heap.Length)
 					Array.Resize(ref heap, heap.Length * 2);
 
-				var arr = heap;
+				ref var arr = ref MemoryMarshal.GetArrayDataReference(heap);
 				while (index > 1)
 				{
 					var parent = index >> 1;
-					if (arr[parent].Score <= score)
+					var parentEntry = Unsafe.Add(ref arr, parent);
+					if (parentEntry.Score <= score)
 						break;
-					arr[index] = arr[parent];
+					Unsafe.Add(ref arr, index) = parentEntry;
 					index = parent;
 				}
 
-				arr[index] = new HeapEntry(score, nodeIndex);
+				Unsafe.Add(ref arr, index) = new HeapEntry(score, nodeIndex);
 			}
 
 			[MethodImpl(MethodImplOptions.AggressiveInlining)]
 			public int Take(int candidateIndex, ulong candidateScore)
 			{
 				var n = count;
-				var arr = heap;
-				if (n == 0 || (candidateIndex >= 0 && candidateScore < arr[1].Score))
+				if (n == 0)
 					return candidateIndex;
 
-				var result = arr[1].NodeIndex;
+				ref var arr = ref MemoryMarshal.GetArrayDataReference(heap);
+				var root = Unsafe.Add(ref arr, 1);
+				if (candidateIndex >= 0 && candidateScore < root.Score)
+					return candidateIndex;
+
+				var result = root.NodeIndex;
 				HeapEntry moving;
 				if (candidateIndex < 0)
 				{
-					moving = arr[n];
+					moving = Unsafe.Add(ref arr, n);
 					count = --n;
 					if (n == 0)
 						return result;
@@ -379,16 +444,25 @@ namespace OpenRA.Mods.Common.Pathfinder
 					var child = index << 1;
 					if (child > n)
 						break;
-					if (child < n && arr[child + 1].Score < arr[child].Score)
-						child++;
-					if (movingScore <= arr[child].Score)
+					var childEntry = Unsafe.Add(ref arr, child);
+					if (child < n)
+					{
+						var rightEntry = Unsafe.Add(ref arr, child + 1);
+						if (rightEntry.Score < childEntry.Score)
+						{
+							child++;
+							childEntry = rightEntry;
+						}
+					}
+
+					if (movingScore <= childEntry.Score)
 						break;
 
-					arr[index] = arr[child];
+					Unsafe.Add(ref arr, index) = childEntry;
 					index = child;
 				}
 
-				arr[index] = moving;
+				Unsafe.Add(ref arr, index) = moving;
 				return result;
 			}
 		}
@@ -409,33 +483,179 @@ namespace OpenRA.Mods.Common.Pathfinder
 			FindWithCheckpoints(source, target, enter, hasApproach, out exhausted, iterationLimit, rewriteDirections,
 				reservationCost, corridor, canVisit, truncateCosts, traffic, accept, null);
 
-		internal struct Ra2CachedCell
+		internal readonly struct FlatEntryContext
 		{
-			public uint Search;
-			public int Height;
-			public Ra2CellEntry Entry;
+			public readonly Actor Self;
+			public readonly Player SelfOwner;
+			public readonly short[] GroundCostArr;
+			public readonly OpenRA.Traits.ActorMapInfluenceNode[] GroundInfluenceArr;
+			public readonly byte[] CellHeightArr;
+			public readonly int SelfEntryFacing;
+			public readonly bool NativeGroup;
+			public readonly bool CanCheckIdle;
+			public readonly bool CanInlineOccupied;
+			public readonly bool GroundTerrainGuaranteed;
+
+			public FlatEntryContext(Actor self, short[] groundCostArr, OpenRA.Traits.ActorMapInfluenceNode[] groundInfluenceArr,
+				byte[] cellHeightArr, int selfEntryFacing, bool nativeGroup, bool canCheckIdle, bool canInlineOccupied,
+				bool groundTerrainGuaranteed)
+			{
+				Self = self;
+				SelfOwner = self?.Owner;
+				GroundCostArr = groundCostArr;
+				GroundInfluenceArr = groundInfluenceArr;
+				CellHeightArr = cellHeightArr;
+				SelfEntryFacing = selfEntryFacing;
+				NativeGroup = nativeGroup;
+				CanCheckIdle = canCheckIdle;
+				CanInlineOccupied = canInlineOccupied;
+				GroundTerrainGuaranteed = groundTerrainGuaranteed;
+			}
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		static bool TryClassifyInlineOccupied(OpenRA.Traits.ActorMapInfluenceNode head, CPos cell, in FlatEntryContext ctx, out Ra2CellEntry result)
+		{
+			var self = ctx.Self;
+			var selfOwner = ctx.SelfOwner;
+
+			// Fast path for the common single-occupant ground cell.
+			if (head.Next == null)
+			{
+				var other = head.Actor;
+				if (other == self || head.OccupiesSpace is not Mobile mobile || !mobile.IsPlainGroundBlocker)
+				{
+					result = default;
+					return false;
+				}
+
+				if (other.Owner != selfOwner)
+				{
+					result = mobile.HasIncomingFullCellReservation(cell) ? Ra2CellEntry.MovingBlock : Ra2CellEntry.No;
+					return true;
+				}
+
+				if (ctx.NativeGroup)
+				{
+					result = mobile.ClassifyNativeSingleFriendlyCell(other, cell, ctx.SelfEntryFacing, ctx.CanCheckIdle);
+					return true;
+				}
+
+				if (mobile.IsTraitDisabled || mobile.IsTraitPaused)
+				{
+					result = Ra2CellEntry.No;
+					return true;
+				}
+
+				if (mobile.HasIncomingFullCellReservation(cell))
+					result = Ra2CellEntry.MovingBlock;
+				else if (ctx.CanCheckIdle && mobile.Info.Ra2IdleDriveBlocker &&
+					mobile.FromCell == cell && mobile.ToCell == cell && mobile.ToSubCell == SubCell.FullCell &&
+					!mobile.CurrentMovementTypes.HasMovementType(MovementType.Horizontal))
+					result = Ra2CellEntry.Temp;
+				else
+					result = Ra2CellEntry.No;
+				return true;
+			}
+
+			var grpValid = ctx.NativeGroup;
+			var released = false;
+			var reserved = false;
+			var stationary = false;
+			var allReserved = true;
+			var allIdle = ctx.CanCheckIdle;
+			var anyOther = false;
+
+			for (var node = head; node != null; node = node.Next)
+			{
+				var other = node.Actor;
+				if (other == self || node.OccupiesSpace is not Mobile mobile || !mobile.IsPlainGroundBlocker)
+				{
+					result = default;
+					return false;
+				}
+
+				anyOther = true;
+				var hasIncoming = (grpValid || allReserved) && mobile.HasIncomingFullCellReservation(cell);
+
+				if (grpValid)
+				{
+					if (other.Owner != selfOwner)
+						grpValid = false;
+					else if (mobile.GroupDriveBodyReleased(cell))
+						released = true;
+					else if (hasIncoming ||
+						(!mobile.IsTraitDisabled && !mobile.IsTraitPaused && !mobile.IsImmovable &&
+						!mobile.IsMovingBetweenCells &&
+						ctx.SelfEntryFacing != Ra2PathFinder.EntryFacing(mobile.Facing, 0x7fff) &&
+						(mobile.TurnToMove || Ra2PathFinder.ActiveMove(other) is { IsCanceling: false })))
+						reserved = true;
+					else if (mobile.UsesRa2GroundMovement && !mobile.IsTraitDisabled && !mobile.IsTraitPaused &&
+						mobile.FromCell == cell && mobile.ToCell == cell && mobile.ToSubCell == SubCell.FullCell &&
+						!mobile.CurrentMovementTypes.HasMovementType(MovementType.Horizontal))
+						stationary = true;
+					else
+						grpValid = false;
+				}
+
+				if (allReserved && !hasIncoming)
+					allReserved = false;
+
+				if (allIdle && (other.Owner != selfOwner || !mobile.Info.Ra2IdleDriveBlocker ||
+					mobile.IsTraitDisabled || mobile.IsTraitPaused ||
+					mobile.FromCell != cell || mobile.ToCell != cell || mobile.ToSubCell != SubCell.FullCell ||
+					mobile.CurrentMovementTypes.HasMovementType(MovementType.Horizontal)))
+					allIdle = false;
+			}
+
+			if (grpValid)
+			{
+				if (stationary)
+				{
+					result = Ra2CellEntry.Temp;
+					return true;
+				}
+
+				if (reserved)
+				{
+					result = Ra2CellEntry.MovingBlock;
+					return true;
+				}
+
+				if (released)
+				{
+					result = Ra2CellEntry.Ok;
+					return true;
+				}
+			}
+
+			if (!anyOther)
+				result = Ra2CellEntry.No;
+			else if (allReserved)
+				result = Ra2CellEntry.MovingBlock;
+			else
+				result = allIdle ? Ra2CellEntry.Temp : Ra2CellEntry.No;
+			return true;
 		}
 
 		internal static List<CPos> FindFlatZone(CPos source, CPos target,
 			Func<CPos, CPos, Ra2CellEntry> enter, Func<CPos, CPos, Ra2CellEntry> computeEntry,
 			Func<bool> hasApproach, Func<CPos, bool> allowsCellFallback, out bool exhausted,
-			Ra2ZoneRoute zones, int[] fineZones, int fineStride, int flatWidth,
-			Ra2CachedCell[] entryCells, uint entrySearch,
+			Ra2ZoneRoute zones, int[] mposFineZones, ushort entryGen,
 			uint[] admissionCache, uint admissionAttempt,
-			uint[] footStamps, uint footGen,
-			CellLayer<short> groundCellsCost, ActorMap groundActorMap,
+			byte[] footStamps, byte footGen,
+			in FlatEntryContext entryCtx,
 			int iterationLimit = -1, bool rewriteDirections = true, int reservationCost = 1,
-			bool truncateCosts = false, Func<CPos, bool> traffic = null,
-			ZoneSearchCheckpoints checkpoints = null, Workspace borrowedWorkspace = null,
-			CellLayer<byte> cellHeightLayer = null)
+			bool truncateCosts = false, HashSet<CPos> trafficCells = null,
+			ZoneSearchCheckpoints checkpoints = null, Workspace borrowedWorkspace = null)
 		{
 			if (checkpoints != null)
 			{
 				if (checkpoints.ResumeFrom == null)
 					checkpoints.Workspace.Reset();
 				return FindFlatZoneCore(source, target, enter, computeEntry, hasApproach, allowsCellFallback,
-					zones, fineZones, fineStride, flatWidth, entryCells, entrySearch, admissionCache, admissionAttempt,
-					footStamps, footGen, groundCellsCost, groundActorMap, cellHeightLayer, iterationLimit, rewriteDirections, reservationCost, truncateCosts, traffic,
+					zones, mposFineZones, entryGen, admissionCache, admissionAttempt,
+					footStamps, footGen, in entryCtx, iterationLimit, rewriteDirections, reservationCost, truncateCosts, trafficCells,
 					checkpoints.Workspace, out exhausted, checkpoints);
 			}
 
@@ -444,8 +664,8 @@ namespace OpenRA.Mods.Common.Pathfinder
 			{
 				workspace.Reset();
 				return FindFlatZoneCore(source, target, enter, computeEntry, hasApproach, allowsCellFallback,
-					zones, fineZones, fineStride, flatWidth, entryCells, entrySearch, admissionCache, admissionAttempt,
-					footStamps, footGen, groundCellsCost, groundActorMap, cellHeightLayer, iterationLimit, rewriteDirections, reservationCost, truncateCosts, traffic,
+					zones, mposFineZones, entryGen, admissionCache, admissionAttempt,
+					footStamps, footGen, in entryCtx, iterationLimit, rewriteDirections, reservationCost, truncateCosts, trafficCells,
 					workspace, out exhausted, null);
 			}
 			finally
@@ -458,13 +678,12 @@ namespace OpenRA.Mods.Common.Pathfinder
 		static List<CPos> FindFlatZoneCore(CPos source, CPos target,
 			Func<CPos, CPos, Ra2CellEntry> enter, Func<CPos, CPos, Ra2CellEntry> computeEntry,
 			Func<bool> hasApproach, Func<CPos, bool> allowsCellFallback,
-			Ra2ZoneRoute zones, int[] fineZones, int fineStride, int flatWidth,
-			Ra2CachedCell[] entryCells, uint entrySearch,
+			Ra2ZoneRoute zones, int[] mposFineZones, ushort entryGen,
 			uint[] admissionCache, uint admissionAttempt,
-			uint[] footStamps, uint footGen,
-			CellLayer<short> groundCellsCost, ActorMap groundActorMap, CellLayer<byte> cellHeightLayer,
+			byte[] footStamps, byte footGen,
+			in FlatEntryContext entryCtx,
 			int iterationLimit, bool rewriteDirections, int reservationCost,
-			bool truncateCosts, Func<CPos, bool> traffic,
+			bool truncateCosts, HashSet<CPos> trafficCells,
 			Workspace workspace, out bool exhausted, ZoneSearchCheckpoints checkpoints)
 		{
 			exhausted = false;
@@ -472,33 +691,81 @@ namespace OpenRA.Mods.Common.Pathfinder
 			var open = workspace.Open;
 			var mapWidth = workspace.MapWidth;
 			var mapHeight = workspace.MapHeight;
-			var costStamps = workspace.CostStamps;
-			var costValues = workspace.CostValues;
+			var gridCells = workspace.GridCells;
 			var allowedBits = zones.AllowedBits;
+			var groundCostArr = entryCtx.GroundCostArr;
+			var groundInfluenceArr = entryCtx.GroundInfluenceArr;
+			var cellHeightArr = entryCtx.CellHeightArr;
+			var canInlineOccupied = entryCtx.CanInlineOccupied;
+			var groundTerrainGuaranteed = entryCtx.GroundTerrainGuaranteed;
+			var stepCostTable = truncateCosts ? StepCostTrunc : StepCostNormal;
+			var maxInteriorU = mapWidth - 2;
+			var maxInteriorV = mapHeight - 4;
+			var canFastInterior = maxInteriorU > 0 && maxInteriorV > 0 && footGen == 0 &&
+				gridCells.Length >= mapWidth * mapHeight &&
+				mposFineZones.Length >= mapWidth * mapHeight &&
+				footStamps.Length >= mapWidth * mapHeight &&
+				(groundInfluenceArr == null || groundInfluenceArr.Length >= mapWidth * mapHeight);
+
+			// Parity-indexed MPos linear index deltas for the 8 cardinal/diagonal directions:
+			// p = (curX ^ curY) & 1.
+			Span<int> idxDeltaEven = stackalloc int[8];
+			idxDeltaEven[0] = -mapWidth;
+			idxDeltaEven[1] = 1;
+			idxDeltaEven[2] = mapWidth;
+			idxDeltaEven[3] = mapWidth + mapWidth;
+			idxDeltaEven[4] = mapWidth - 1;
+			idxDeltaEven[5] = -1;
+			idxDeltaEven[6] = -mapWidth - 1;
+			idxDeltaEven[7] = -mapWidth - mapWidth;
+
+			Span<int> idxDeltaOdd = stackalloc int[8];
+			idxDeltaOdd[0] = -mapWidth + 1;
+			idxDeltaOdd[1] = 1;
+			idxDeltaOdd[2] = mapWidth + 1;
+			idxDeltaOdd[3] = mapWidth + mapWidth;
+			idxDeltaOdd[4] = mapWidth;
+			idxDeltaOdd[5] = -1;
+			idxDeltaOdd[6] = -mapWidth;
+			idxDeltaOdd[7] = -mapWidth - mapWidth;
+
 			var iterations = 0;
 			int currentIndex;
 			if (checkpoints?.ResumeFrom is { } saved)
 			{
-				workspace.RestoreFlat(saved, zones, fineZones, fineStride, flatWidth);
+				workspace.RestoreFlat(saved, zones, mposFineZones);
 				currentIndex = saved.CurrentIndex;
 				iterations = saved.Iterations;
 			}
 			else
 			{
 				workspace.SetCost(source, 0);
-				currentIndex = workspace.CreateNode(source, -1, 0, target, truncateCosts, out _);
+				currentIndex = workspace.CreateNode(source, -1, 0, target.X, target.Y, truncateCosts, out _);
 			}
 
 			var costGen = workspace.CostGen;
 			var recording = checkpoints?.NextCheckpoint;
 			var targetX = target.X;
 			var targetY = target.Y;
+			ref var gridRef = ref MemoryMarshal.GetArrayDataReference(gridCells);
+			ref var fineZonesRef = ref MemoryMarshal.GetArrayDataReference(mposFineZones);
+			ref var footRef = ref MemoryMarshal.GetArrayDataReference(footStamps);
+			ref var influenceRef = ref (groundInfluenceArr != null
+				? ref MemoryMarshal.GetArrayDataReference(groundInfluenceArr)
+				: ref Unsafe.NullRef<OpenRA.Traits.ActorMapInfluenceNode>());
+			ref var dirXRef = ref MemoryMarshal.GetArrayDataReference(DirX);
+			ref var dirYRef = ref MemoryMarshal.GetArrayDataReference(DirY);
+			ref var stepCostRef = ref MemoryMarshal.GetArrayDataReference(stepCostTable);
+			ref var costsRef = ref MemoryMarshal.GetArrayDataReference(Costs);
+			ref var allowedBitsRef = ref MemoryMarshal.GetArrayDataReference(allowedBits);
 
 			while (currentIndex >= 0 && iterations < limit)
 			{
 				ref readonly var currentNode = ref workspace.Nodes[currentIndex];
 				var currentCell = currentNode.Cell;
-				if (currentCell.X == targetX && currentCell.Y == targetY && currentCell.Layer == target.Layer)
+				var curX = currentCell.X;
+				var curY = currentCell.Y;
+				if (curX == targetX && curY == targetY)
 					break;
 				var currentCost = currentNode.Cost;
 
@@ -514,187 +781,309 @@ namespace OpenRA.Mods.Common.Pathfinder
 				var candidateIndex = -1;
 				ulong candidateScore = 0;
 				var revisitLimit = currentCost + RevisitMargin;
-				var fromHeight = 0;
-				if (cellHeightLayer != null)
-					fromHeight = cellHeightLayer.TryGetValue(currentCell, out var h) ? h : -1;
-				for (var direction = 0; direction < 8; direction++)
+				var curU = (curX - curY) >> 1;
+				var curV = curX + curY;
+				var curIdx = curV * mapWidth + curU;
+				var fromHeight = (short)0;
+				if (cellHeightArr != null)
 				{
-					var cell = currentCell + Directions[direction];
-					var uv = cell.ToMPos(MapGridType.RectangularIsometric);
-					var inGrid = (uint)uv.U < (uint)mapWidth && (uint)uv.V < (uint)mapHeight;
-					var idx = inGrid ? uv.V * mapWidth + uv.U : -1;
+					fromHeight = curX >= curY && (uint)curU < (uint)mapWidth && (uint)curV < (uint)mapHeight
+						? (short)cellHeightArr[curIdx]
+						: (short)-1;
+				}
 
-					bool visited;
-					ulong previousCost;
-					if (inGrid)
+				if (canFastInterior && recording == null && curX >= curY &&
+					(uint)(curU - 1) < (uint)maxInteriorU && (uint)(curV - 2) < (uint)maxInteriorV)
+				{
+					var idxDeltas = ((curX ^ curY) & 1) == 0 ? idxDeltaEven : idxDeltaOdd;
+					for (var direction = 0; direction < 8; direction++)
 					{
-						visited = costStamps[idx] == costGen;
-						previousCost = visited ? costValues[idx] : 0;
-					}
-					else
-						visited = workspace.TryGetOverflowCost(cell, out previousCost);
-
-					if (visited && previousCost <= revisitLimit)
-						continue;
-
-					var fineZoneId = -1;
-					var isTarget = cell.X == targetX && cell.Y == targetY && cell.Layer == target.Layer;
-					if (!isTarget)
-					{
-						if (inGrid)
-						{
-							var packed = admissionCache[idx];
-							if ((packed >> 1) == admissionAttempt)
-							{
-								if ((packed & 1) == 0)
-									continue;
-							}
-							else
-							{
-								var nx = cell.X + 1;
-								var ny = cell.Y + flatWidth;
-								fineZoneId = ((uint)nx < (uint)fineStride && (uint)ny < (uint)fineStride)
-									? fineZones[ny * fineStride + nx] : 0;
-								bool allowed;
-								if (recording != null)
-								{
-									if (fineZoneId == 0)
-										allowed = footStamps[idx] == footGen;
-									else
-									{
-										var inside = (allowedBits[fineZoneId >> 5] & (1u << (fineZoneId & 31))) != 0;
-										if (inside && recording.RequiredZones.Contains(fineZoneId))
-											allowed = true;
-										else
-										{
-											var nearFoot = footStamps[idx] == footGen;
-											if (!nearFoot)
-												(inside ? recording.RequiredZones : recording.ForbiddenZones).Add(fineZoneId);
-											allowed = inside || nearFoot;
-										}
-									}
-								}
-								else
-								{
-									allowed = (fineZoneId != 0 && (allowedBits[fineZoneId >> 5] & (1u << (fineZoneId & 31))) != 0)
-										|| footStamps[idx] == footGen;
-								}
-
-								admissionCache[idx] = (admissionAttempt << 1) | (allowed ? 1u : 0u);
-								if (!allowed)
-									continue;
-							}
-						}
-						else if (!allowsCellFallback(cell))
+						var idx = curIdx + idxDeltas[direction];
+						ref var gc = ref Unsafe.Add(ref gridRef, idx);
+						var visited = gc.CostStamp == costGen;
+						if (visited && gc.Cost <= revisitLimit)
 							continue;
-					}
 
-					Ra2CellEntry entry;
-					if (inGrid && (cellHeightLayer == null || cell.X >= cell.Y))
-					{
-						ref var savedEntry = ref entryCells[idx];
-						if (cellHeightLayer == null)
+						var cellX = curX + Unsafe.Add(ref dirXRef, direction);
+						var cellY = curY + Unsafe.Add(ref dirYRef, direction);
+						var fineZoneId = Unsafe.Add(ref fineZonesRef, idx);
+						var isTarget = cellX == targetX && cellY == targetY;
+						if (!isTarget)
 						{
-							if (savedEntry.Search == entrySearch && savedEntry.Height == 0)
-								entry = savedEntry.Entry;
+							if ((fineZoneId == 0 || (Unsafe.Add(ref allowedBitsRef, fineZoneId >> 5) & (1u << (fineZoneId & 31))) == 0) &&
+								Unsafe.Add(ref footRef, idx) == 0)
+								continue;
+						}
+
+						var cell = new CPos(cellX, cellY);
+						Ra2CellEntry entry;
+						if (cellHeightArr == null)
+						{
+							if (gc.EntryStamp == entryGen && gc.EntryHeight == 0)
+								entry = (Ra2CellEntry)gc.Entry;
 							else
 							{
-								if (fineZoneId < 0)
+								if (fineZoneId > 0 && groundInfluenceArr != null &&
+									(groundTerrainGuaranteed || (groundCostArr != null && groundCostArr[idx] != PathGraph.MovementCostForUnreachableCell)))
 								{
-									var nx = cell.X + 1;
-									var ny = cell.Y + flatWidth;
-									fineZoneId = ((uint)nx < (uint)fineStride && (uint)ny < (uint)fineStride)
-										? fineZones[ny * fineStride + nx] : 0;
+									var head = Unsafe.Add(ref influenceRef, idx);
+									if (head == null)
+										entry = Ra2CellEntry.Ok;
+									else if (!canInlineOccupied || !TryClassifyInlineOccupied(head, cell, in entryCtx, out entry))
+										entry = computeEntry(currentCell, cell);
 								}
-
-								if (fineZoneId > 0 && groundCellsCost != null && groundActorMap != null &&
-									groundCellsCost[uv] != PathGraph.MovementCostForUnreachableCell &&
-									groundActorMap.IsGroundCellEmpty(uv))
-									entry = Ra2CellEntry.Ok;
 								else
 									entry = computeEntry(currentCell, cell);
-								savedEntry = new Ra2CachedCell { Search = entrySearch, Height = 0, Entry = entry };
+
+								gc.EntryStamp = entryGen;
+								gc.EntryHeight = 0;
+								gc.Entry = (sbyte)entry;
 							}
 						}
 						else
 						{
-							if (fromHeight >= 0 && savedEntry.Search == entrySearch && savedEntry.Height == fromHeight)
-								entry = savedEntry.Entry;
+							if (fromHeight >= 0 && gc.EntryStamp == entryGen && gc.EntryHeight == fromHeight)
+								entry = (Ra2CellEntry)gc.Entry;
 							else
 							{
-								var cellHeight = cellHeightLayer[uv];
-								if (fineZoneId < 0)
+								var cellHeight = (short)cellHeightArr[idx];
+								if (fineZoneId > 0 && cellHeight == fromHeight && groundInfluenceArr != null &&
+									(groundTerrainGuaranteed || (groundCostArr != null && groundCostArr[idx] != PathGraph.MovementCostForUnreachableCell)))
 								{
-									var nx = cell.X + 1;
-									var ny = cell.Y + flatWidth;
-									fineZoneId = ((uint)nx < (uint)fineStride && (uint)ny < (uint)fineStride)
-										? fineZones[ny * fineStride + nx] : 0;
+									var head = Unsafe.Add(ref influenceRef, idx);
+									if (head == null)
+										entry = Ra2CellEntry.Ok;
+									else if (!canInlineOccupied || !TryClassifyInlineOccupied(head, cell, in entryCtx, out entry))
+										entry = computeEntry(currentCell, cell);
 								}
-
-								if (fineZoneId > 0 && cellHeight == fromHeight && groundCellsCost != null && groundActorMap != null &&
-									groundCellsCost[uv] != PathGraph.MovementCostForUnreachableCell &&
-									groundActorMap.IsGroundCellEmpty(uv))
-									entry = Ra2CellEntry.Ok;
 								else
 									entry = computeEntry(currentCell, cell);
 
 								if (cellHeight == fromHeight)
-									savedEntry = new Ra2CachedCell { Search = entrySearch, Height = cellHeight, Entry = entry };
+								{
+									gc.EntryStamp = entryGen;
+									gc.EntryHeight = cellHeight;
+									gc.Entry = (sbyte)entry;
+								}
 							}
 						}
-					}
-					else
-						entry = enter(currentCell, cell);
 
-					if (entry == Ra2CellEntry.Outside)
-						continue;
-					if (entry == Ra2CellEntry.No)
-					{
-						if (cell.X == targetX && cell.Y == targetY && cell.Layer == target.Layer)
-							return Materialize(workspace.Nodes, currentIndex, iterations, enter, rewriteDirections, truncateCosts, traffic);
-						continue;
-					}
-					if (visited)
-						continue;
-
-					var entryCost = entry == Ra2CellEntry.MovingBlock ? reservationCost : Costs[(int)entry];
-					if (traffic != null && traffic(cell))
-						entryCost *= 4;
-
-					var step = StepCost(entryCost, direction, truncateCosts);
-					var nextCost = RoundToBinary32(currentCost + step, truncateCosts);
-					var nextIndex = workspace.CreateNode(cell, currentIndex, nextCost, target, truncateCosts, out var nextScore);
-					if (inGrid)
-					{
-						costStamps[idx] = costGen;
-						costValues[idx] = nextCost;
-					}
-					else
-						workspace.SetOverflowCost(cell, nextCost);
-
-					if (zones.HasNextZone)
-					{
-						if (fineZoneId < 0)
+						if (entry == Ra2CellEntry.Outside)
+							continue;
+						if (entry == Ra2CellEntry.No)
 						{
-							var nx = cell.X + 1;
-							var ny = cell.Y + flatWidth;
-							fineZoneId = ((uint)nx < (uint)fineStride && (uint)ny < (uint)fineStride)
-								? fineZones[ny * fineStride + nx] : 0;
+							if (isTarget)
+								return MaterializeFlat(workspace.Nodes, currentIndex, iterations, enter, rewriteDirections, truncateCosts, trafficCells,
+									gridCells, entryGen, cellHeightArr, mapWidth, mapHeight);
+							continue;
 						}
 
-						if (fineZoneId == zones.NextZoneId)
-							zones.AdvanceZone(cell);
-					}
+						if (visited)
+							continue;
 
-					if (candidateIndex < 0 || nextScore < candidateScore)
-					{
-						if (candidateIndex >= 0)
-							open.Push(candidateScore, candidateIndex);
-						candidateIndex = nextIndex;
-						candidateScore = nextScore;
+						var entryCost = entry == Ra2CellEntry.MovingBlock ? reservationCost : Unsafe.Add(ref costsRef, (int)entry);
+						if (trafficCells != null && trafficCells.Contains(cell))
+							entryCost *= 4;
+
+						var step = (uint)entryCost <= 16u
+							? Unsafe.Add(ref stepCostRef, (entryCost << 3) | direction)
+							: ComputeStepCost(entryCost, direction, truncateCosts);
+						var nextCost = RoundToBinary32(currentCost + step, truncateCosts);
+						var nextIndex = workspace.CreateNode(cell, currentIndex, nextCost, targetX, targetY, truncateCosts, out var nextScore);
+						gc.CostStamp = costGen;
+						gc.Cost = nextCost;
+
+						if (zones.HasNextZone && fineZoneId == zones.NextZoneId)
+							zones.AdvanceZone(cell);
+
+						if (candidateIndex < 0 || nextScore < candidateScore)
+						{
+							if (candidateIndex >= 0)
+								open.Push(candidateScore, candidateIndex);
+							candidateIndex = nextIndex;
+							candidateScore = nextScore;
+						}
+						else
+							open.Push(nextScore, nextIndex);
 					}
-					else
-						open.Push(nextScore, nextIndex);
+				}
+				else
+				{
+					for (var direction = 0; direction < 8; direction++)
+					{
+						var cellX = curX + Unsafe.Add(ref dirXRef, direction);
+						var cellY = curY + Unsafe.Add(ref dirYRef, direction);
+						if (cellX < cellY)
+							continue;
+
+						var u = (cellX - cellY) >> 1;
+						var v = cellX + cellY;
+						var inGrid = (uint)u < (uint)mapWidth && (uint)v < (uint)mapHeight;
+						var idx = inGrid ? v * mapWidth + u : -1;
+
+						bool visited;
+						ulong previousCost;
+						if (inGrid)
+						{
+							ref readonly var gc = ref gridCells[idx];
+							visited = gc.CostStamp == costGen;
+							previousCost = visited ? gc.Cost : 0;
+						}
+						else
+							visited = workspace.TryGetOverflowCost(new CPos(cellX, cellY), out previousCost);
+
+						if (visited && previousCost <= revisitLimit)
+							continue;
+
+						var fineZoneId = inGrid ? mposFineZones[idx] : 0;
+						var isTarget = cellX == targetX && cellY == targetY;
+						if (!isTarget)
+						{
+							if (inGrid)
+							{
+								if (recording != null)
+								{
+									var packed = admissionCache[idx];
+									if ((packed >> 1) == admissionAttempt)
+									{
+										if ((packed & 1) == 0)
+											continue;
+									}
+									else
+									{
+										bool allowed;
+										if (fineZoneId == 0)
+											allowed = footGen == 0 ? footStamps[idx] != 0 : footStamps[idx] == footGen;
+										else
+										{
+											var inside = (allowedBits[fineZoneId >> 5] & (1u << (fineZoneId & 31))) != 0;
+											if (inside && recording.RequiredZones.Contains(fineZoneId))
+												allowed = true;
+											else
+											{
+												var nearFoot = footGen == 0 ? footStamps[idx] != 0 : footStamps[idx] == footGen;
+												if (!nearFoot)
+													(inside ? recording.RequiredZones : recording.ForbiddenZones).Add(fineZoneId);
+												allowed = inside || nearFoot;
+											}
+										}
+
+										admissionCache[idx] = (admissionAttempt << 1) | (allowed ? 1u : 0u);
+										if (!allowed)
+											continue;
+									}
+								}
+								else if ((fineZoneId == 0 || (allowedBits[fineZoneId >> 5] & (1u << (fineZoneId & 31))) == 0) &&
+									(footGen == 0 ? footStamps[idx] == 0 : footStamps[idx] != footGen))
+									continue;
+							}
+							else if (!allowsCellFallback(new CPos(cellX, cellY)))
+								continue;
+						}
+
+						var cell = new CPos(cellX, cellY);
+						Ra2CellEntry entry;
+						if (inGrid)
+						{
+							ref var gc = ref gridCells[idx];
+							if (cellHeightArr == null)
+							{
+								if (gc.EntryStamp == entryGen && gc.EntryHeight == 0)
+									entry = (Ra2CellEntry)gc.Entry;
+								else
+								{
+									if (fineZoneId > 0 && groundInfluenceArr != null &&
+										(groundTerrainGuaranteed || (groundCostArr != null && groundCostArr[idx] != PathGraph.MovementCostForUnreachableCell)))
+									{
+										var head = groundInfluenceArr[idx];
+										if (head == null)
+											entry = Ra2CellEntry.Ok;
+										else if (!canInlineOccupied || !TryClassifyInlineOccupied(head, cell, in entryCtx, out entry))
+											entry = computeEntry(currentCell, cell);
+									}
+									else
+										entry = computeEntry(currentCell, cell);
+
+									gc.EntryStamp = entryGen;
+									gc.EntryHeight = 0;
+									gc.Entry = (sbyte)entry;
+								}
+							}
+							else
+							{
+								if (fromHeight >= 0 && gc.EntryStamp == entryGen && gc.EntryHeight == fromHeight)
+									entry = (Ra2CellEntry)gc.Entry;
+								else
+								{
+									var cellHeight = (short)cellHeightArr[idx];
+									if (fineZoneId > 0 && cellHeight == fromHeight && groundInfluenceArr != null &&
+										(groundTerrainGuaranteed || (groundCostArr != null && groundCostArr[idx] != PathGraph.MovementCostForUnreachableCell)))
+									{
+										var head = groundInfluenceArr[idx];
+										if (head == null)
+											entry = Ra2CellEntry.Ok;
+										else if (!canInlineOccupied || !TryClassifyInlineOccupied(head, cell, in entryCtx, out entry))
+											entry = computeEntry(currentCell, cell);
+									}
+									else
+										entry = computeEntry(currentCell, cell);
+
+									if (cellHeight == fromHeight)
+									{
+										gc.EntryStamp = entryGen;
+										gc.EntryHeight = cellHeight;
+										gc.Entry = (sbyte)entry;
+									}
+								}
+							}
+						}
+						else
+							entry = enter(currentCell, cell);
+
+						if (entry == Ra2CellEntry.Outside)
+							continue;
+						if (entry == Ra2CellEntry.No)
+						{
+							if (isTarget)
+								return MaterializeFlat(workspace.Nodes, currentIndex, iterations, enter, rewriteDirections, truncateCosts, trafficCells,
+									gridCells, entryGen, cellHeightArr, mapWidth, mapHeight);
+							continue;
+						}
+
+						if (visited)
+							continue;
+
+						var entryCost = entry == Ra2CellEntry.MovingBlock ? reservationCost : Unsafe.Add(ref costsRef, (int)entry);
+						if (trafficCells != null && trafficCells.Contains(cell))
+							entryCost *= 4;
+
+						var step = (uint)entryCost <= 16u
+							? Unsafe.Add(ref stepCostRef, (entryCost << 3) | direction)
+							: ComputeStepCost(entryCost, direction, truncateCosts);
+						var nextCost = RoundToBinary32(currentCost + step, truncateCosts);
+						var nextIndex = workspace.CreateNode(cell, currentIndex, nextCost, targetX, targetY, truncateCosts, out var nextScore);
+						if (inGrid)
+						{
+							ref var gc = ref gridCells[idx];
+							gc.CostStamp = costGen;
+							gc.Cost = nextCost;
+						}
+						else
+							workspace.SetOverflowCost(cell, nextCost);
+
+						if (zones.HasNextZone && fineZoneId == zones.NextZoneId)
+							zones.AdvanceZone(cell);
+
+						if (candidateIndex < 0 || nextScore < candidateScore)
+						{
+							if (candidateIndex >= 0)
+								open.Push(candidateScore, candidateIndex);
+							candidateIndex = nextIndex;
+							candidateScore = nextScore;
+						}
+						else
+							open.Push(nextScore, nextIndex);
+					}
 				}
 
 				currentIndex = open.Take(candidateIndex, candidateScore);
@@ -705,7 +1094,8 @@ namespace OpenRA.Mods.Common.Pathfinder
 			}
 
 			exhausted = iterations == limit;
-			return exhausted ? PathFinder.NoPath : Materialize(workspace.Nodes, currentIndex, iterations, enter, rewriteDirections, truncateCosts, traffic);
+			return exhausted ? PathFinder.NoPath : MaterializeFlat(workspace.Nodes, currentIndex, iterations, enter, rewriteDirections, truncateCosts, trafficCells,
+				gridCells, entryGen, cellHeightArr, mapWidth, mapHeight);
 		}
 
 		internal static List<CPos> FindWithCheckpoints(CPos source, CPos target, Func<CPos, CPos, Ra2CellEntry> enter,
@@ -874,14 +1264,25 @@ namespace OpenRA.Mods.Common.Pathfinder
 			return exhausted ? PathFinder.NoPath : Materialize(workspace.Nodes, currentIndex, iterations, enter, rewriteDirections, truncateCosts, traffic);
 		}
 
+		[ThreadStatic]
+		static HashSet<CPos> scratchApproachVisited;
+
+		[ThreadStatic]
+		static Queue<CPos> scratchApproachPending;
+
+		[ThreadStatic]
+		static CVec[] scratchReversalDirections;
+
 		internal static bool MayReachApproach(CPos source, CPos target, Func<CPos, bool> contains, Func<CPos, CPos, Ra2CellEntry> enter) =>
 			MayReachApproachWithin(source, target, contains, enter, 64, null);
 
 		internal static bool MayReachApproachWithin(CPos source, CPos target, Func<CPos, bool> contains,
 			Func<CPos, CPos, Ra2CellEntry> enter, int probeLimit, Func<CPos, CPos?> layerTransition = null)
 		{
-			var visited = new HashSet<CPos>();
-			var pending = new Queue<CPos>();
+			var visited = scratchApproachVisited ??= new HashSet<CPos>(128);
+			var pending = scratchApproachPending ??= new Queue<CPos>(128);
+			visited.Clear();
+			pending.Clear();
 			foreach (var direction in Directions)
 			{
 				var cell = target + direction;
@@ -926,7 +1327,11 @@ namespace OpenRA.Mods.Common.Pathfinder
 			if (nodeIndex < 0 || nodes[nodeIndex].Parent < 0 || iterations == 10000)
 				return PathFinder.NoPath;
 
-			var path = new List<CPos>();
+			var len = 0;
+			for (var idx = nodeIndex; idx >= 0; idx = nodes[idx].Parent)
+				len++;
+
+			var path = new List<CPos>(len);
 			var singleLayer = true;
 			var firstLayer = nodes[nodeIndex].Cell.Layer;
 			for (var idx = nodeIndex; idx >= 0; idx = nodes[idx].Parent)
@@ -940,25 +1345,141 @@ namespace OpenRA.Mods.Common.Pathfinder
 			if (rewriteDirections && singleLayer)
 			{
 				// RA2 clears the temporary traffic flags after both smoothing passes.
-				var canStraighten = traffic == null ? enter : CheckTraffic;
-				RewriteDiagonalRuns(path, canStraighten);
+				var probe = new DelegateSmoothProbe(enter, traffic);
+				RewriteDiagonalRuns(path, in probe);
 				if (smoothReversals)
-					RewriteFlatReversals(path, canStraighten);
+					RewriteFlatReversals(path, in probe);
 			}
-			return path;
 
-			Ra2CellEntry CheckTraffic(CPos from, CPos cell)
+			return path;
+		}
+
+		static List<CPos> MaterializeFlat(SearchNode[] nodes, int nodeIndex, int iterations, Func<CPos, CPos, Ra2CellEntry> enter,
+			bool rewriteDirections, bool smoothReversals, HashSet<CPos> trafficCells,
+			GridCell[] gridCells, ushort entryGen, byte[] cellHeightArr, int mapWidth, int mapHeight)
+		{
+			if (nodeIndex < 0 || nodes[nodeIndex].Parent < 0 || iterations == 10000)
+				return PathFinder.NoPath;
+
+			var len = 0;
+			for (var idx = nodeIndex; idx >= 0; idx = nodes[idx].Parent)
+				len++;
+
+			var path = new List<CPos>(len);
+			for (var idx = nodeIndex; idx >= 0; idx = nodes[idx].Parent)
+				path.Add(nodes[idx].Cell);
+
+			if (rewriteDirections)
 			{
-				var entry = enter(from, cell);
-				return entry == Ra2CellEntry.Ok && traffic(cell) ? Ra2CellEntry.Temp : entry;
+				var probe = new FlatSmoothProbe(enter, trafficCells, gridCells, entryGen, cellHeightArr, mapWidth, mapHeight);
+				RewriteDiagonalRuns(path, in probe);
+				if (smoothReversals)
+					RewriteFlatReversals(path, in probe);
+			}
+
+			return path;
+		}
+
+		interface ISmoothEntryProbe
+		{
+			bool IsOk(CPos from, CPos next);
+		}
+
+		readonly struct DelegateSmoothProbe : ISmoothEntryProbe
+		{
+			readonly Func<CPos, CPos, Ra2CellEntry> enter;
+			readonly Func<CPos, bool> traffic;
+
+			public DelegateSmoothProbe(Func<CPos, CPos, Ra2CellEntry> enter, Func<CPos, bool> traffic)
+			{
+				this.enter = enter;
+				this.traffic = traffic;
+			}
+
+			[MethodImpl(MethodImplOptions.AggressiveInlining)]
+			public bool IsOk(CPos from, CPos next)
+			{
+				var entry = enter(from, next);
+				return entry == Ra2CellEntry.Ok && (traffic == null || !traffic(next));
+			}
+		}
+
+		readonly struct FlatSmoothProbe : ISmoothEntryProbe
+		{
+			readonly Func<CPos, CPos, Ra2CellEntry> enter;
+			readonly HashSet<CPos> trafficCells;
+			readonly GridCell[] gridCells;
+			readonly ushort entryGen;
+			readonly byte[] cellHeightArr;
+			readonly int mapWidth;
+			readonly int mapHeight;
+
+			public FlatSmoothProbe(Func<CPos, CPos, Ra2CellEntry> enter, HashSet<CPos> trafficCells,
+				GridCell[] gridCells, ushort entryGen, byte[] cellHeightArr, int mapWidth, int mapHeight)
+			{
+				this.enter = enter;
+				this.trafficCells = trafficCells;
+				this.gridCells = gridCells;
+				this.entryGen = entryGen;
+				this.cellHeightArr = cellHeightArr;
+				this.mapWidth = mapWidth;
+				this.mapHeight = mapHeight;
+			}
+
+			[MethodImpl(MethodImplOptions.AggressiveInlining)]
+			public bool IsOk(CPos from, CPos next)
+			{
+				Ra2CellEntry entry;
+				if (next.X >= next.Y)
+				{
+					var u = (next.X - next.Y) >> 1;
+					var v = next.X + next.Y;
+					if ((uint)u < (uint)mapWidth && (uint)v < (uint)mapHeight)
+					{
+						ref readonly var gc = ref gridCells[v * mapWidth + u];
+						if (gc.EntryStamp == entryGen)
+						{
+							if (cellHeightArr == null)
+							{
+								if (gc.EntryHeight == 0)
+								{
+									entry = (Ra2CellEntry)gc.Entry;
+									return entry == Ra2CellEntry.Ok && (trafficCells == null || !trafficCells.Contains(next));
+								}
+							}
+							else if (from.X >= from.Y)
+							{
+								var fu = (from.X - from.Y) >> 1;
+								var fv = from.X + from.Y;
+								if ((uint)fu < (uint)mapWidth && (uint)fv < (uint)mapHeight &&
+									gc.EntryHeight == cellHeightArr[fv * mapWidth + fu])
+								{
+									entry = (Ra2CellEntry)gc.Entry;
+									return entry == Ra2CellEntry.Ok && (trafficCells == null || !trafficCells.Contains(next));
+								}
+							}
+						}
+					}
+				}
+
+				entry = enter(from, next);
+				return entry == Ra2CellEntry.Ok && (trafficCells == null || !trafficCells.Contains(next));
 			}
 		}
 
 		// Ground branch of classic RA2. The native loop processes the first twenty directions.
-		static void RewriteFlatReversals(List<CPos> path, Func<CPos, CPos, Ra2CellEntry> enter)
+		static void RewriteFlatReversals<TProbe>(List<CPos> path, in TProbe probe)
+			where TProbe : struct, ISmoothEntryProbe
 		{
-			var directions = new CVec[path.Count - 1];
-			for (var i = 0; i < directions.Length; i++)
+			var dirCount = path.Count - 1;
+			if (dirCount <= 0)
+				return;
+
+			var directions = scratchReversalDirections;
+			if (directions == null || directions.Length < dirCount)
+				directions = scratchReversalDirections = new CVec[Math.Max(64, dirCount)];
+
+			for (var i = 0; i < dirCount; i++)
 				directions[i] = path[^(i + 2)] - path[^(i + 1)];
 
 			var source = path[^1];
@@ -970,7 +1491,7 @@ namespace OpenRA.Mods.Common.Pathfinder
 			var combined = CVec.Zero;
 			var span = 0;
 			var index = 0;
-			for (; index < Math.Min(directions.Length, 20); index++)
+			for (; index < Math.Min(dirCount, 20); index++)
 			{
 				var step = directions[index];
 				if (step == CVec.Zero)
@@ -998,23 +1519,26 @@ namespace OpenRA.Mods.Common.Pathfinder
 				combined += step;
 				var nextSpan = GridDistance(combined);
 				if (nextSpan <= span)
-					RewriteFlatReversal(directions, previousReversalIndex, index, cell, enter);
+					RewriteFlatReversal(directions, previousReversalIndex, index, cell, in probe);
 				else
 					span = nextSpan;
 			}
 
 			if (reversal.HasValue && GridDistance(cell - reversal.Value) < index - reversalIndex - 1)
-				RewriteFlatReversal(directions, reversalIndex, index - 1, cell, enter);
+				RewriteFlatReversal(directions, reversalIndex, index - 1, cell, in probe);
 
 			path.Clear();
 			path.Add(source);
 			cell = source;
-			foreach (var step in directions)
+			for (var i = 0; i < dirCount; i++)
+			{
+				var step = directions[i];
 				if (step != CVec.Zero)
 				{
 					cell += step;
 					path.Add(cell);
 				}
+			}
 
 			path.Reverse();
 		}
@@ -1022,7 +1546,8 @@ namespace OpenRA.Mods.Common.Pathfinder
 		static int GridDistance(CVec offset) => Math.Max(Math.Abs(offset.X), Math.Abs(offset.Y));
 
 		// locates the start of the contraction. tests diagonal-first, then straight-first.
-		static void RewriteFlatReversal(CVec[] directions, int earliest, int last, CPos end, Func<CPos, CPos, Ra2CellEntry> enter)
+		static void RewriteFlatReversal<TProbe>(CVec[] directions, int earliest, int last, CPos end, in TProbe probe)
+			where TProbe : struct, ISmoothEntryProbe
 		{
 			var start = end;
 			var span = 0;
@@ -1053,33 +1578,35 @@ namespace OpenRA.Mods.Common.Pathfinder
 			var diagonalCount = Math.Min(Math.Abs(offset.X), Math.Abs(offset.Y));
 			var straightCount = GridDistance(offset) - diagonalCount;
 			var straight = Math.Abs(offset.X) > Math.Abs(offset.Y) ? new CVec(axes.X, 0) : new CVec(0, axes.Y);
-			if (TryReplace(axes, diagonalCount, straight, straightCount))
+			if (TryReplaceReversal(directions, start, first, last, axes, diagonalCount, straight, straightCount, in probe))
 				return;
-			TryReplace(straight, straightCount, axes, diagonalCount);
-
-			bool TryReplace(CVec firstDirection, int firstCount, CVec secondDirection, int secondCount)
-			{
-				if (firstCount == 0)
-					return false;
-
-				var cell = start;
-				var count = firstCount + secondCount;
-				for (var i = 0; i < count; i++)
-				{
-					var next = cell + (i < firstCount ? firstDirection : secondDirection);
-					var entry = enter(cell, next);
-					if (entry != Ra2CellEntry.Ok)
-						return false;
-					cell = next;
-				}
-
-				for (var i = first; i <= last; i++)
-					directions[i] = i - first < firstCount ? firstDirection : i - first < count ? secondDirection : CVec.Zero;
-				return true;
-			}
+			TryReplaceReversal(directions, start, first, last, straight, straightCount, axes, diagonalCount, in probe);
 		}
 
-		static void RewriteDiagonalRuns(List<CPos> path, Func<CPos, CPos, Ra2CellEntry> enter)
+		static bool TryReplaceReversal<TProbe>(CVec[] directions, CPos start, int first, int last,
+			CVec firstDirection, int firstCount, CVec secondDirection, int secondCount, in TProbe probe)
+			where TProbe : struct, ISmoothEntryProbe
+		{
+			if (firstCount == 0)
+				return false;
+
+			var cell = start;
+			var count = firstCount + secondCount;
+			for (var i = 0; i < count; i++)
+			{
+				var next = cell + (i < firstCount ? firstDirection : secondDirection);
+				if (!probe.IsOk(cell, next))
+					return false;
+				cell = next;
+			}
+
+			for (var i = first; i <= last; i++)
+				directions[i] = i - first < firstCount ? firstDirection : i - first < count ? secondDirection : CVec.Zero;
+			return true;
+		}
+
+		static void RewriteDiagonalRuns<TProbe>(List<CPos> path, in TProbe probe)
+			where TProbe : struct, ISmoothEntryProbe
 		{
 			// Workspace in movement order even though IPathFinder returns the route in reverse.
 			for (var start = path.Count - 1; start >= 2;)
@@ -1107,7 +1634,7 @@ namespace OpenRA.Mods.Common.Pathfinder
 						var count = 0;
 						for (; count < 2 * pairs; count++)
 						{
-							if (enter(cell, cell + step) != Ra2CellEntry.Ok)
+							if (!probe.IsOk(cell, cell + step))
 								break;
 							cell += step;
 						}
@@ -1130,17 +1657,34 @@ namespace OpenRA.Mods.Common.Pathfinder
 			}
 		}
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static ulong StepCost(int baseCost, int direction, bool truncateCosts)
+		{
+			if ((uint)baseCost <= 16u)
+				return (truncateCosts ? StepCostTrunc : StepCostNormal)[(baseCost << 3) | direction];
+			return ComputeStepCost(baseCost, direction, truncateCosts);
+		}
+
+		static ulong ComputeStepCost(int baseCost, int direction, bool truncateCosts)
 		{
 			var bits = DirectionCostBits[direction];
 			var fraction = (One | (bits & 0x7fffff)) << ((int)(bits >> 23) - 117);
 			return RoundToBinary32(((ulong)baseCost << 33) + fraction, truncateCosts) >> 10;
 		}
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static ulong ApproximateDistance(int distanceSquared)
 		{
 			if (distanceSquared == 0)
 				return 0;
+
+			// For all d2 < 2^24, ((ulong)d2 << 23) has zero rounding remainder in binary32.
+			if ((uint)distanceSquared < (1u << 24))
+			{
+				var exp = BitOperations.Log2((uint)distanceSquared);
+				var mantissa = (((ulong)(uint)distanceSquared << 13) >> exp) & 8191;
+				return (ulong)Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(DistanceTable), (int)mantissa | ((exp & 1) << 13)) << (exp >> 1);
+			}
 
 			var squared = RoundToBinary32((ulong)distanceSquared << 23);
 			var exponent = BitOperations.Log2(squared) - 23;
@@ -1149,16 +1693,17 @@ namespace OpenRA.Mods.Common.Pathfinder
 		}
 
 		// Use fixed-point units to reproduce the native binary32 stores without relying on the host FPU mode.
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static ulong RoundToBinary32(ulong value, bool truncate = false)
 		{
 			var shift = BitOperations.Log2(value) - 23;
 			if (shift <= 0)
 				return value;
 
-			var truncated = value >> shift;
 			if (truncate)
-				return truncated << shift;
+				return value & (~0UL << shift);
 
+			var truncated = value >> shift;
 			var remainder = value - (truncated << shift);
 			var half = 1UL << (shift - 1);
 			if (remainder > half || remainder == half && (truncated & 1) != 0)

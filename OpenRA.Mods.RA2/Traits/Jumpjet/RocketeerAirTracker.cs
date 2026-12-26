@@ -21,6 +21,30 @@ namespace OpenRA.Mods.RA2.Traits
 	// RA2 1.006 AirTracker: bucket order breaks equal-score ties.
 	public sealed class RocketeerAirTracker : ITick
 	{
+		public readonly struct AirEntry
+		{
+			public readonly Actor Actor;
+			public readonly Rocketeer Rocketeer;
+			public readonly IHealth Health;
+
+			public AirEntry(Actor actor, Rocketeer rocketeer, IHealth health)
+			{
+				Actor = actor;
+				Rocketeer = rocketeer;
+				Health = health;
+			}
+		}
+
+		public interface IAirVisitor
+		{
+			void Visit(Actor actor);
+		}
+
+		public interface IAirEntryVisitor
+		{
+			void Visit(in AirEntry entry);
+		}
+
 		static readonly ConditionalWeakTable<World, RocketeerAirTracker> Worlds = new();
 		readonly World world;
 		readonly Buckets buckets;
@@ -66,26 +90,84 @@ namespace OpenRA.Mods.RA2.Traits
 			var rocketeer = actor.TraitOrDefault<Rocketeer>();
 			if (rocketeer != null)
 			{
-				var height = rocketeer.Motion.Position.Z - ((IJumpjetWorld)rocketeer).FloorHeight(rocketeer.Motion.Position);
-				var onBridge = ((IJumpjetWorld)rocketeer).IsBridge(rocketeer.Motion.Position) && height >= 416;
-				// Jumpjet GetLayer: only effective height zero belongs to a cell list.
-				if (height - (onBridge ? 416 : 0) == 0)
-					AddGround(actor, new CPos(actor.Location.X, actor.Location.Y, onBridge ? CustomMovementLayerType.ElevatedBridge : (byte)0));
-				else RemoveGround(actor);
-				// registers on takeoff, before the separate IsInAir=208 weapon threshold.
-				if (rocketeer.Motion.State != JumpjetState.Grounded && rocketeer.Motion.State != JumpjetState.Crashed
-					&& (rocketeer.Motion.State != JumpjetState.Hovering || height >= 208 || buckets.Contains(actor)))
-					buckets.Update(actor, NativeCell(actor.Location));
-				else buckets.Remove(actor);
+				UpdateRocketeer(actor, rocketeer);
 				return;
 			}
-			if (actor.TraitOrDefault<Aircraft>() != null)
-				buckets.Update(actor, NativeCell(actor.Location));
+
+			var aircraft = actor.TraitOrDefault<Aircraft>();
+			if (aircraft != null)
+				aircraft.AirBucketIndex = buckets.UpdateWithHint(actor, null, NativeCell(actor.Location), aircraft.AirBucketIndex);
 			else
 				buckets.Remove(actor);
 		}
 
-		void Remove(Actor actor) { buckets.Remove(actor); RemoveGround(actor); }
+		internal void Update(Actor actor, Rocketeer rocketeer)
+		{
+			if (!actor.IsInWorld || actor.IsDead)
+			{
+				Remove(actor);
+				rocketeer.AirBucketIndex = -1;
+				return;
+			}
+
+			var height = rocketeer.Motion.Position.Z - ((IJumpjetWorld)rocketeer).FloorHeight(rocketeer.Motion.Position);
+			UpdateRocketeer(actor, rocketeer, height);
+		}
+
+		internal void Update(Actor actor, Rocketeer rocketeer, int height)
+		{
+			if (!actor.IsInWorld || actor.IsDead)
+			{
+				Remove(actor);
+				rocketeer.AirBucketIndex = -1;
+				return;
+			}
+
+			UpdateRocketeer(actor, rocketeer, height);
+		}
+
+		void UpdateRocketeer(Actor actor, Rocketeer rocketeer)
+		{
+			var height = rocketeer.Motion.Position.Z - ((IJumpjetWorld)rocketeer).FloorHeight(rocketeer.Motion.Position);
+			UpdateRocketeer(actor, rocketeer, height);
+		}
+
+		void UpdateRocketeer(Actor actor, Rocketeer rocketeer, int height)
+		{
+			var onBridge = height >= 416 && ((IJumpjetWorld)rocketeer).IsBridge(rocketeer.Motion.Position);
+			// Jumpjet GetLayer: only effective height zero belongs to a cell list.
+			if (height - (onBridge ? 416 : 0) == 0)
+				AddGround(actor, new CPos(actor.Location.X, actor.Location.Y, onBridge ? CustomMovementLayerType.ElevatedBridge : (byte)0));
+			else RemoveGround(actor);
+			// registers on takeoff, before the separate IsInAir=208 weapon threshold.
+			var state = rocketeer.Motion.State;
+			if (state != JumpjetState.Grounded && state != JumpjetState.Crashed
+				&& (state != JumpjetState.Hovering || height >= 208 || rocketeer.AirBucketIndex >= 0 || buckets.Contains(actor)))
+				rocketeer.AirBucketIndex = buckets.UpdateWithHint(actor, rocketeer, NativeCell(actor.Location), rocketeer.AirBucketIndex);
+			else if (rocketeer.AirBucketIndex >= 0 || buckets.Contains(actor))
+			{
+				buckets.Remove(actor);
+				rocketeer.AirBucketIndex = -1;
+			}
+		}
+
+		void Remove(Actor actor)
+		{
+			buckets.Remove(actor);
+			RemoveGround(actor);
+			if (!actor.Disposed)
+			{
+				var rocketeer = actor.TraitOrDefault<Rocketeer>();
+				if (rocketeer != null)
+					rocketeer.AirBucketIndex = -1;
+				else
+				{
+					var aircraft = actor.TraitOrDefault<Aircraft>();
+					if (aircraft != null)
+						aircraft.AirBucketIndex = -1;
+				}
+			}
+		}
 		IEnumerable<Actor> HostAt(CPos cell)
 		{
 			var layers = world.GetCustomMovementLayers();
@@ -102,7 +184,7 @@ namespace OpenRA.Mods.RA2.Traits
 		}
 		void RemoveGround(Actor actor)
 		{
-			if (!groundIndices.Remove(actor, out var cell)) return;
+			if (groundIndices.Count == 0 || !groundIndices.Remove(actor, out var cell)) return;
 			var contents = groundContents[cell];
 			contents.Remove(actor);
 			if (!contents.Any(a => groundIndices.ContainsKey(a))) groundContents.Remove(cell);
@@ -119,15 +201,42 @@ namespace OpenRA.Mods.RA2.Traits
 		{
 			return groundContents.TryGetValue(cell, out var contents) ? contents : HostAt(cell);
 		}
-		internal bool HasGroundContents(CPos cell) => groundContents.ContainsKey(cell);
+		internal bool HasAnyGroundContents => groundContents.Count > 0;
+		internal bool TryGetGroundContents(CPos cell, out List<Actor> contents)
+		{
+			if (groundContents.Count == 0)
+			{
+				contents = null;
+				return false;
+			}
+
+			return groundContents.TryGetValue(cell, out contents);
+		}
+		internal bool HasGroundContents(CPos cell) => groundContents.Count > 0 && groundContents.ContainsKey(cell);
 		internal bool GroundOccupied(CPos cell)
 		{
-			return groundContents.TryGetValue(cell, out var contents) && contents.Any(a => groundIndices.ContainsKey(a) && !a.IsDead);
+			return groundContents.Count > 0 && groundContents.TryGetValue(cell, out var contents) && contents.Any(a => groundIndices.ContainsKey(a) && !a.IsDead);
 		}
 
 		void ITick.Tick(Actor self)
 		{
-			foreach (var pair in world.ActorsWithTrait<Aircraft>()) Update(pair.Actor);
+			foreach (var pair in world.ActorsWithTrait<Aircraft>())
+			{
+				var actor = pair.Actor;
+				var aircraft = pair.Trait;
+				if (!actor.IsInWorld || actor.IsDead)
+				{
+					if (aircraft.AirBucketIndex >= 0 || buckets.Contains(actor))
+					{
+						Remove(actor);
+						aircraft.AirBucketIndex = -1;
+					}
+
+					continue;
+				}
+
+				aircraft.AirBucketIndex = buckets.UpdateWithHint(actor, null, NativeCell(actor.Location), aircraft.AirBucketIndex);
+			}
 		}
 
 		public IEnumerable<Actor> Query(CPos cell, int radius)
@@ -135,10 +244,22 @@ namespace OpenRA.Mods.RA2.Traits
 			return buckets.Query(NativeCell(cell), radius);
 		}
 
+		internal void VisitQuery<TVisitor>(CPos cell, int radius, ref TVisitor visitor)
+			where TVisitor : struct, IAirVisitor
+		{
+			buckets.VisitQuery(NativeCell(cell), radius, ref visitor);
+		}
+
+		internal void VisitEntries<TVisitor>(CPos cell, int radius, ref TVisitor visitor)
+			where TVisitor : struct, IAirEntryVisitor
+		{
+			buckets.VisitEntries(NativeCell(cell), radius, ref visitor);
+		}
+
 		public sealed class Buckets
 		{
 			readonly int bucketWidth, bucketHeight;
-			readonly List<Actor>[] buckets = new List<Actor>[400];
+			readonly List<AirEntry>[] buckets = new List<AirEntry>[400];
 			readonly Dictionary<Actor, int> indices = new();
 
 			public Buckets(int width, int height)
@@ -147,7 +268,7 @@ namespace OpenRA.Mods.RA2.Traits
 				if (height < 20) throw new ArgumentOutOfRangeException(nameof(height));
 				bucketWidth = width / 20;
 				bucketHeight = height / 20;
-				for (var i = 0; i < buckets.Length; i++) buckets[i] = new List<Actor>();
+				for (var i = 0; i < buckets.Length; i++) buckets[i] = new List<AirEntry>();
 			}
 
 			int Index(int x, int y)
@@ -155,36 +276,99 @@ namespace OpenRA.Mods.RA2.Traits
 				return Math.Min(19, Math.Max(0, x) / bucketWidth) + 20 * Math.Min(19, Math.Max(0, y) / bucketHeight);
 			}
 
+			static bool TryRemoveFromBucket(List<AirEntry> bucket, Actor actor, out AirEntry removed)
+			{
+				for (var i = 0; i < bucket.Count; i++)
+				{
+					if (bucket[i].Actor == actor)
+					{
+						removed = bucket[i];
+						bucket.RemoveAt(i);
+						return true;
+					}
+				}
+
+				removed = default;
+				return false;
+			}
+
+			static AirEntry CreateEntry(Actor actor, Rocketeer rocketeer)
+			{
+				var hasWorld = actor?.World != null;
+				return new AirEntry(
+					actor,
+					rocketeer ?? (hasWorld ? actor.TraitOrDefault<Rocketeer>() : null),
+					hasWorld ? actor.TraitOrDefault<IHealth>() : null);
+			}
+
 			public void Update(Actor actor, CPos cell)
 			{
 				var index = Index(cell.X, cell.Y);
+				AirEntry entry;
 				if (indices.TryGetValue(actor, out var previous))
 				{
 					if (index == previous) return;
-					buckets[previous].Remove(actor);
+					if (!TryRemoveFromBucket(buckets[previous], actor, out entry))
+						entry = CreateEntry(actor, null);
 				}
+				else
+					entry = CreateEntry(actor, null);
 
 				indices[actor] = index;
-				buckets[index].Add(actor);
+				buckets[index].Add(entry);
+			}
+
+			internal int UpdateWithHint(Actor actor, Rocketeer rocketeer, CPos cell, int cachedIndex)
+			{
+				var index = Index(cell.X, cell.Y);
+				if (index == cachedIndex)
+					return index;
+
+				AirEntry entry;
+				if (cachedIndex >= 0)
+				{
+					if (!TryRemoveFromBucket(buckets[cachedIndex], actor, out entry))
+						entry = CreateEntry(actor, rocketeer);
+				}
+				else if (indices.TryGetValue(actor, out var previous))
+				{
+					if (index == previous)
+						return index;
+					if (!TryRemoveFromBucket(buckets[previous], actor, out entry))
+						entry = CreateEntry(actor, rocketeer);
+				}
+				else
+					entry = CreateEntry(actor, rocketeer);
+
+				indices[actor] = index;
+				buckets[index].Add(entry);
+				return index;
 			}
 
 			public void Remove(Actor actor)
 			{
 				if (!indices.Remove(actor, out var index)) return;
-				buckets[index].Remove(actor);
+				TryRemoveFromBucket(buckets[index], actor, out _);
 			}
 			internal bool Contains(Actor actor) => indices.ContainsKey(actor);
+
+			static void AddBucketActors(List<Actor> result, List<AirEntry> bucket)
+			{
+				var count = bucket.Count;
+				for (var i = 0; i < count; i++)
+					result.Add(bucket[i].Actor);
+			}
 
 			public IEnumerable<Actor> Query(CPos cell, int radius)
 			{
 				if (radius < 0) throw new ArgumentOutOfRangeException(nameof(radius));
 				var result = new List<Actor>();
 				var center = Index(cell.X, cell.Y);
-				result.AddRange(buckets[center]);
+				AddBucketActors(result, buckets[center]);
 				int Ray(int index, int step)
 				{
 					var distance = 0;
-					for (; index != center; index += step, distance++) result.AddRange(buckets[index]);
+					for (; index != center; index += step, distance++) AddBucketActors(result, buckets[index]);
 					return distance;
 				}
 
@@ -195,10 +379,10 @@ namespace OpenRA.Mods.RA2.Traits
 				void Corner(int horizontal, int vertical, int dx, int dy)
 				{
 					for (var i = 1; i <= Math.Min(horizontal, vertical); i++)
-						result.AddRange(buckets[center + i * (dx + 20 * dy)]);
+						AddBucketActors(result, buckets[center + i * (dx + 20 * dy)]);
 					if (horizontal < 2 || vertical < 2) return;
-					result.AddRange(buckets[center + 2 * dx + 20 * dy]);
-					result.AddRange(buckets[center + dx + 40 * dy]);
+					AddBucketActors(result, buckets[center + 2 * dx + 20 * dy]);
+					AddBucketActors(result, buckets[center + dx + 40 * dy]);
 				}
 
 				Corner(west, north, -1, -1);
@@ -206,6 +390,105 @@ namespace OpenRA.Mods.RA2.Traits
 				Corner(east, north, 1, -1);
 				Corner(east, south, 1, 1);
 				return result;
+			}
+
+			internal void VisitQuery<TVisitor>(CPos cell, int radius, ref TVisitor visitor)
+				where TVisitor : struct, IAirVisitor
+			{
+				if (radius < 0) throw new ArgumentOutOfRangeException(nameof(radius));
+				if (indices.Count == 0) return;
+
+				var center = Index(cell.X, cell.Y);
+				VisitBucket(buckets[center], ref visitor);
+
+				var east = VisitRay(Index(cell.X + radius, cell.Y), center, -1, ref visitor);
+				var north = VisitRay(Index(cell.X, cell.Y - radius), center, 20, ref visitor);
+				var south = VisitRay(Index(cell.X, cell.Y + radius), center, -20, ref visitor);
+				var west = VisitRay(Index(cell.X - radius, cell.Y), center, 1, ref visitor);
+
+				VisitCorner(center, west, north, -1, -1, ref visitor);
+				VisitCorner(center, west, south, -1, 1, ref visitor);
+				VisitCorner(center, east, north, 1, -1, ref visitor);
+				VisitCorner(center, east, south, 1, 1, ref visitor);
+			}
+
+			public void VisitEntries<TVisitor>(CPos cell, int radius, ref TVisitor visitor)
+				where TVisitor : struct, IAirEntryVisitor
+			{
+				if (radius < 0) throw new ArgumentOutOfRangeException(nameof(radius));
+				if (indices.Count == 0) return;
+
+				var center = Index(cell.X, cell.Y);
+				VisitEntryBucket(buckets[center], ref visitor);
+
+				var east = VisitEntryRay(Index(cell.X + radius, cell.Y), center, -1, ref visitor);
+				var north = VisitEntryRay(Index(cell.X, cell.Y - radius), center, 20, ref visitor);
+				var south = VisitEntryRay(Index(cell.X, cell.Y + radius), center, -20, ref visitor);
+				var west = VisitEntryRay(Index(cell.X - radius, cell.Y), center, 1, ref visitor);
+
+				VisitEntryCorner(center, west, north, -1, -1, ref visitor);
+				VisitEntryCorner(center, west, south, -1, 1, ref visitor);
+				VisitEntryCorner(center, east, north, 1, -1, ref visitor);
+				VisitEntryCorner(center, east, south, 1, 1, ref visitor);
+			}
+
+			static void VisitBucket<TVisitor>(List<AirEntry> bucket, ref TVisitor visitor)
+				where TVisitor : struct, IAirVisitor
+			{
+				var count = bucket.Count;
+				for (var i = 0; i < count; i++)
+					visitor.Visit(bucket[i].Actor);
+			}
+
+			static void VisitEntryBucket<TVisitor>(List<AirEntry> bucket, ref TVisitor visitor)
+				where TVisitor : struct, IAirEntryVisitor
+			{
+				var count = bucket.Count;
+				for (var i = 0; i < count; i++)
+				{
+					var entry = bucket[i];
+					visitor.Visit(in entry);
+				}
+			}
+
+			int VisitRay<TVisitor>(int index, int center, int step, ref TVisitor visitor)
+				where TVisitor : struct, IAirVisitor
+			{
+				var distance = 0;
+				for (; index != center; index += step, distance++)
+					VisitBucket(buckets[index], ref visitor);
+				return distance;
+			}
+
+			int VisitEntryRay<TVisitor>(int index, int center, int step, ref TVisitor visitor)
+				where TVisitor : struct, IAirEntryVisitor
+			{
+				var distance = 0;
+				for (; index != center; index += step, distance++)
+					VisitEntryBucket(buckets[index], ref visitor);
+				return distance;
+			}
+
+			void VisitCorner<TVisitor>(int center, int horizontal, int vertical, int dx, int dy, ref TVisitor visitor)
+				where TVisitor : struct, IAirVisitor
+			{
+				var min = Math.Min(horizontal, vertical);
+				for (var i = 1; i <= min; i++)
+					VisitBucket(buckets[center + i * (dx + 20 * dy)], ref visitor);
+				if (horizontal < 2 || vertical < 2) return;
+				VisitBucket(buckets[center + 2 * dx + 20 * dy], ref visitor);
+				VisitBucket(buckets[center + dx + 40 * dy], ref visitor);
+			}
+
+			void VisitEntryCorner<TVisitor>(int center, int horizontal, int vertical, int dx, int dy, ref TVisitor visitor)
+				where TVisitor : struct, IAirEntryVisitor
+			{
+				var min = Math.Min(horizontal, vertical);
+				for (var i = 1; i <= min; i++)
+					VisitEntryBucket(buckets[center + i * (dx + 20 * dy)], ref visitor);
+				if (horizontal < 2 || vertical < 2) return;
+				VisitEntryBucket(buckets[center + 2 * dx + 20 * dy], ref visitor);
+				VisitEntryBucket(buckets[center + dx + 40 * dy], ref visitor);
 			}
 		}
 	}

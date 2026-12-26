@@ -72,6 +72,9 @@ namespace OpenRA.Mods.RA2.Traits
 
 		// Dirty, as in cache dirty bits.
 		readonly HashSet<CPos> dirty = new();
+		readonly List<CPos> removeScratch = new();
+		readonly List<(Actor Actor, DamagedByTintedCells Trait)> damageListeners = new();
+		bool listenersDirty;
 
 		// There's LERP function but the problem is, it is better to reuse these constants than computing
 		// related constants (in LERP) every time.
@@ -98,9 +101,66 @@ namespace OpenRA.Mods.RA2.Traits
 			TintLevel = 255 * (info.Brightest - info.Darkest) / (info.MaxLevel - 1);
 		}
 
+		public bool HasActiveCells => tiles.Count > 0;
+
+		internal void RegisterListener(Actor actor, DamagedByTintedCells trait)
+		{
+			if (trait.LayerListenerIndex >= 0)
+				return;
+
+			trait.LayerListenerIndex = damageListeners.Count;
+			damageListeners.Add((actor, trait));
+			listenersDirty = true;
+			if (!trait.IsTraitDisabled && (tiles.Count > 0 || trait.HasPendingDamageTicks))
+				world.AddActiveTick(actor, trait);
+		}
+
+		internal void UnregisterListener(DamagedByTintedCells trait)
+		{
+			var index = trait.LayerListenerIndex;
+			if (index < 0)
+				return;
+
+			var lastIndex = damageListeners.Count - 1;
+			if (index != lastIndex)
+			{
+				var moved = damageListeners[lastIndex];
+				damageListeners[index] = moved;
+				moved.Trait.LayerListenerIndex = index;
+				listenersDirty = true;
+			}
+
+			damageListeners.RemoveAt(lastIndex);
+			trait.LayerListenerIndex = -1;
+		}
+
+		void ActivateListeners()
+		{
+			if (damageListeners.Count == 0)
+				return;
+
+			if (listenersDirty)
+			{
+				damageListeners.Sort((a, b) => a.Actor.ActorID.CompareTo(b.Actor.ActorID));
+				for (var i = 0; i < damageListeners.Count; i++)
+					damageListeners[i].Trait.LayerListenerIndex = i;
+				listenersDirty = false;
+			}
+
+			for (var i = 0; i < damageListeners.Count; i++)
+			{
+				var entry = damageListeners[i];
+				if (!entry.Trait.IsTraitDisabled)
+					world.AddActiveTick(entry.Actor, entry.Trait);
+			}
+		}
+
 		void ITick.Tick(Actor self)
 		{
-			var remove = new List<CPos>();
+			if (tiles.Count == 0)
+				return;
+
+			removeScratch.Clear();
 
 			// Apply half life to each cell.
 			foreach (var kv in tiles)
@@ -109,18 +169,22 @@ namespace OpenRA.Mods.RA2.Traits
 					continue;
 
 				if (kv.Value.Level <= 0)
-					remove.Add(kv.Key);
+					removeScratch.Add(kv.Key);
 
 				dirty.Add(kv.Key);
 			}
 
-			foreach (var r in remove)
-				tiles.Remove(r);
+			for (var i = 0; i < removeScratch.Count; i++)
+				tiles.Remove(removeScratch[i]);
+			removeScratch.Clear();
 		}
 
 		void ITickRender.TickRender(WorldRenderer wr, Actor self)
 		{
-			var remove = new List<CPos>();
+			if (dirty.Count == 0)
+				return;
+
+			removeScratch.Clear();
 			foreach (var c in dirty)
 			{
 				if (self.World.FogObscures(c))
@@ -139,11 +203,12 @@ namespace OpenRA.Mods.RA2.Traits
 					world.Add(renderedTiles[c]);
 				}
 
-				remove.Add(c);
+				removeScratch.Add(c);
 			}
 
-			foreach (var r in remove)
-				dirty.Remove(r);
+			for (var i = 0; i < removeScratch.Count; i++)
+				dirty.Remove(removeScratch[i]);
+			removeScratch.Clear();
 		}
 
 		public int GetLevel(CPos cell)
@@ -161,26 +226,34 @@ namespace OpenRA.Mods.RA2.Traits
 
 		public void IncreaseLevel(CPos cell, int level, int maxLevel, bool showOverlay = true)
 		{
-			// Initialize, on fresh impact.
-			if (!tiles.ContainsKey(cell))
-				tiles[cell] = new TintedCell(this, cell, world.Map.CenterOfCell(cell));
+			var wasEmpty = tiles.Count == 0;
 
-			tiles[cell].Ticks = Info.UpdateDelay;
-			var newLevel = tiles[cell].Level + level;
+			// Initialize, on fresh impact.
+			if (!tiles.TryGetValue(cell, out var tile))
+			{
+				tile = new TintedCell(this, cell, world.Map.CenterOfCell(cell));
+				tiles[cell] = tile;
+			}
+
+			tile.Ticks = Info.UpdateDelay;
+			var newLevel = tile.Level + level;
 			if (newLevel > maxLevel)
 				newLevel = maxLevel;
 
 			// the given weapon can't saturate the cell anymore.
-			newLevel = Math.Max(tiles[cell].Level, newLevel);
+			newLevel = Math.Max(tile.Level, newLevel);
 
 			// Invisible sources contribute to damage, but never to the visible radiation level.
-			var visibleLevel = tiles[cell].VisibleLevel;
+			var visibleLevel = tile.VisibleLevel;
 			if (showOverlay)
 				visibleLevel = Math.Max(visibleLevel, Math.Min(visibleLevel + level, maxLevel));
 
-			tiles[cell].SetLevel(newLevel, visibleLevel);
+			tile.SetLevel(newLevel, visibleLevel);
 
 			dirty.Add(cell);
+
+			if (wasEmpty && tiles.Count > 0)
+				ActivateListeners();
 		}
 
 		/// <summary>Returns true when it decays.</summary>

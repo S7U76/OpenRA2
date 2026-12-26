@@ -78,7 +78,7 @@ namespace OpenRA.Mods.Common.Traits.Render
 		}
 	}
 
-	public class RenderSprites : IRender, IBodyMouseBounds, ITick, INotifyOwnerChanged, INotifyEffectiveOwnerChanged, IActorPreviewInitModifier
+	public class RenderSprites : IRender, IBodyMouseBounds, IActiveTick, INotifyOwnerChanged, INotifyEffectiveOwnerChanged, IActorPreviewInitModifier
 	{
 		static readonly (DamageState DamageState, string Prefix)[] DamagePrefixes =
 		{
@@ -128,11 +128,20 @@ namespace OpenRA.Mods.Common.Traits.Render
 			{
 				var anim = Animation.Animation;
 				var sequence = anim.CurrentSequence;
-				if (initialized && anim.IsStatic && Animation.DisableFunc == null && Animation.OffsetFunc == null && !trackBody && sequence == cachedSequence)
-					return false;
+				var isStatic = anim.IsStatic;
+				if (initialized && isStatic)
+				{
+					var staticVisible = IsVisible;
+					if (!staticVisible && !cachedVisible && sequence == cachedSequence)
+						return false;
+
+					if (staticVisible == cachedVisible && Animation.OffsetFunc == null && (!trackBody || !IsBody) && sequence == cachedSequence)
+						return false;
+				}
 
 				// Tick the animation
-				anim.Tick();
+				if (!isStatic)
+					anim.Tick();
 
 				// Return to the caller whether the renderable position or size has changed
 				var visible = IsVisible;
@@ -152,6 +161,7 @@ namespace OpenRA.Mods.Common.Traits.Render
 		}
 
 		public readonly RenderSpritesInfo Info;
+		readonly Actor self;
 		readonly string faction;
 		readonly bool trackBody;
 		readonly List<AnimationWrapper> anims = new();
@@ -168,6 +178,7 @@ namespace OpenRA.Mods.Common.Traits.Render
 
 		public RenderSprites(ActorInitializer init, RenderSpritesInfo info)
 		{
+			self = init.Self;
 			Info = info;
 			trackBody = init.Self.Info.TraitInfos<InteractableInfo>().Any(i => i.UseBodyBounds);
 			faction = init.GetValue<FactionInit, string>(init.Self.Owner.Faction.InternalName);
@@ -245,16 +256,27 @@ namespace OpenRA.Mods.Common.Traits.Render
 			return bounds;
 		}
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			Tick(self);
 		}
 
 		protected virtual void Tick(Actor self)
 		{
+			if (anims.Count == 0)
+				return;
+
 			var updated = false;
 			for (var i = 0; i < anims.Count; i++)
-				updated |= anims[i].Tick(trackBody);
+			{
+				var anim = anims[i];
+				updated |= anim.Tick(trackBody);
+				if (i < anims.Count && anims[i] != anim)
+				{
+					var newIndex = anims.IndexOf(anim);
+					i = newIndex >= 0 ? newIndex : i - 1;
+				}
+			}
 
 			if (updated)
 				self.World.ScreenMap.AddOrUpdate(self);
@@ -270,11 +292,15 @@ namespace OpenRA.Mods.Common.Traits.Render
 			}
 
 			anims.Add(new AnimationWrapper(anim, palette, isPlayerPalette, isBody));
+			if (anims.Count == 1)
+				self.World.AddActiveTick(self, this);
 		}
 
 		public void Remove(AnimationWithOffset anim)
 		{
 			anims.RemoveAll(a => a.Animation == anim);
+			if (anims.Count == 0)
+				self.World.RemoveActiveTick(this);
 		}
 
 		public static string UnnormalizeSequence(string sequence)

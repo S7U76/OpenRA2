@@ -219,12 +219,50 @@ namespace OpenRA.Mods.RA2.Traits
 				EvacuateAircraft(self, self.Owner, disposePads: true);
 		}
 
+		struct PadAircraftCollectorVisitor : ActorMap.IAircraftVisitor
+		{
+			public Player Owner;
+			public Actor Pad;
+			public HashSet<Actor> Results;
+
+			public void Visit(Actor candidate, Aircraft ac)
+			{
+				if (candidate.IsDead || candidate.Disposed || candidate.Owner != Owner)
+					return;
+
+				if (ac.AtLandAltitude && ac.GetActorBelow() == Pad)
+					Results.Add(candidate);
+			}
+		}
+
+		struct PadRepairVisitor : ActorMap.IAircraftVisitor
+		{
+			public Actor Self;
+			public Player Owner;
+			public Actor Pad;
+			public int RepairStep;
+
+			public void Visit(Actor candidate, Aircraft ac)
+			{
+				if (candidate.IsDead || candidate.Disposed || candidate.Owner != Owner || !ac.AtLandAltitude)
+					return;
+
+				if (ac.GetActorBelow() != Pad)
+					return;
+
+				var health = candidate.TraitOrDefault<IHealth>();
+				if (health != null && health.DamageState != DamageState.Undamaged)
+					candidate.InflictDamage(Self, new Damage(-RepairStep));
+			}
+		}
+
 		void INotifyKilled.Killed(Actor self, AttackInfo e)
 		{
 			// When a Helipad=yes building (GAAIRC/AMRADR) is destroyed, every radio-linked aircraft
 			// (docked on its pads or actively landing on/taking off from it) takes fatal damage (10x Strength).
 			var padSnapshot = pads.ToList();
 			var victims = new HashSet<Actor>();
+			var actorMap = self.World.ActorMap as ActorMap;
 			foreach (var pad in padSnapshot)
 			{
 				if (pad.Disposed)
@@ -235,14 +273,22 @@ namespace OpenRA.Mods.RA2.Traits
 				if (reserved != null && !reserved.IsDead && !reserved.Disposed)
 					victims.Add(reserved);
 
-				foreach (var candidate in self.World.ActorsHavingTrait<Aircraft>())
+				if (actorMap != null)
 				{
-					if (candidate.IsDead || candidate.Disposed || candidate.Owner != self.Owner)
-						continue;
+					var visitor = new PadAircraftCollectorVisitor { Owner = self.Owner, Pad = pad, Results = victims };
+					actorMap.VisitAircraftInCircle(pad.CenterPosition, new WDist(1024), ref visitor);
+				}
+				else
+				{
+					foreach (var candidate in self.World.ActorsHavingTrait<Aircraft>())
+					{
+						if (candidate.IsDead || candidate.Disposed || candidate.Owner != self.Owner)
+							continue;
 
-					var ac = candidate.Trait<Aircraft>();
-					if (ac.AtLandAltitude && ac.GetActorBelow() == pad)
-						victims.Add(candidate);
+						var ac = candidate.Trait<Aircraft>();
+						if (ac.AtLandAltitude && ac.GetActorBelow() == pad)
+							victims.Add(candidate);
+					}
 				}
 			}
 
@@ -288,16 +334,24 @@ namespace OpenRA.Mods.RA2.Traits
 			if (isSelling)
 				return info.MaxAircraft;
 
-			aircraft.RemoveAll(a => a.Disposed || a.IsDead || a.Owner != self.Owner);
-			var count = aircraft.Count;
-			foreach (var pad in pads)
+			var owner = self.Owner;
+			for (var i = aircraft.Count - 1; i >= 0; i--)
 			{
+				var a = aircraft[i];
+				if (a.Disposed || a.IsDead || a.Owner != owner)
+					aircraft.RemoveAt(i);
+			}
+
+			var count = aircraft.Count;
+			for (var i = 0; i < pads.Count; i++)
+			{
+				var pad = pads[i];
 				if (pad.Disposed)
 					continue;
 
 				var reservable = pad.TraitOrDefault<Reservable>();
 				var occupant = reservable?.ReservedActor ?? reservable?.AssignedActor;
-				if (occupant != null && !occupant.Disposed && !occupant.IsDead && occupant.Owner == self.Owner && !aircraft.Contains(occupant))
+				if (occupant != null && !occupant.Disposed && !occupant.IsDead && occupant.Owner == owner && !aircraft.Contains(occupant))
 					count++;
 			}
 
@@ -340,12 +394,33 @@ namespace OpenRA.Mods.RA2.Traits
 
 			repairTicks = 0;
 
-			// RA2 1.006 BuildingClass::Mission_Repair: UnitReload=yes airfields
-			// automatically repair docked damaged friendly aircraft for free.
-			var padSet = new HashSet<Actor>(pads);
-			if (padSet.Count == 0)
+			if (pads.Count == 0)
 				return;
 
+			// RA2 1.006 BuildingClass::Mission_Repair: UnitReload=yes airfields
+			// automatically repair docked damaged friendly aircraft for free.
+			if (self.World.ActorMap is ActorMap actorMap)
+			{
+				for (var i = 0; i < pads.Count; i++)
+				{
+					var pad = pads[i];
+					if (pad.Disposed)
+						continue;
+
+					var visitor = new PadRepairVisitor
+					{
+						Self = self,
+						Owner = self.Owner,
+						Pad = pad,
+						RepairStep = info.RepairStep
+					};
+					actorMap.VisitAircraftInCircle(pad.CenterPosition, new WDist(1024), ref visitor);
+				}
+
+				return;
+			}
+
+			var padSet = new HashSet<Actor>(pads);
 			foreach (var candidate in self.World.ActorsHavingTrait<Aircraft>())
 			{
 				if (candidate.IsDead || candidate.Disposed || candidate.Owner != self.Owner)

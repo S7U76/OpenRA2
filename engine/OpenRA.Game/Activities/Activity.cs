@@ -250,7 +250,20 @@ namespace OpenRA.Activities
 
 		public virtual IEnumerable<Target> GetTargets(Actor self)
 		{
-			yield break;
+			return Target.None;
+		}
+
+		public virtual bool TargetsActor(Actor self, Actor target)
+		{
+			var targets = GetTargets(self);
+			if (ReferenceEquals(targets, Target.None))
+				return false;
+
+			foreach (var t in targets)
+				if (t.Type == TargetType.Actor && t.Actor == target)
+					return true;
+
+			return false;
 		}
 
 		public virtual IEnumerable<TargetLineNode> TargetLineNodes(Actor self)
@@ -286,6 +299,58 @@ namespace OpenRA.Activities
 			if (na != null)
 				foreach (var a in na.ActivitiesImplementing<T>())
 					yield return a;
+		}
+
+		public bool HasChildActivity => ChildActivity != null;
+
+		public T FirstActivityImplementing<T>(bool includeChildren = true) where T : class, IActivityInterface
+		{
+			var current = this;
+			while (current != null)
+			{
+				if (includeChildren)
+				{
+					var ca = current.ChildActivity;
+					if (ca != null)
+					{
+						var found = ca.FirstActivityImplementing<T>(true);
+						if (found != null)
+							return found;
+					}
+				}
+
+				if (current is T typed)
+					return typed;
+
+				current = current.NextActivity;
+			}
+
+			return null;
+		}
+
+		public T FirstActivityImplementing<T>(Func<T, bool> predicate, bool includeChildren = true) where T : class, IActivityInterface
+		{
+			var current = this;
+			while (current != null)
+			{
+				if (includeChildren)
+				{
+					var ca = current.ChildActivity;
+					if (ca != null)
+					{
+						var found = ca.FirstActivityImplementing(predicate, true);
+						if (found != null)
+							return found;
+					}
+				}
+
+				if (current is T typed && (predicate == null || predicate(typed)))
+					return typed;
+
+				current = current.NextActivity;
+			}
+
+			return null;
 		}
 	}
 }

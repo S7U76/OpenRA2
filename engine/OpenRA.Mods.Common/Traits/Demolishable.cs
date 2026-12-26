@@ -28,7 +28,7 @@ namespace OpenRA.Mods.Common.Traits
 		public override object Create(ActorInitializer init) { return new Demolishable(this); }
 	}
 
-	public class Demolishable : ConditionalTrait<DemolishableInfo>, IDemolishable, ITick, INotifyOwnerChanged
+	public class Demolishable : ConditionalTrait<DemolishableInfo>, IDemolishable, IActiveTick, INotifyOwnerChanged
 	{
 		sealed class DemolishAction
 		{
@@ -57,6 +57,18 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			damageModifiers = self.TraitsImplementing<IDamageModifier>()
 				.Concat(self.Owner.PlayerActor.TraitsImplementing<IDamageModifier>()).ToArray();
+			base.Created(self);
+		}
+
+		protected override void TraitEnabled(Actor self)
+		{
+			if (actions.Count > 0)
+				self.World.AddActiveTick(self, this);
+		}
+
+		protected override void TraitDisabled(Actor self)
+		{
+			self.World.RemoveActiveTick(this);
 		}
 
 		void INotifyOwnerChanged.OnOwnerChanged(Actor self, Player oldOwner, Player newOwner)
@@ -77,18 +89,27 @@ namespace OpenRA.Mods.Common.Traits
 
 			var token = self.GrantCondition(Info.Condition);
 			actions.Add(new DemolishAction(saboteur, delay, token, damageTypes));
+			self.World.AddActiveTick(self, this);
 		}
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			if (IsTraitDisabled || actions.Count == 0)
-				return;
-
-			foreach (var a in actions)
 			{
+				self.World.RemoveActiveTick(this);
+				return;
+			}
+
+			for (var i = 0; i < actions.Count; i++)
+			{
+				var a = actions[i];
 				if (a.Delay-- <= 0)
 				{
-					if (Util.ApplyPercentageModifiers(100, damageModifiers.Select(t => t.GetDamageModifier(self, null))) > 0)
+					var mod = 100m;
+					for (var j = 0; j < damageModifiers.Length; j++)
+						mod *= damageModifiers[j].GetDamageModifier(self, null) / 100m;
+
+					if ((int)mod > 0)
 						self.Kill(a.Saboteur, a.DamageTypes);
 					else if (a.Token != Actor.InvalidConditionToken)
 					{
@@ -99,10 +120,13 @@ namespace OpenRA.Mods.Common.Traits
 			}
 
 			// Remove expired actions to avoid double-revoking
-			foreach (var a in removeActions)
-				actions.Remove(a);
+			for (var i = 0; i < removeActions.Count; i++)
+				actions.Remove(removeActions[i]);
 
 			removeActions.Clear();
+
+			if (actions.Count == 0)
+				self.World.RemoveActiveTick(this);
 		}
 	}
 }

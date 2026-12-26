@@ -19,8 +19,8 @@ namespace OpenRA.Mods.RA2.Traits
 		// Native match speed5 is internal1: timeGetTime() >> 4, matching the 16 ms RA2 Reference tick.
 		public static int Frame(int tick, int step) { return (int)((long)tick * step / 16); }
 		public static bool IsStep(int tick, int step) { return tick == 0 || Frame(tick, step) != Frame(tick - 1, step); }
-		public static int Frame(World world) { return Frame(world.WorldTick, 16); }
-		public static bool IsStep(World world) { return IsStep(world.WorldTick, 16); }
+		public static int Frame(World world) { return world.WorldTick; }
+		public static bool IsStep(World world) { return true; }
 	}
 
 	// Invisible3 zero-speed projectile branch: gravity tick, terrain/bridge collision, and air-snap detonation.

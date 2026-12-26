@@ -23,7 +23,14 @@ fi
 mkdir -p "$OUT_ROOT"
 
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/openra2-stage.XXXXXX")"
-trap 'rm -rf "$STAGE"' EXIT
+KEYCHAIN_PATH=""
+cleanup() {
+  if [[ -n "$KEYCHAIN_PATH" && -f "$KEYCHAIN_PATH" ]]; then
+    security delete-keychain "$KEYCHAIN_PATH" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$STAGE"
+}
+trap cleanup EXIT
 
 BUNDLE_NAME="OpenRA2-${VERSION}-${RID}"
 RUNTIME="$STAGE/$BUNDLE_NAME"
@@ -123,7 +130,6 @@ import sys
 p, ver = sys.argv[1], sys.argv[2]
 txt = open(p, encoding='utf-8').read()
 txt = txt.replace('Version: {DEV_VERSION}', f'Version: {ver}')
-txt = txt.replace('{DEV_VERSION}: User', f'{ver}: User')
 open(p, 'w', encoding='utf-8', newline='\n').write(txt)
 PY
 done
@@ -157,3 +163,155 @@ python3 "$REPO_ROOT/packaging/verify-zero-ea.py" --root "$RUNTIME" --manifest "$
 ARCHIVE="$OUT_ROOT/${BUNDLE_NAME}.tar.gz"
 tar -czf "$ARCHIVE" -C "$STAGE" "$BUNDLE_NAME"
 echo "SUCCESS: Built $ARCHIVE"
+
+HOST_OS="$(uname -s)"
+
+# Build native Linux AppImage when packaging linux-x64 on a Linux host.
+if [[ "$RID" == "linux-x64" && "$HOST_OS" == "Linux" && "${BUILD_APPIMAGE:-1}" == "1" ]]; then
+  echo "Building Linux AppImage..."
+  APPDIR="$STAGE/OpenRA2.AppDir"
+  mkdir -p "$APPDIR/usr/lib/openra2" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
+  cp -a "$RUNTIME/." "$APPDIR/usr/lib/openra2/"
+
+  cat > "$APPDIR/AppRun" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export LD_LIBRARY_PATH="$HERE/usr/lib/openra2${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$HERE/usr/lib/openra2/RA2Launcher" "$@"
+EOF
+  chmod +x "$APPDIR/AppRun"
+
+  cat > "$APPDIR/openra2.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OpenRA2
+Comment=Open-source Red Alert 2 and Yuri's Revenge on OpenRA
+Exec=AppRun %U
+Icon=openra2
+Terminal=false
+Categories=Game;StrategyGame;
+StartupWMClass=RA2Launcher
+EOF
+  cp -f "$APPDIR/openra2.desktop" "$APPDIR/usr/share/applications/openra2.desktop"
+
+  ICON_SRC="$REPO_ROOT/OpenRA.RA2Launcher/Assets/openra2-icon.png"
+  cp -f "$ICON_SRC" "$APPDIR/openra2.png"
+  cp -f "$ICON_SRC" "$APPDIR/.DirIcon"
+  cp -f "$ICON_SRC" "$APPDIR/usr/share/icons/hicolor/256x256/apps/openra2.png"
+
+  APPIMAGETOOL=""
+  if command -v appimagetool >/dev/null 2>&1; then
+    APPIMAGETOOL="$(command -v appimagetool)"
+  else
+    APPIMAGETOOL="$STAGE/appimagetool-x86_64.AppImage"
+    curl -fsSL -o "$APPIMAGETOOL" \
+      "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+    chmod +x "$APPIMAGETOOL"
+  fi
+
+  APPIMAGE_OUT="$OUT_ROOT/${BUNDLE_NAME}.AppImage"
+  APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$APPIMAGETOOL" --no-appstream "$APPDIR" "$APPIMAGE_OUT"
+  chmod +x "$APPIMAGE_OUT"
+  echo "SUCCESS: Built $APPIMAGE_OUT"
+fi
+
+# Build native macOS .app bundle + .dmg when packaging osx-* on a macOS host.
+if [[ ( "$RID" == "osx-arm64" || "$RID" == "osx-x64" ) && "$HOST_OS" == "Darwin" && "${BUILD_DMG:-1}" == "1" ]]; then
+  echo "Building macOS .app bundle and DMG ($RID)..."
+  DMG_ROOT="$STAGE/dmg-root"
+  APP_BUNDLE="$DMG_ROOT/OpenRA2.app"
+  APP_MACOS="$APP_BUNDLE/Contents/MacOS"
+  APP_RESOURCES="$APP_BUNDLE/Contents/Resources"
+  mkdir -p "$APP_MACOS" "$APP_RESOURCES"
+
+  cp -a "$RUNTIME/." "$APP_MACOS/"
+  printf 'APPL????' > "$APP_BUNDLE/Contents/PkgInfo"
+
+  cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>CFBundleDisplayName</key>
+  <string>OpenRA2</string>
+  <key>CFBundleExecutable</key>
+  <string>RA2Launcher</string>
+  <key>CFBundleIconFile</key>
+  <string>openra2</string>
+  <key>CFBundleIdentifier</key>
+  <string>com.openra2.launcher</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleName</key>
+  <string>OpenRA2</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>${VERSION}</string>
+  <key>CFBundleVersion</key>
+  <string>${VERSION}</string>
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.strategy-games</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>12.0</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+</dict>
+</plist>
+EOF
+
+  # Generate openra2.icns from the launcher PNG icon using built-in sips + iconutil.
+  ICONSET="$STAGE/openra2.iconset"
+  ICON_SRC="$REPO_ROOT/OpenRA.RA2Launcher/Assets/openra2-icon.png"
+  mkdir -p "$ICONSET"
+  for sz in 16 32 128 256 512; do
+    sips -z "$sz" "$sz" "$ICON_SRC" --out "$ICONSET/icon_${sz}x${sz}.png" >/dev/null
+    sz2=$((sz * 2))
+    sips -z "$sz2" "$sz2" "$ICON_SRC" --out "$ICONSET/icon_${sz}x${sz}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$ICONSET" -o "$APP_RESOURCES/openra2.icns"
+
+  # Code-sign the app bundle (Developer ID if configured; otherwise ad-hoc so Apple Silicon runs cleanly).
+  if [[ -n "${MACOS_DEVELOPER_IDENTITY:-}" ]]; then
+    if [[ -n "${MACOS_DEVELOPER_CERTIFICATE_BASE64:-}" && -n "${MACOS_DEVELOPER_CERTIFICATE_PASSWORD:-}" ]]; then
+      echo "Importing macOS Developer ID signing certificate..."
+      KEYCHAIN_PATH="$STAGE/openra2-sign.keychain-db"
+      CERT_P12="$STAGE/cert.p12"
+      printf '%s' "$MACOS_DEVELOPER_CERTIFICATE_BASE64" | base64 --decode > "$CERT_P12"
+      security create-keychain -p "openra2-ci" "$KEYCHAIN_PATH"
+      security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+      security unlock-keychain -p "openra2-ci" "$KEYCHAIN_PATH"
+      security import "$CERT_P12" -P "$MACOS_DEVELOPER_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+      security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+      security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "openra2-ci" "$KEYCHAIN_PATH"
+      rm -f "$CERT_P12"
+    fi
+    codesign --force --deep --options runtime --timestamp --sign "$MACOS_DEVELOPER_IDENTITY" "$APP_BUNDLE"
+  else
+    codesign --force --deep --sign - "$APP_BUNDLE"
+  fi
+
+  ln -s /Applications "$DMG_ROOT/Applications"
+  DMG_OUT="$OUT_ROOT/${BUNDLE_NAME}.dmg"
+  rm -f "$DMG_OUT"
+  hdiutil create -volname "OpenRA2 ${VERSION}" -srcfolder "$DMG_ROOT" -ov -format UDZO "$DMG_OUT"
+
+  if [[ -n "${MACOS_DEVELOPER_IDENTITY:-}" ]]; then
+    codesign --force --timestamp --sign "$MACOS_DEVELOPER_IDENTITY" "$DMG_OUT"
+    if [[ -n "${MACOS_NOTARY_APPLE_ID:-}" && -n "${MACOS_NOTARY_TEAM_ID:-}" && -n "${MACOS_NOTARY_PASSWORD:-}" ]]; then
+      echo "Submitting DMG for Apple notarization..."
+      xcrun notarytool submit "$DMG_OUT" \
+        --apple-id "$MACOS_NOTARY_APPLE_ID" \
+        --team-id "$MACOS_NOTARY_TEAM_ID" \
+        --password "$MACOS_NOTARY_PASSWORD" \
+        --wait
+      xcrun stapler staple "$DMG_OUT"
+    fi
+  fi
+
+  echo "SUCCESS: Built $DMG_OUT"
+fi

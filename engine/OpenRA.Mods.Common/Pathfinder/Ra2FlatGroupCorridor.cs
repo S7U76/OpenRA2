@@ -162,7 +162,9 @@ namespace OpenRA.Mods.Common.Pathfinder
 		static readonly CellComparer CellKeys = new();
 		readonly (int2 Size, Rectangle Playable, Rectangle Usable) geometry;
 		readonly int width;
+		readonly int height;
 		readonly int fineStride;
+		readonly int[] mposFineZones;
 		readonly uint movementClass;
 		readonly bool isFlatMap;
 		readonly byte bridgeLayerIndex;
@@ -200,11 +202,17 @@ namespace OpenRA.Mods.Common.Pathfinder
 		int crushableBlockedCellCount;
 		SearchWorkspace cachedWorkspace;
 		readonly Dictionary<(int From, int To), int[]>[] unexcludedPaths = { new(), new(), new() };
-		readonly Dictionary<(int From, int To), (HashSet<int> Allowed, uint[] Bits)> unexcludedAllowed = new();
-		readonly Dictionary<(int From, int To), List<(HashSet<(int Level, int First, int Second)> Exclusions, int[][] Paths, HashSet<int> Allowed, uint[] Bits)>> repairedPaths = new();
+		readonly Dictionary<(int From, int To), uint[]> unexcludedAllowedBits = new();
+		readonly Dictionary<long, (int[][] Paths, uint[] Bits)> unexcludedRoutes = new();
+		readonly Dictionary<(int From, int To), List<(HashSet<(int Level, int First, int Second)> Exclusions, int[][] Paths, uint[] Bits)>> repairedPaths = new();
 
 		readonly Dictionary<(int From, int To), List<(HashSet<(int Level, int First, int Second)> Edges, int[] Path)>> repairedTopPaths = new();
 		readonly Dictionary<(int From, int To), List<(int[] ParentPath, HashSet<(int Level, int First, int Second)> Edges, int[] Path)>> repairedMidPaths = new();
+		readonly Func<int, CPos, int?> zoneAtDelegate;
+		readonly Func<int, int, IEnumerable<CPos>> cellsInZoneDelegate;
+		readonly Func<int, int, IEnumerable<int>> linksForZoneDelegate;
+		readonly Func<int, int, HashSet<CPos>, bool> allCellsInZoneVisitedDelegate;
+		readonly Func<CPos, CPos?> getLayerTransitionDelegate;
 
 		internal bool HasBlockedCells
 		{
@@ -269,8 +277,16 @@ namespace OpenRA.Mods.Common.Pathfinder
 
 		Ra2FlatGroupCorridor(Map map, Locomotor locomotor, bool isFlatMap, ICustomMovementLayer bridgeLayer)
 		{
+			zoneAtDelegate = ZoneAt;
+			cellsInZoneDelegate = CellsInZone;
+			linksForZoneDelegate = LinksForZone;
+			allCellsInZoneVisitedDelegate = AllCellsInZoneVisited;
+			if (bridgeLayer != null)
+				getLayerTransitionDelegate = GetLayerTransition;
+
 			geometry = (map.MapSize, map.PlayableBounds, map.UsableBounds);
 			width = map.MapSize.X;
+			height = map.MapSize.Y;
 			movementClass = locomotor?.MovementClass ?? 0u;
 			this.isFlatMap = isFlatMap;
 			var limit = width + map.MapSize.Y / 2;
@@ -509,6 +525,25 @@ namespace OpenRA.Mods.Common.Pathfinder
 					var region = regions[i];
 					parents[i] = region.Parent;
 					RefreshRegionLinks(regions, levelLinks[level], i, sortLinks: false);
+				}
+			}
+
+			mposFineZones = new int[width * height];
+			var fineZones0 = cellZones[0];
+			foreach (var cell in ordered)
+			{
+				var zone = fineZones0[cell.Y * fineStride + cell.X];
+				if (zone != 0)
+				{
+					var cellX = cell.X - 1;
+					var cellY = cell.Y - width;
+					if (cellX >= cellY)
+					{
+						var u = (cellX - cellY) >> 1;
+						var v = cellX + cellY;
+						if ((uint)u < (uint)width && (uint)v < (uint)height)
+							mposFineZones[v * width + u] = zone;
+					}
 				}
 			}
 		}
@@ -883,7 +918,8 @@ namespace OpenRA.Mods.Common.Pathfinder
 
 			for (var level = 0; level < 3; level++)
 				unexcludedPaths[level].Clear();
-			unexcludedAllowed.Clear();
+			unexcludedAllowedBits.Clear();
+			unexcludedRoutes.Clear();
 			repairedPaths.Clear();
 			repairedTopPaths.Clear();
 			repairedMidPaths.Clear();
@@ -1101,6 +1137,32 @@ namespace OpenRA.Mods.Common.Pathfinder
 			foreach (var regionId in dirtyLinkRegions)
 				if (regions[regionId] != null)
 					RefreshRegionLinks(regions, levelLinks[level], regionId, sortLinks: true);
+
+			if (level == 0)
+			{
+				foreach (var block in blocks)
+				{
+					var minX = Math.Max(0, block.X * size);
+					var minY = Math.Max(0, block.Y * size);
+					var maxX = Math.Min(block.X * size + size - 1, fineStride - 1);
+					var maxY = Math.Min(block.Y * size + size - 1, fineStride - 1);
+					for (var y = minY; y <= maxY; y++)
+					{
+						var row = y * fineStride;
+						var cellY = y - width;
+						for (var x = minX; x <= maxX; x++)
+						{
+							var cellX = x - 1;
+							if (cellX < cellY)
+								continue;
+							var u = (cellX - cellY) >> 1;
+							var v = cellX + cellY;
+							if ((uint)u < (uint)width && (uint)v < (uint)height)
+								mposFineZones[v * width + u] = zones[row + x];
+						}
+					}
+				}
+			}
 		}
 
 		void EnsureLevelArraysCapacity(int level, int requiredCount)
@@ -1119,6 +1181,16 @@ namespace OpenRA.Mods.Common.Pathfinder
 			zones = cellZones[0];
 			stride = fineStride;
 			mapWidth = width;
+			return zones != null;
+		}
+
+		internal bool TryGetMposFineZoneGrid(Locomotor locomotor, out int[] zones, out bool groundTerrainGuaranteed)
+		{
+			FlushDirtyCells();
+			zones = mposFineZones;
+			groundTerrainGuaranteed = attachedLocomotor != null && locomotor != null &&
+				!locomotor.Info.TooBigToFitUnderBridge && !attachedLocomotor.Info.TooBigToFitUnderBridge &&
+				(attachedLocomotor == locomotor || (movementClass != 0 && movementClass == locomotor.MovementClass));
 			return zones != null;
 		}
 
@@ -1379,7 +1451,7 @@ namespace OpenRA.Mods.Common.Pathfinder
 			if (!TryResolveEndpoints(source, target, out var resolvedSource, out var resolvedTarget))
 				return null;
 
-			var paths = FindPathsResolved(resolvedSource, resolvedTarget, null, out _, out _);
+			var paths = FindPathsResolved(resolvedSource, resolvedTarget, null, out _);
 			if (paths == null)
 				return null;
 
@@ -1387,26 +1459,53 @@ namespace OpenRA.Mods.Common.Pathfinder
 			return cell => ZoneAt(0, cell) is int zone && regions.Contains(zone);
 		}
 
-		public Ra2ZoneRoute FindZoneRoute(CPos source, CPos target, HashSet<(int Level, int First, int Second)> exclusions)
+		public Ra2ZoneRoute FindZoneRoute(CPos source, CPos target, HashSet<(int Level, int First, int Second)> exclusions) =>
+			FindZoneRouteInto(source, target, exclusions, null);
+
+		internal Ra2ZoneRoute FindZoneRouteInto(CPos source, CPos target, HashSet<(int Level, int First, int Second)> exclusions, Ra2ZoneRoute reusable)
 		{
 			FlushDirtyCells();
 			if (!TryResolveEndpoints(source, target, out var resolvedSource, out var resolvedTarget))
 				return null;
 
-			Func<CPos, CPos?> transition = bridgePortals != null ? GetLayerTransition : null;
+			var transition = bridgePortals != null ? getLayerTransitionDelegate : null;
 			if (exclusions == null)
 			{
-				var paths = FindPathsResolved(resolvedSource, resolvedTarget, null, out var allowed, out var bits);
-				return paths == null ? null : new Ra2ZoneRoute(resolvedSource, paths, ZoneAt, CellsInZone, LinksForZone, allowed, AllCellsInZoneVisited, bits, transition);
+				var startNative = NativeCell(resolvedSource);
+				var endNative = NativeCell(resolvedTarget);
+				var from0 = ZoneIdAt(0, startNative.Y * fineStride + startNative.X, resolvedSource.Layer);
+				var to0 = ZoneIdAt(0, endNative.Y * fineStride + endNative.X, resolvedTarget.Layer);
+				if (from0 == 0 || to0 == 0)
+					return null;
+
+				var routeKey = ((long)from0 << 32) | (uint)to0;
+				if (!unexcludedRoutes.TryGetValue(routeKey, out var cachedRoute))
+				{
+					var paths = FindPathsResolved(resolvedSource, resolvedTarget, null, out var bits);
+					cachedRoute = (paths, bits);
+					if (unexcludedRoutes.Count == PathCacheSize)
+						unexcludedRoutes.Clear();
+					unexcludedRoutes.Add(routeKey, cachedRoute);
+				}
+
+				if (cachedRoute.Paths == null)
+					return null;
+
+				if (reusable != null)
+				{
+					reusable.Reset(resolvedSource, cachedRoute.Paths, zoneAtDelegate, cellsInZoneDelegate, linksForZoneDelegate, allCellsInZoneVisitedDelegate, cachedRoute.Bits, transition);
+					return reusable;
+				}
+
+				return new Ra2ZoneRoute(resolvedSource, cachedRoute.Paths, zoneAtDelegate, cellsInZoneDelegate, linksForZoneDelegate, null, allCellsInZoneVisitedDelegate, cachedRoute.Bits, transition);
 			}
 
-			var repaired = FindRepairedPaths(resolvedSource, resolvedTarget, exclusions, out var repairedAllowed, out var repairedBits);
-			return repaired == null ? null : new Ra2ZoneRoute(resolvedSource, repaired, ZoneAt, CellsInZone, LinksForZone, repairedAllowed, AllCellsInZoneVisited, repairedBits, transition);
+			var repaired = FindRepairedPaths(resolvedSource, resolvedTarget, exclusions, out var repairedBits);
+			return repaired == null ? null : new Ra2ZoneRoute(resolvedSource, repaired, zoneAtDelegate, cellsInZoneDelegate, linksForZoneDelegate, null, allCellsInZoneVisitedDelegate, repairedBits, transition);
 		}
 
-		int[][] FindRepairedPaths(CPos source, CPos target, HashSet<(int Level, int First, int Second)> exclusions, out HashSet<int> allowed, out uint[] allowedBits)
+		int[][] FindRepairedPaths(CPos source, CPos target, HashSet<(int Level, int First, int Second)> exclusions, out uint[] allowedBits)
 		{
-			allowed = null;
 			allowedBits = null;
 			var start = NativeCell(source);
 			var end = NativeCell(target);
@@ -1425,28 +1524,23 @@ namespace OpenRA.Mods.Common.Pathfinder
 			foreach (var route in routes)
 				if (route.Exclusions.SetEquals(exclusions))
 				{
-					allowed = route.Allowed;
 					allowedBits = route.Bits;
 					return route.Paths;
 				}
 
-			var paths = FindPathsResolved(source, target, exclusions, out _, out _);
+			var paths = FindPathsResolved(source, target, exclusions, out _);
 			if (paths != null)
-			{
-				allowed = new HashSet<int>(paths[0]);
 				allowedBits = BuildAllowedBits(paths[0]);
-			}
 
 			if (routes.Count == RepairsPerEndpointPair)
 				routes.RemoveAt(0);
 			// The caller can add more exclusions after this search.
-			routes.Add((new HashSet<(int, int, int)>(exclusions), paths, allowed, allowedBits));
+			routes.Add((new HashSet<(int, int, int)>(exclusions), paths, allowedBits));
 			return paths;
 		}
 
-		int[][] FindPathsResolved(CPos source, CPos target, HashSet<(int Level, int First, int Second)> excluded, out HashSet<int> level0Allowed, out uint[] level0Bits)
+		int[][] FindPathsResolved(CPos source, CPos target, HashSet<(int Level, int First, int Second)> excluded, out uint[] level0Bits)
 		{
-			level0Allowed = null;
 			level0Bits = null;
 			var start = NativeCell(source);
 			var end = NativeCell(target);
@@ -1476,23 +1570,19 @@ namespace OpenRA.Mods.Common.Pathfinder
 						{
 							cache.Clear();
 							if (level == 0)
-								unexcludedAllowed.Clear();
+								unexcludedAllowedBits.Clear();
 						}
 
 						cache.Add((from, to), paths[level]);
 						if (level == 0 && paths[0] != null)
 						{
-							level0Allowed = new HashSet<int>(paths[0]);
 							level0Bits = BuildAllowedBits(paths[0]);
-							unexcludedAllowed[(from, to)] = (level0Allowed, level0Bits);
+							unexcludedAllowedBits[(from, to)] = level0Bits;
 						}
 					}
 				}
-				else if (level == 0 && paths[0] != null && unexcludedAllowed.TryGetValue((from, to), out var cachedAllowed))
-				{
-					level0Allowed = cachedAllowed.Allowed;
-					level0Bits = cachedAllowed.Bits;
-				}
+				else if (level == 0 && paths[0] != null && unexcludedAllowedBits.TryGetValue((from, to), out var cachedBits))
+					level0Bits = cachedBits;
 
 				if (paths[level] == null)
 					return null;

@@ -33,6 +33,7 @@ namespace OpenRA.Mods.RA2.Campaign
 		public string WinMovie = "";
 		public string LoseMovie = "";
 		public string PostScoreMovie = "";
+		public bool FreeRadar;
 		public int CampaignMoneyDeltaEasy = 50;
 		public int CampaignMoneyDeltaHard = -50;
 		public int[] TeamDelays = { 1000, 750, 500 };
@@ -273,6 +274,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			data.WinMovie = CleanMovieVal(GetVal("Basic", "Win", ""));
 			data.LoseMovie = CleanMovieVal(GetVal("Basic", "Lose", ""));
 			data.PostScoreMovie = CleanMovieVal(GetVal("Basic", "PostScore", ""));
+			data.FreeRadar = GetBool("Basic", "FreeRadar", false);
 			data.CampaignMoneyDeltaEasy = GetInt("General", "CampaignMoneyDeltaEasy",
 				GetInt("CampaignMeta", "CampaignMoneyDeltaEasy", 50));
 			data.CampaignMoneyDeltaHard = GetInt("General", "CampaignMoneyDeltaHard",
@@ -352,6 +354,33 @@ namespace OpenRA.Mods.RA2.Campaign
 						PlayerControl = GetBool(hName, "PlayerControl", false),
 						Allies = alliesRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
 					};
+
+					var nodeCount = GetInt(hName, "NodeCount", 0);
+					if (nodeCount > 0 && sections.TryGetValue(hName, out var houseEntries))
+					{
+						foreach (var (nk, nv) in houseEntries)
+						{
+							if (!int.TryParse(nk, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+								continue;
+
+							var parts = nv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+							if (parts.Length < 3)
+								continue;
+
+							if (!int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var nx) ||
+								!int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var ny) ||
+								(nx <= 0 && ny <= 0))
+								continue;
+
+							var actorType = NormalizeActorType(parts[0]);
+							if (string.IsNullOrEmpty(actorType))
+								continue;
+
+							if (MprMapMapper.TryConvertRa2Cell(nx, ny, data.Ra2Width, mapWidth, mapHeight, out var nodeCell, out _))
+								hd.BaseNodes.Add(new CampaignBaseNodeData { ActorType = actorType, Cell = nodeCell });
+						}
+					}
+
 					data.HousesByIndex[hd.Index] = hd;
 					data.HousesByName[hd.Name] = hd;
 					if (!string.IsNullOrEmpty(hd.Country))

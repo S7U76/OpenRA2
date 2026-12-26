@@ -71,8 +71,10 @@ namespace OpenRA.Mods.Common.Traits
 	public class HitShape : ConditionalTrait<HitShapeInfo>, ITargetablePositions
 	{
 		readonly BodyOrientation orientation;
+		readonly bool hasOnlyZeroOffset;
 		ITargetableCells targetableCells;
 		Turreted turret;
+		bool isSimpleCenter;
 
 		((CPos Cell, SubCell SubCell)[] TargetableCells,
 			WPos? SelfCenterPosition,
@@ -86,26 +88,38 @@ namespace OpenRA.Mods.Common.Traits
 			: base(info)
 		{
 			orientation = self.Trait<BodyOrientation>();
+			hasOnlyZeroOffset = !info.UseTargetableCellsOffsets && info.TargetableOffsets.Length == 1 && info.TargetableOffsets[0] == WVec.Zero;
 		}
 
 		protected override void Created(Actor self)
 		{
 			targetableCells = self.TraitOrDefault<ITargetableCells>();
 			turret = self.TraitsImplementing<Turreted>().FirstOrDefault(t => t.Name == Info.Turret);
+			isSimpleCenter = hasOnlyZeroOffset && turret == null;
 
 			base.Created(self);
 		}
 
-		IEnumerable<WPos> ITargetablePositions.TargetablePositions(Actor self)
+		WPos[] GetCachedTargetablePositions(Actor self)
 		{
 			if (IsTraitDisabled)
-				return Enumerable.Empty<WPos>();
+				return System.Array.Empty<WPos>();
+
+			if (isSimpleCenter)
+			{
+				var center = self.CenterPosition;
+				if (cachedTargetablePositions == null || cachedTargetablePositions.Length != 1 || cachedTargetablePositions[0] != center)
+					cachedTargetablePositions = new[] { center };
+
+				return cachedTargetablePositions;
+			}
 
 			// Check for changes in inputs that affect the result of the TargetablePositions method.
 			// If the inputs have not changed we can cache and reuse the result for later calls.
 			// i.e. we are treating the method as a pure function.
+			var cells = Info.UseTargetableCellsOffsets ? targetableCells?.TargetableCells() : null;
 			var newCacheInput = (
-				Info.UseTargetableCellsOffsets ? targetableCells?.TargetableCells() : null,
+				cells,
 				Info.TargetableOffsets.Length > 0 ? self.CenterPosition : (WPos?)null,
 				Info.TargetableOffsets.Length > 0 ? self.Orientation : (WRot?)null,
 				Info.TargetableOffsets.Length > 0 ? turret?.LocalOrientation : null,
@@ -113,11 +127,94 @@ namespace OpenRA.Mods.Common.Traits
 			if (cachedTargetablePositions == null ||
 				cacheInput != newCacheInput)
 			{
-				cachedTargetablePositions = TargetablePositions(self).ToArray();
+				var cellCount = cells != null ? cells.Length : 0;
+				var offsetCount = Info.TargetableOffsets.Length;
+				var positions = new WPos[cellCount + offsetCount];
+				var idx = 0;
+				if (cells != null)
+				{
+					var map = self.World.Map;
+					for (var i = 0; i < cells.Length; i++)
+						positions[idx++] = map.CenterOfCell(cells[i].Cell);
+				}
+
+				for (var i = 0; i < offsetCount; i++)
+				{
+					var o = Info.TargetableOffsets[i];
+					positions[idx++] = o == WVec.Zero && turret == null
+						? self.CenterPosition
+						: self.CenterPosition + CalculateTargetableOffset(self, o);
+				}
+
+				cachedTargetablePositions = positions;
 				cacheInput = newCacheInput;
 			}
 
 			return cachedTargetablePositions;
+		}
+
+		IEnumerable<WPos> ITargetablePositions.TargetablePositions(Actor self)
+		{
+			return GetCachedTargetablePositions(self);
+		}
+
+		bool ITargetablePositions.IsSimpleCenterPosition(Actor self)
+		{
+			return isSimpleCenter && !IsTraitDisabled;
+		}
+
+		bool ITargetablePositions.IsAnyTargetablePositionInRange(Actor self, WPos origin, long rangeSquared)
+		{
+			if (IsTraitDisabled)
+				return false;
+
+			if (isSimpleCenter)
+				return (self.CenterPosition - origin).HorizontalLengthSquared <= rangeSquared;
+
+			var positions = GetCachedTargetablePositions(self);
+			for (var i = 0; i < positions.Length; i++)
+				if ((positions[i] - origin).HorizontalLengthSquared <= rangeSquared)
+					return true;
+
+			return false;
+		}
+
+		bool ITargetablePositions.TryGetClosestTargetablePosition(Actor self, WPos origin, ref WPos bestPos, ref long bestDistSq, ref bool found)
+		{
+			if (IsTraitDisabled)
+				return false;
+
+			if (isSimpleCenter)
+			{
+				var p = self.CenterPosition;
+				var distSq = (p - origin).LengthSquared;
+				if (!found || distSq < bestDistSq)
+				{
+					bestDistSq = distSq;
+					bestPos = p;
+					found = true;
+				}
+
+				return true;
+			}
+
+			var positions = GetCachedTargetablePositions(self);
+			if (positions.Length == 0)
+				return false;
+
+			for (var i = 0; i < positions.Length; i++)
+			{
+				var p = positions[i];
+				var distSq = (p - origin).LengthSquared;
+				if (!found || distSq < bestDistSq)
+				{
+					bestDistSq = distSq;
+					bestPos = p;
+					found = true;
+				}
+			}
+
+			return true;
 		}
 
 		IEnumerable<WPos> TargetablePositions(Actor self)

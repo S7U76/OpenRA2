@@ -50,7 +50,9 @@ namespace OpenRA.Mods.Common.Traits.Render
 	public class WithDamageOverlay : INotifyDamage
 	{
 		readonly WithDamageOverlayInfo info;
+		readonly RenderSprites rs;
 		readonly Animation anim;
+		readonly AnimationWithOffset animWithOffset;
 
 		bool isSmoking;
 
@@ -58,11 +60,10 @@ namespace OpenRA.Mods.Common.Traits.Render
 		{
 			this.info = info;
 
-			var rs = self.Trait<RenderSprites>();
+			rs = self.Trait<RenderSprites>();
 
 			anim = new Animation(self.World, info.Image);
-			rs.Add(new AnimationWithOffset(anim, null, () => !isSmoking),
-				info.Palette, info.IsPlayerPalette);
+			animWithOffset = new AnimationWithOffset(anim, null, () => !isSmoking);
 		}
 
 		void INotifyDamage.Damaged(Actor self, AttackInfo e)
@@ -76,10 +77,15 @@ namespace OpenRA.Mods.Common.Traits.Render
 			if (e.DamageState > info.MaximumDamageState) return;
 
 			isSmoking = true;
+			rs.Add(animWithOffset, info.Palette, info.IsPlayerPalette);
 			anim.PlayThen(info.IdleSequence,
 				() => anim.PlayThen(info.LoopSequence,
 					() => anim.PlayThen(info.EndSequence,
-						() => isSmoking = false)));
+						() =>
+						{
+							isSmoking = false;
+							rs.Remove(animWithOffset);
+						})));
 		}
 	}
 }

@@ -136,6 +136,7 @@ namespace OpenRA.Mods.Common.Traits
 	{
 		AttackTurreted attack;
 		IFacing facing;
+		Mobile mobileFacing;
 		BodyOrientation body;
 
 		[Sync]
@@ -194,6 +195,11 @@ namespace OpenRA.Mods.Common.Traits
 		// For subclasses that want to move the turret relative to the body
 		protected WVec localOffset = WVec.Zero;
 
+		CPos cachedMoveDest;
+		WPos cachedMovePos;
+		WAngle cachedMoveYaw;
+		bool hasCachedMoveYaw;
+
 		public WVec Offset => Info.Offset + localOffset;
 		public string Name => Info.Turret;
 
@@ -208,6 +214,7 @@ namespace OpenRA.Mods.Common.Traits
 			base.Created(self);
 			attack = self.TraitsImplementing<AttackTurreted>().SingleOrDefault(at => ((AttackTurretedInfo)at.Info).Turrets.Contains(Info.Turret));
 			facing = self.TraitOrDefault<IFacing>();
+			mobileFacing = facing as Mobile;
 			worldFacing = localOrientation.Yaw + (facing?.Facing ?? WAngle.Zero);
 			body = self.Trait<BodyOrientation>();
 		}
@@ -217,38 +224,72 @@ namespace OpenRA.Mods.Common.Traits
 			Tick(self);
 		}
 
+		static readonly Func<Move, bool> IsActiveMoveWithDestination = m => m.State == ActivityState.Active && m.Destination.HasValue;
+
 		protected virtual void Tick(Actor self)
 		{
-			// RA2: face the navigation destination, not the next path segment.
-			if (Info.IndependentFacing && self?.CurrentActivity != null)
-			{
-				var move = self.CurrentActivity.ActivitiesImplementing<Move>()
-					.FirstOrDefault(m => m.State == ActivityState.Active && m.Destination.HasValue);
-				if (move != null)
-				{
-					var direction = self.World.Map.CenterOfCell(move.Destination.Value) - self.CenterPosition;
-					if (direction.HorizontalLengthSquared != 0)
-						FaceMovementDirection(direction.Yaw);
-				}
-			}
-
 			var moveFacing = movementFacing;
 			movementFacing = null;
 			if (IsTraitDisabled)
 				return;
 
 			// NOTE: FaceTarget is called in AttackTurreted.CanAttack if the turret has a target.
+			if (attack != null && attack.IsAiming)
+			{
+				realignTick = 0;
+				return;
+			}
+
+			// RA2: face the navigation destination, not the next path segment.
+			if (Info.IndependentFacing && self != null)
+			{
+				var activity = self.CurrentActivity;
+				if (activity != null)
+				{
+					Move move;
+					if (activity is Move directMove && directMove.State == ActivityState.Active && directMove.Destination.HasValue)
+						move = directMove;
+					else if (activity is AttackMoveActivity ama && ama.ActiveMoveChild is { State: ActivityState.Active, Destination: not null } childMove)
+						move = childMove;
+					else
+					{
+						var firstMove = activity.FirstActivityImplementing<Move>();
+						move = firstMove != null && firstMove.State == ActivityState.Active && firstMove.Destination.HasValue
+							? firstMove
+							: (firstMove != null ? activity.FirstActivityImplementing(IsActiveMoveWithDestination) : null);
+					}
+
+					if (move != null)
+					{
+						var dest = move.Destination.Value;
+						var pos = mobileFacing != null ? mobileFacing.CenterPosition : self.CenterPosition;
+						if (hasCachedMoveYaw && cachedMoveDest == dest && cachedMovePos.X == pos.X && cachedMovePos.Y == pos.Y)
+							moveFacing = cachedMoveYaw;
+						else
+						{
+							var direction = self.World.Map.CenterOfCell(dest) - pos;
+							if (direction.HorizontalLengthSquared != 0)
+							{
+								cachedMoveDest = dest;
+								cachedMovePos = pos;
+								cachedMoveYaw = direction.Yaw;
+								hasCachedMoveYaw = true;
+								moveFacing = cachedMoveYaw;
+							}
+							else
+								hasCachedMoveYaw = false;
+						}
+					}
+				}
+			}
+
 			if (attack != null)
 			{
-				// Only realign while not attacking anything
-				if (attack.IsAiming)
-				{
-					realignTick = 0;
-					return;
-				}
-
 				if (moveFacing.HasValue)
 				{
+					if (Info.IndependentFacing && facing != null && moveFacing.Value == worldFacing)
+						return;
+
 					MoveTurret(moveFacing);
 					return;
 				}
@@ -257,16 +298,29 @@ namespace OpenRA.Mods.Common.Traits
 					realignTick++;
 				else if (Info.RealignDelay > -1)
 				{
-					realignDesired = true;
-					desiredDirection = WVec.Zero;
+					var currentYaw = Info.IndependentFacing && facing != null
+						? worldFacing - (mobileFacing != null ? mobileFacing.Facing : facing.Facing)
+						: localOrientation.Yaw;
+					if (currentYaw != Info.InitialFacing)
+					{
+						realignDesired = true;
+						desiredDirection = WVec.Zero;
+					}
+					else
+					{
+						realignDesired = false;
+						desiredDirection = WVec.Zero;
+					}
 				}
 
-				MoveTurret();
+				if (realignDesired || desiredDirection != WVec.Zero)
+					MoveTurret();
 			}
 			else
 			{
 				realignTick = 0;
-				MoveTurret(moveFacing);
+				if (moveFacing.HasValue || realignDesired || desiredDirection != WVec.Zero)
+					MoveTurret(moveFacing);
 			}
 		}
 
@@ -300,6 +354,9 @@ namespace OpenRA.Mods.Common.Traits
 
 		void MoveTurret(WAngle? moveFacing = null)
 		{
+			if (moveFacing.HasValue && Info.IndependentFacing && facing != null && moveFacing.Value == worldFacing)
+				return;
+
 			var desired = moveFacing.HasValue ? moveFacing.Value - (facing?.Facing ?? WAngle.Zero)
 				: realignDesired ? Info.InitialFacing : DesiredLocalFacing;
 			if (desired == LocalOrientation.Yaw)

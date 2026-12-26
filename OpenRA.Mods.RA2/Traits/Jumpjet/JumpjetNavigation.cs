@@ -22,6 +22,7 @@ namespace OpenRA.Mods.RA2.Traits
 		readonly World world;
 		readonly Dictionary<CPos, int> flags = new();
 		bool dirty = true;
+		bool hasBridges;
 		public static JumpjetBridgeMap For(World world) { return Worlds.GetValue(world, w => new JumpjetBridgeMap(w)); }
 
 		JumpjetBridgeMap(World world)
@@ -34,27 +35,98 @@ namespace OpenRA.Mods.RA2.Traits
 		static bool IsOverlay(string name) { return name == "bridge1" || name == "bridge2" || name == "bridgb1" || name == "bridgb2"; }
 		void Changed(Actor actor) { if (IsOverlay(actor.Info.Name)) dirty = true; }
 
+		void EnsureClean()
+		{
+			flags.Clear();
+			foreach (var actor in world.Actors)
+			{
+				if (actor.IsDead || !IsOverlay(actor.Info.Name)) continue;
+				var step = actor.Info.Name.EndsWith("1", StringComparison.Ordinal) ? new CVec(0, -1) : new CVec(-1, 0);
+				for (var i = -1; i <= 3; i++)
+				{
+					var c = actor.Location + i * step;
+					flags.TryGetValue(c, out var old);
+					flags[c] = old | (i <= 2 ? 0x100 : 0) | (i >= 0 ? 0x1000 : 0);
+				}
+			}
+
+			hasBridges = flags.Count > 0;
+			dirty = false;
+		}
+
+		public bool HasBridges
+		{
+			get
+			{
+				if (dirty)
+					EnsureClean();
+				return hasBridges;
+			}
+		}
+
 		public int Flags(CPos cell)
 		{
 			if (dirty)
+				EnsureClean();
+
+			if (!hasBridges)
+				return 0;
+
+			return flags.TryGetValue(cell, out var value) ? value : 0;
+		}
+	}
+
+	internal sealed class JumpjetTerrainCache
+	{
+		static readonly ConditionalWeakTable<World, JumpjetTerrainCache> Worlds = new();
+		readonly Map map;
+		bool evaluated;
+		bool flatZero;
+
+		public static JumpjetTerrainCache For(World world) { return Worlds.GetValue(world, w => new JumpjetTerrainCache(w.Map)); }
+
+		JumpjetTerrainCache(Map map)
+		{
+			this.map = map;
+			if (map.Grid.Type == MapGridType.Rectangular)
 			{
-				flags.Clear();
-				foreach (var actor in world.Actors)
+				evaluated = true;
+				flatZero = true;
+			}
+		}
+
+		public bool IsFlatZero(World world)
+		{
+			if (map.MaxProjectedHeight != 0)
+				return false;
+
+			if (!evaluated)
+			{
+				if (world.WorldTick == 0)
+					return false;
+
+				var isFlat = true;
+				var heightLayer = map.Height;
+				var rampLayer = map.Ramp;
+				var size = map.MapSize;
+				for (var v = 0; v < size.Y && isFlat; v++)
 				{
-					if (actor.IsDead || !IsOverlay(actor.Info.Name)) continue;
-					var step = actor.Info.Name.EndsWith("1", StringComparison.Ordinal) ? new CVec(0, -1) : new CVec(-1, 0);
-					for (var i = -1; i <= 3; i++)
+					for (var u = 0; u < size.X; u++)
 					{
-						var c = actor.Location + i * step;
-						flags.TryGetValue(c, out var old);
-						flags[c] = old | (i <= 2 ? 0x100 : 0) | (i >= 0 ? 0x1000 : 0);
+						var uv = new MPos(u, v);
+						if (heightLayer[uv] != 0 || rampLayer[uv] != 0)
+						{
+							isFlat = false;
+							break;
+						}
 					}
 				}
 
-				dirty = false;
+				flatZero = isFlat;
+				evaluated = true;
 			}
 
-			return flags.TryGetValue(cell, out var value) ? value : 0;
+			return flatZero;
 		}
 	}
 

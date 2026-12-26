@@ -306,6 +306,7 @@ namespace OpenRA
 		CellLayer<List<MPos>> inverseCellProjection;
 		CellLayer<byte> projectedHeight;
 		Rectangle projectionSafeBounds;
+		public byte MaxProjectedHeight { get; private set; }
 
 		public static string ComputeUID(IReadOnlyPackage package)
 		{
@@ -613,6 +614,8 @@ namespace OpenRA
 
 				var height = ProjectedCellHeightInner(puv);
 				projectedHeight[temp] = height;
+				if (height > MaxProjectedHeight)
+					MaxProjectedHeight = height;
 
 				// Propagate height up cliff faces
 				while (true)

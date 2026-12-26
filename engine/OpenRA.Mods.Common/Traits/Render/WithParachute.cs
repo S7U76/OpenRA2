@@ -102,15 +102,17 @@ namespace OpenRA.Mods.Common.Traits.Render
 		}
 	}
 
-	public class WithParachute : ConditionalTrait<WithParachuteInfo>, ITick, IRender
+	public class WithParachute : ConditionalTrait<WithParachuteInfo>, IActiveTick, IRender
 	{
 		readonly Animation shadow;
 		readonly AnimationWithOffset anim;
+		readonly RenderSprites rs;
 		readonly WithParachuteInfo info;
 		readonly float3 shadowColor;
 		readonly float shadowAlpha;
 
 		bool renderProlonged = false;
+		bool animAdded;
 
 		public WithParachute(Actor self, WithParachuteInfo info)
 			: base(info)
@@ -134,34 +136,72 @@ namespace OpenRA.Mods.Common.Traits.Render
 				() => IsTraitDisabled && !renderProlonged,
 				p => RenderUtils.ZOffsetFromCenter(self, p, 1));
 
-			var rs = self.Trait<RenderSprites>();
-			rs.Add(anim, info.Palette, info.IsPlayerPalette);
+			rs = self.Trait<RenderSprites>();
 
 			shadowColor = new float3(info.ShadowColor.R, info.ShadowColor.G, info.ShadowColor.B) / 255f;
 			shadowAlpha = info.ShadowColor.A / 255f;
 		}
 
+		void AttachAnim()
+		{
+			if (!animAdded && anim != null && rs != null)
+			{
+				rs.Add(anim, info.Palette, info.IsPlayerPalette);
+				animAdded = true;
+			}
+		}
+
+		void DetachAnim()
+		{
+			if (animAdded && anim != null && rs != null)
+			{
+				rs.Remove(anim);
+				animAdded = false;
+			}
+		}
+
 		protected override void TraitEnabled(Actor self)
 		{
+			if (shadow != null && !shadow.IsStatic)
+				self.World.AddActiveTick(self, this);
+
 			if (info.Image == null)
 				return;
 
+			renderProlonged = false;
+			AttachAnim();
 			anim.Animation.PlayThen(info.OpeningSequence, () => anim.Animation.PlayRepeating(info.Sequence));
 		}
 
 		protected override void TraitDisabled(Actor self)
 		{
+			if (shadow != null)
+				self.World.RemoveActiveTick(this);
+
 			if (info.Image == null)
+				return;
+
+			if (!animAdded)
 				return;
 
 			renderProlonged = true;
 			if (!string.IsNullOrEmpty(info.ClosingSequence))
-				anim.Animation.PlayThen(info.ClosingSequence, () => renderProlonged = false);
+				anim.Animation.PlayThen(info.ClosingSequence, () =>
+				{
+					renderProlonged = false;
+					if (IsTraitDisabled)
+						DetachAnim();
+				});
 			else
-				anim.Animation.PlayBackwardsThen(info.OpeningSequence, () => renderProlonged = false);
+				anim.Animation.PlayBackwardsThen(info.OpeningSequence, () =>
+				{
+					renderProlonged = false;
+					if (IsTraitDisabled)
+						DetachAnim();
+				});
 		}
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			shadow?.Tick();
 		}

@@ -276,16 +276,18 @@ namespace OpenRA.Mods.RA2.Traits
 				position.Y / 256 * 256 + 128 + OffsetY[direction], 0);
 		}
 
-		int HeightAhead(int frame, IJumpjetWorld world)
+		int HeightAhead(int frame, IJumpjetWorld world, bool currentIsBridge)
 		{
 			var current = world.ObstacleHeight(Position);
-			if (world.IsBridge(Position)) current += 416;
+			if (currentIsBridge)
+				current += 416;
 			if (Speed <= 0)
 				return current;
 			var direction = (((Facing.Current(frame) >> 12) + 1) >> 1) & 7;
 			var next = new JumpjetPosition(Position.X + OffsetX[direction], Position.Y + OffsetY[direction], Position.Z);
 			var height = world.ObstacleHeight(next);
-			if (world.IsBridge(next)) current += 416; // Original adds the next bridge to the current sample.
+			if (world.IsBridge(next))
+				current += 416; // Original adds the next bridge to the current sample.
 			return height > current ? height : (height + current) / 2;
 		}
 
@@ -301,12 +303,14 @@ namespace OpenRA.Mods.RA2.Traits
 			else
 				wobblePhase = 0;
 
-			var desiredHeight = (int)(JumpjetMath.Sin(wobblePhase) * Deviation + DesiredHeight);
+			var desiredHeight = wobblePhase == 0 ? DesiredHeight : (int)(JumpjetMath.Sin(wobblePhase) * Deviation + DesiredHeight);
 			var floor = world.FloorHeight(Position);
-			if (world.IsBridge(Position) && Position.Z >= floor + 416) floor += 416;
+			var isBridge = world.IsBridge(Position);
+			if (isBridge && Position.Z >= floor + 416)
+				floor += 416;
 			var sameCell = Position.SameCell(Destination);
 			var surface = State == JumpjetState.Grounded || State == JumpjetState.Descending || (sameCell && !BalloonHover)
-				? floor : HeightAhead(frame, world);
+				? floor : HeightAhead(frame, world, isBridge);
 			var relative = Position.Z - surface;
 			var z = Position.Z;
 			if (relative < desiredHeight)
@@ -321,9 +325,15 @@ namespace OpenRA.Mods.RA2.Traits
 			if ((!sameCell && relative < desiredHeight / 2) || relative < desiredHeight / 4)
 				Speed = 0;
 
-			var angle = ((short)Facing.Current(frame) - 16383) * RadiansPerDirection;
 			var step = (int)Speed;
-			Position = new JumpjetPosition(JumpjetMath.Position(Position.X, JumpjetMath.Cos(angle) * step), JumpjetMath.Position(Position.Y, -JumpjetMath.Sin(angle) * step), z);
+			if (step != 0)
+			{
+				var angle = ((short)Facing.Current(frame) - 16383) * RadiansPerDirection;
+				JumpjetMath.SinCos(angle, out var sin, out var cos);
+				Position = new JumpjetPosition(JumpjetMath.Position(Position.X, cos * step), JumpjetMath.Position(Position.Y, -sin * step), z);
+			}
+			else if (z != Position.Z)
+				Position = new JumpjetPosition(Position.X, Position.Y, z);
 		}
 
 		public int Hash

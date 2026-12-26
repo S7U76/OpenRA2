@@ -641,7 +641,7 @@ yaggun:
 	Armor:
 		Type: Steel
 	RevealsShroud:
-		Range: 10c0
+		Range: 12c0
 	Power:
 		Amount: -50
 	AffectedByPowerOutage:
@@ -656,11 +656,13 @@ yaggun:
 	WithRa2VoxelUnit:
 		SkipBody: true
 		Turret: yaggun
+		TurretPivotOffset: -56
+		AnimateTurretWhileFiring: true
 		Facings: 32
 		ShowShadow: false
 		ZOffset: 256
 		DepthOffset: 40
-		VisualOffset: 0, 10
+		VisualOffset: 0, 5
 		RequiresCondition: !build-incomplete
 	AttackTurreted:
 		Voice: Attack
@@ -668,14 +670,17 @@ yaggun:
 		RequiresCondition: !build-incomplete
 	Armament@primary:
 		Weapon: YrGattlingGround
-		LocalOffset: 500,140,260, 500,-140,260
+		LocalOffset: 700,240,860, 700,-240,860
+		MuzzleSequence: muzzle
 	Armament@secondary:
-		Weapon: YrGattlingAir
-		LocalOffset: 500,140,260, 500,-140,260
+		Weapon: YrGattlingCannonAir
+		LocalOffset: 700,240,860, 700,-240,860
+		MuzzleSequence: muzzle
+	WithMuzzleOverlay:
 	YrGattling:
 		ArmamentNames: primary, secondary
 		StageThresholds: 0, 100, 220
-		StageReloadModifiers: 100, 60, 35
+		StageReloadModifiers: 100, 50, 25
 		MaxCharge: 320
 		RateUp: 1
 		RateDown: 1

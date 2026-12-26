@@ -76,6 +76,7 @@ namespace OpenRA.Mods.RA2.Traits
 
 		public int Charge => charge;
 		public int Stage => stage;
+		public bool IsSpinning => !IsTraitDisabled && !IsTraitPaused && charge > 0;
 
 		public YrGattling(YrGattlingInfo info)
 			: base(info) { }

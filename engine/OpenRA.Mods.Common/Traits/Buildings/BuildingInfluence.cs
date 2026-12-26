@@ -88,5 +88,41 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			return influence.Contains(cell) && influence[cell] != null;
 		}
+
+		public int GetMaxBuildingHeightAt(CPos cell, int cellHeightStep)
+		{
+			var uv = cell.ToMPos(map);
+			if (!influence.Contains(uv))
+				return 0;
+
+			var node = influence[uv];
+			if (node == null)
+				return 0;
+
+			var maxHeight = 0;
+			while (node != null)
+			{
+				var b = node.Actor;
+				if (!b.IsDead)
+				{
+					var isi = b.Info.TraitInfoOrDefault<IsometricSelectableInfo>();
+					if (isi != null)
+					{
+						var h = isi.Height * cellHeightStep / 24;
+						if (h > maxHeight)
+							maxHeight = h;
+					}
+					else if (b.Info.HasTraitInfo<BuildingInfo>())
+					{
+						if (cellHeightStep > maxHeight)
+							maxHeight = cellHeightStep;
+					}
+				}
+
+				node = node.Next;
+			}
+
+			return maxHeight;
+		}
 	}
 }

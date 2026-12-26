@@ -102,7 +102,7 @@ try {
             '-p:ModID=ra2',
             '-p:DisplayName=OpenRA2',
             "-p:LauncherIcon=$iconPath",
-            '-p:FaqUrl=https://www.openra.net/faq/'
+            '-p:FaqUrl=https://github.com/S7U76/OpenRA2#readme'
         ) + $commonOpts)
 
         Write-Host '  [2/4] Publishing OpenRA.Utility.exe...'
@@ -171,6 +171,7 @@ try {
         Copy-Item -LiteralPath $geoIpZip -Destination $runtime -Force
     }
     Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE') -Destination (Join-Path $runtime 'MOD-LICENSE') -Force
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'BRANDING.md') -Destination (Join-Path $runtime 'BRANDING.md') -Force
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'CONTENT_IMPORT.txt') -Destination (Join-Path $runtime 'CONTENT_IMPORT.txt') -Force
 
     # Copy clean Zero-EA mods/ra2 and mods/yr.
@@ -179,7 +180,6 @@ try {
         $modYaml = Join-Path $runtime "mods/$modId/mod.yaml"
         $yamlText = [IO.File]::ReadAllText($modYaml)
         $yamlText = $yamlText.Replace('Version: {DEV_VERSION}', "Version: $Version")
-        $yamlText = $yamlText.Replace('{DEV_VERSION}: User', "${Version}: User")
         [IO.File]::WriteAllText($modYaml, $yamlText, [Text.UTF8Encoding]::new($false))
     }
 

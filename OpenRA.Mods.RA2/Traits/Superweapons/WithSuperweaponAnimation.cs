@@ -38,6 +38,9 @@ namespace OpenRA.Mods.RA2.Traits
 	public class WithSuperweaponAnimation : ConditionalTrait<WithSuperweaponAnimationInfo>, ITick, INotifySupportPower
 	{
 		readonly WithSpriteBody body;
+		SupportPower[] powers;
+		Player cachedOwner;
+		SupportPowerManager cachedManager;
 		bool charged;
 		bool closing;
 
@@ -47,13 +50,25 @@ namespace OpenRA.Mods.RA2.Traits
 			body = self.TraitsImplementing<WithSpriteBody>().Single(b => b.Info.Name == info.Body);
 		}
 
+		protected override void Created(Actor self)
+		{
+			base.Created(self);
+			powers = self.TraitsImplementing<SupportPower>().ToArray();
+		}
+
 		void ITick.Tick(Actor self)
 		{
 			if (IsTraitDisabled || body.IsTraitDisabled || closing)
 				return;
 
-			var manager = self.Owner.PlayerActor.Trait<SupportPowerManager>();
-			var power = manager.GetPowersForActor(self).FirstOrDefault(p => !p.Disabled);
+			var owner = self.Owner;
+			if (cachedOwner != owner)
+			{
+				cachedOwner = owner;
+				cachedManager = owner.PlayerActor.Trait<SupportPowerManager>();
+			}
+
+			var power = cachedManager.GetFirstEnabledPowerForActor(self, powers);
 			// RA2: remaining frames / 900 <= ChargedAnimTime (1 minute).
 			// The original float comparison first passes at 899 frames.
 			var approachingReady = power != null && power.RemainingTicks < 900;

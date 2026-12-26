@@ -23,6 +23,9 @@ Player:
 	GrantConditionOnBotOwner@ra2_any:
 		Condition: enable-ra2-ai
 		Bots: ra2_easy, ra2_medium, ra2_brutal, ra2_ultimate
+	GrantConditionOnBotOwner@harvester_bots:
+		Condition: enable-harvester-bot
+		Bots: ra2_easy, ra2_medium, ra2_brutal, ra2_ultimate, campaign
 	RA2SkirmishAiModule:
 		RequiresCondition: enable-ra2-ai
 	ResourcePurifier@ra2_medium:
@@ -38,4 +41,4 @@ Player:
 		Modifier: 150
 		ShowTicks: false
 	HarvesterBotModule:
-		RequiresCondition: enable-ra2-ai
+		RequiresCondition: enable-harvester-bot

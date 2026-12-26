@@ -74,7 +74,8 @@ namespace OpenRA.Test
 				Set(map, "<MapSize>k__BackingField", new int2(width, 5));
 				Set(map, "Bounds", new Rectangle(1, 1, width - 2, 3));
 				Set(World, "Map", map);
-				Set(World, "actors", new SortedDictionary<uint, Actor>());
+				Set(World, "actors", new Dictionary<uint, Actor>());
+				Set(World, "actorList", new List<Actor>());
 				var dictionary = typeof(World).GetField("TraitDict", InstanceFields);
 				dictionary.SetValue(World, Activator.CreateInstance(dictionary.FieldType, true));
 				Set(World, "effects", new List<IEffect>());

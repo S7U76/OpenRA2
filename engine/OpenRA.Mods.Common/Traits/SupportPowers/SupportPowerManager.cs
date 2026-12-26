@@ -118,6 +118,24 @@ namespace OpenRA.Mods.Common.Traits
 				.Where(p => p.Instances.Any(i => !i.IsTraitDisabled && i.Self == a));
 		}
 
+		public SupportPowerInstance GetFirstEnabledPowerForActor(Actor a, SupportPower[] actorPowers)
+		{
+			if (Powers.Count == 0 || a.Owner != Self.Owner || actorPowers == null || actorPowers.Length == 0)
+				return null;
+
+			for (var i = 0; i < actorPowers.Length; i++)
+			{
+				var t = actorPowers[i];
+				if (t.IsTraitDisabled)
+					continue;
+
+				if (Powers.TryGetValue(MakeKey(t), out var p) && !p.Disabled)
+					return p;
+			}
+
+			return null;
+		}
+
 		public void PrerequisitesAvailable(string key)
 		{
 			if (!Powers.TryGetValue(key, out var sp))

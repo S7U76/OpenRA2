@@ -76,6 +76,8 @@ namespace OpenRA.Mods.RA2.Campaign
 
 			UpdateMissionTimerHud();
 
+			TickCameraPan();
+
 			EvaluateCellTags();
 
 			// Advance active Teams and Scripts before polling triggers so synchronous LocalVar clears take effect
@@ -84,6 +86,8 @@ namespace OpenRA.Mods.RA2.Campaign
 			EvaluateTriggers();
 
 			TickAITriggers();
+
+			TickBaseNodeProduction();
 
 			TickSuperweaponTargets();
 
@@ -277,16 +281,8 @@ namespace OpenRA.Mods.RA2.Campaign
 				if (!tr.Enabled || tr.Destroyed)
 					continue;
 
-				// Find tag ID referencing this trigger (if any) for Tag-scoped actions like Action 14
-				string tagId = null;
-				foreach (var kv in data.Tags)
-				{
-					if (kv.Value.TriggerId.Equals(tr.Data.Id, StringComparison.OrdinalIgnoreCase))
-					{
-						tagId = kv.Key;
-						break;
-					}
-				}
+				// Resolve tag ID referencing this trigger (including non-head triggers in LinkedTriggerId chains)
+				primaryTagByTriggerId.TryGetValue(tr.Data.Id, out var tagId);
 
 				TryFireTrigger(tr, tagId, null);
 			}
@@ -548,9 +544,10 @@ namespace OpenRA.Mods.RA2.Campaign
 			tr.HasFired = true;
 			if (repeatMode == 2)
 			{
-				// Repeating trigger: reset elapsed timer and latched event flags
+				// Repeating trigger: reset elapsed timer, latched event flags, and random delay rolls
 				tr.EnabledTick = currentTick;
 				Array.Clear(tr.EventLatched, 0, tr.EventLatched.Length);
+				Array.Clear(tr.EventDelayTicks, 0, tr.EventDelayTicks.Length);
 			}
 			else
 			{

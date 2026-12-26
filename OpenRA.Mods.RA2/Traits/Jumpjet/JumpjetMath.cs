@@ -39,6 +39,19 @@ namespace OpenRA.Mods.RA2.Traits
 			if ((raw & 1) != 0 && index < 10239) index++;
 			return SinTable[index];
 		}
+
+		public static void SinCos(double radians, out double sin, out double cos)
+		{
+			var raw = (int)(radians * 2607.594482421875f);
+			var baseIndex = raw / 2 % 8192;
+			if (baseIndex < 0) baseIndex += 8192;
+			var odd = (raw & 1) != 0;
+			var sinIndex = odd && baseIndex < 8191 ? baseIndex + 1 : baseIndex;
+			var cosBase = baseIndex + 2048;
+			var cosIndex = odd && cosBase < 10239 ? cosBase + 1 : cosBase;
+			sin = SinTable[sinIndex];
+			cos = SinTable[cosIndex];
+		}
 		public static double Atan2(double y, double x)
 		{
 			x = (float)x; y = (float)y;

@@ -12,6 +12,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using OpenRA.Mods.Common;
 using OpenRA.Mods.Common.Traits;
 using OpenRA.Primitives;
@@ -28,7 +29,46 @@ namespace OpenRA.Mods.RA2.Traits
 
 	public class SharedProductionQueue : ClassicProductionQueue
 	{
+		sealed class WorldProducersCache
+		{
+			static readonly ConditionalWeakTable<World, WorldProducersCache> Worlds = new();
+			public readonly List<(Actor Actor, Production Trait, PrimaryBuilding Primary)> Entries = new();
+
+			public static WorldProducersCache For(World world) => Worlds.GetValue(world, w => new WorldProducersCache(w));
+
+			WorldProducersCache(World world)
+			{
+				foreach (var pair in world.ActorsWithTrait<Production>())
+					if (pair.Actor.IsInWorld)
+						Entries.Add((pair.Actor, pair.Trait, pair.Actor.TraitOrDefault<PrimaryBuilding>()));
+
+				world.ActorAdded += OnActorAdded;
+				world.ActorRemoved += OnActorRemoved;
+			}
+
+			void OnActorAdded(Actor actor)
+			{
+				if (!actor.Info.HasTraitInfo<ProductionInfo>())
+					return;
+
+				var primary = actor.TraitOrDefault<PrimaryBuilding>();
+				foreach (var prod in actor.TraitsImplementing<Production>())
+					Entries.Add((actor, prod, primary));
+			}
+
+			void OnActorRemoved(Actor actor)
+			{
+				if (Entries.Count == 0 || !actor.Info.HasTraitInfo<ProductionInfo>())
+					return;
+
+				for (var i = Entries.Count - 1; i >= 0; i--)
+					if (Entries[i].Actor == actor)
+						Entries.RemoveAt(i);
+			}
+		}
+
 		readonly Actor self;
+		readonly WorldProducersCache producersCache;
 		RA2GameModeRules gameMode;
 
 		[Sync]
@@ -45,6 +85,7 @@ namespace OpenRA.Mods.RA2.Traits
 			: base(init, info)
 		{
 			self = init.Self;
+			producersCache = WorldProducersCache.For(init.World);
 			gameMode = init.World.WorldActor.TraitOrDefault<RA2GameModeRules>();
 		}
 
@@ -134,27 +175,114 @@ namespace OpenRA.Mods.RA2.Traits
 
 		protected override void Tick(Actor self)
 		{
-			var mainProducers = Producers(Info.Type).ToList();
-			var selected = mainProducers.FirstOrDefault(x => IsPrimary(x.Actor)).Actor;
-			if (selected == null || mainProducers.Count(x => IsPrimary(x.Actor)) > 1)
+			var entries = producersCache.Entries;
+			var owner = self.Owner;
+			var queueType = Info.Type;
+			var prevPrimaryName = primaryProducer?.Info.Name;
+
+			Actor bestPrimary = null;
+			PrimaryBuilding bestPrimaryTrait = null;
+			var bestPrimarySameName = false;
+			var primaryCount = 0;
+
+			Actor bestFallback = null;
+			PrimaryBuilding bestFallbackTrait = null;
+			var bestFallbackSameName = false;
+
+			var producerCount = 0;
+			var isActive = false;
+
+			for (var i = 0; i < entries.Count; i++)
+			{
+				var entry = entries[i];
+				var actor = entry.Actor;
+				if (actor.Owner != owner || !actor.IsInWorld || actor.IsDead || entry.Trait.IsTraitDisabled)
+					continue;
+
+				var produces = entry.Trait.Info.Produces;
+				var matchesType = false;
+				for (var p = 0; p < produces.Length; p++)
+				{
+					if (produces[p] == queueType)
+					{
+						matchesType = true;
+						break;
+					}
+				}
+
+				if (!matchesType)
+					continue;
+
+				producerCount++;
+				if (!entry.Trait.IsTraitPaused)
+					isActive = true;
+
+				var sameName = prevPrimaryName != null && actor.Info.Name == prevPrimaryName;
+				var isPrimary = entry.Primary != null && entry.Primary.IsPrimary;
+
+				if (isPrimary)
+				{
+					primaryCount++;
+					if (bestPrimary == null
+						|| (sameName && !bestPrimarySameName)
+						|| (sameName == bestPrimarySameName && actor.ActorID < bestPrimary.ActorID))
+					{
+						bestPrimary = actor;
+						bestPrimaryTrait = entry.Primary;
+						bestPrimarySameName = sameName;
+					}
+				}
+
+				if (bestFallback == null
+					|| (sameName && !bestFallbackSameName)
+					|| (sameName == bestFallbackSameName && actor.ActorID < bestFallback.ActorID))
+				{
+					bestFallback = actor;
+					bestFallbackTrait = entry.Primary;
+					bestFallbackSameName = sameName;
+				}
+			}
+
+			var selected = bestPrimary;
+			if (selected == null || primaryCount > 1)
 			{
 				// Remember the lost primary's building type until its last same-faction successor is gone.
-				selected ??= mainProducers.FirstOrDefault().Actor;
-				selected?.TraitOrDefault<PrimaryBuilding>()?.SetPrimaryProducer(selected, true, false);
+				PrimaryBuilding selectedPrimaryTrait;
+				if (selected == null)
+				{
+					selected = bestFallback;
+					selectedPrimaryTrait = bestFallbackTrait;
+				}
+				else
+					selectedPrimaryTrait = bestPrimaryTrait;
+
+				selectedPrimaryTrait?.SetPrimaryProducer(selected, true, false);
 			}
 
 			primaryProducer = selected;
 
-			Enabled = IsValidFaction && mainProducers.Count > 0;
-			var isActive = mainProducers.Any(x => !x.Trait.IsTraitPaused);
+			Enabled = IsValidFaction && producerCount > 0;
 
 			if (!Enabled)
 			{
 				ClearQueue();
 				blockedVehicleTicks = 0;
 			}
-			else if (!Queue.Any(i => i.Done))
-				blockedVehicleTicks = 0;
+			else
+			{
+				var hasDone = false;
+				for (var i = 0; i < Queue.Count; i++)
+				{
+					if (Queue[i].Done)
+					{
+						hasDone = true;
+						break;
+					}
+				}
+
+				if (!hasDone)
+					blockedVehicleTicks = 0;
+			}
 
 			TickInner(self, !isActive);
 		}

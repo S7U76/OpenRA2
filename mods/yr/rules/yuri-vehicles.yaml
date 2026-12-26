@@ -200,14 +200,17 @@ ytnk:
 	Ra2VehicleAutoTarget:
 	Armament@primary:
 		Weapon: YrGattlingGround
-		LocalOffset: 420,0,560
+		LocalOffset: 420,90,560, 420,-90,560
+		MuzzleSequence: muzzle
 	Armament@secondary:
 		Weapon: YrGattlingAir
-		LocalOffset: 420,0,560
+		LocalOffset: 420,90,560, 420,-90,560
+		MuzzleSequence: muzzle
+	WithMuzzleOverlay:
 	YrGattling:
 		ArmamentNames: primary, secondary
 		StageThresholds: 0, 100, 220
-		StageReloadModifiers: 100, 60, 35
+		StageReloadModifiers: 100, 50, 25
 		MaxCharge: 320
 		RateUp: 1
 		RateDown: 1
@@ -216,6 +219,7 @@ ytnk:
 	WithRa2VoxelUnit:
 		Body: ytnk
 		Turret: ytnktur
+		AnimateTurretWhileFiring: true
 	Ra2VehicleMoveSound:
 		Event: GattlingTankMoveStart
 		SoundFiles: vgatstaa.wav, vgatstab.wav, vgatstac.wav

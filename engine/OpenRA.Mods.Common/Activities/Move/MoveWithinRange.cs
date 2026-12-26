@@ -234,7 +234,7 @@ namespace OpenRA.Mods.Common.Activities
 			var visited = new HashSet<CPos>();
 			var building = GetBuildingInfo(Target);
 			var buildingBonusLeptons = building != null ? (building.Dimensions.X + building.Dimensions.Y) * 64 : 0;
-			var targetPosition = building != null ? Target.CenterPosition : Target.Positions.PositionClosestTo(self.CenterPosition);
+			var targetPosition = building != null ? Target.CenterPosition : Target.PositionClosestTo(self.CenterPosition);
 			var targetCell = map.CellContaining(targetPosition);
 			var hasPlayableBounds = map.Bounds.Width > 0 && map.Bounds.Height > 0;
 

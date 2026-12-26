@@ -28,6 +28,26 @@ namespace OpenRA.Mods.Common.Activities
 		int token = Actor.InvalidConditionToken;
 		Target target = Target.Invalid;
 		public virtual Target CurrentAttackTarget => runningMoveActivity || ChildActivity == null ? Target.Invalid : target;
+		internal Move ActiveMoveChild => runningMoveActivity ? ChildActivity as Move : null;
+
+		internal bool TryGetFastMove(out Move move)
+		{
+			if (runningMoveActivity && ChildActivity is Move directMove)
+			{
+				move = directMove;
+				return true;
+			}
+
+			var child = ChildActivity;
+			if (NextActivity == null && (child == null || (!child.HasChildActivity && child.NextActivity == null)))
+			{
+				move = child as Move;
+				return true;
+			}
+
+			move = null;
+			return false;
+		}
 
 		public AttackMoveActivity(Actor self, Func<Activity> getMove, bool assaultMoving = false)
 		{
@@ -62,7 +82,10 @@ namespace OpenRA.Mods.Common.Activities
 			{
 				// Use the standard ScanForTarget rate limit while we are running the move activity to save performance.
 				// Override the rate limit if our attack activity has completed so we can immediately acquire a new target instead of moving.
-				target = autoTarget.ScanForTarget(self, autoTarget.AllowMove, true, !runningMoveActivity);
+				if (runningMoveActivity && autoTarget.CanSkipScanIfNoOverride(self))
+					target = Target.Invalid;
+				else
+					target = autoTarget.ScanForTarget(self, autoTarget.AllowMove, true, !runningMoveActivity);
 
 				// Cancel the current move activity and queue attack activities if we find a new target.
 				if (target.Type != TargetType.Invalid)
@@ -70,8 +93,13 @@ namespace OpenRA.Mods.Common.Activities
 					runningMoveActivity = false;
 					ChildActivity?.Cancel(self);
 
-					foreach (var ab in autoTarget.ActiveAttackBases)
-						QueueChild(ab.GetAttackActivity(self, AttackSource.AttackMove, target, autoTarget.AllowMove, false));
+					var attackBases = autoTarget.AllAttackBases;
+					for (var i = 0; i < attackBases.Length; i++)
+					{
+						var ab = attackBases[i];
+						if (!ab.IsTraitDisabled)
+							QueueChild(ab.GetAttackActivity(self, AttackSource.AttackMove, target, autoTarget.AllowMove, false));
+					}
 				}
 
 				// Continue with the move activity (or queue a new one) when there are no targets.
@@ -98,6 +126,11 @@ namespace OpenRA.Mods.Common.Activities
 				return ChildActivity.GetTargets(self);
 
 			return Target.None;
+		}
+
+		public override bool TargetsActor(Actor self, Actor target)
+		{
+			return ChildActivity != null && ChildActivity.TargetsActor(self, target);
 		}
 
 		public override IEnumerable<TargetLineNode> TargetLineNodes(Actor self)

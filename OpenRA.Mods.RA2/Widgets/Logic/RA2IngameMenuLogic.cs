@@ -344,6 +344,17 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 
 			var info = widget.Get<ButtonWidget>("GAME_INFO");
 			info.OnClick = () => Open("RA2_INFO_MENU");
+
+			var debug = widget.GetOrNull<ButtonWidget>("DEBUG");
+			if (debug != null)
+			{
+				var world = worldRenderer.World;
+				var def = world.Map.Rules.Actors[SystemActors.Player].TraitInfo<DeveloperModeInfo>().CheckboxEnabled;
+				var devEnabled = world.LocalPlayer != null && world.LobbyInfo.GlobalSettings.OptionOrDefault("cheats", def);
+				debug.IsVisible = () => devEnabled;
+				debug.IsDisabled = () => world.IsGameOver;
+				debug.OnClick = () => Open("RA2_DEBUG_MENU");
+			}
 		}
 	}
 
@@ -359,6 +370,18 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				{ "closeMenu", (Action)(() => { Ui.CloseWindow(); onExit(); }) }
 			});
 			info.IsVisible = () => true;
+			widget.Get<ButtonWidget>("BACK_BUTTON").OnClick = () => { Ui.CloseWindow(); onExit(); };
+			RA2IngameMenuStyle.Apply(widget, world);
+		}
+	}
+
+	public class RA2DebugMenuLogic : ChromeLogic
+	{
+		[ObjectCreator.UseCtor]
+		public RA2DebugMenuLogic(Widget widget, World world, Action onExit)
+		{
+			var debug = Game.LoadWidget(world, "DEBUG_PANEL", widget.Get("DEBUG_ROOT"), new WidgetArgs());
+			debug.IsVisible = () => true;
 			widget.Get<ButtonWidget>("BACK_BUTTON").OnClick = () => { Ui.CloseWindow(); onExit(); };
 			RA2IngameMenuStyle.Apply(widget, world);
 		}

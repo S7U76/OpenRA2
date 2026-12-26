@@ -12,8 +12,13 @@ using System;
 
 namespace OpenRA.Mods.Common.Pathfinder
 {
-	internal struct Ra2GroupDriveTrack
+	public struct Ra2GroupDriveTrack
 	{
+		public interface IPointVisitor
+		{
+			void Visit(CVec point, int ordinal, WAngle facing);
+		}
+
 		const int PointCost = 7;
 		const int CellWidth = 256;
 		static readonly CVec[] Directions =
@@ -116,11 +121,22 @@ namespace OpenRA.Mods.Common.Pathfinder
 		public int Balance { get; private set; }
 		public CVec Position { get; private set; }
 
+		static int DirectionIndex(CVec d)
+		{
+			return d.X switch
+			{
+				0 => d.Y < 0 ? 0 : d.Y > 0 ? 4 : -1,
+				1 => d.Y < 0 ? 1 : d.Y == 0 ? 2 : 3,
+				-1 => d.Y > 0 ? 5 : d.Y == 0 ? 6 : 7,
+				_ => -1
+			};
+		}
+
 		public Ra2GroupDriveTrack(CVec first, CVec second, int balance)
 			: this()
 		{
-			var incoming = Array.IndexOf(Directions, first);
-			var outgoing = Array.IndexOf(Directions, second);
+			var incoming = DirectionIndex(first);
+			var outgoing = DirectionIndex(second);
 			var selector = Selectors[incoming * 8 + outgoing];
 			if (selector < 16)
 				selector = Selectors[incoming * 9];
@@ -163,6 +179,48 @@ namespace OpenRA.Mods.Common.Pathfinder
 
 		public static CVec CellOffset(CVec position) =>
 			new((position.X + CellWidth / 2) >> 8, (position.Y + CellWidth / 2) >> 8);
+
+		public bool Advance<TVisitor>(int budget, TVisitor visit)
+			where TVisitor : IPointVisitor
+		{
+			Balance += budget;
+			var last = samples.Length / 3 - 1;
+			while (Balance > PointCost)
+			{
+				Balance -= PointCost;
+				if (ordinal == last)
+				{
+					var distance = Math.Abs(Position.X) + Math.Abs(Position.Y);
+					Balance += (int)((1.0 - distance * (1.0 / 11.0)) * PointCost);
+					Position = CVec.Zero;
+					return true;
+				}
+
+				Position = ReadPoint(ordinal, out var facing);
+				visit.Visit(Position, ordinal++, facing);
+			}
+
+			if (Balance > 0 && ordinal < last)
+			{
+				var next = ReadPoint(ordinal, out _);
+				var remainder = next - Position;
+				var ratio = Balance * (1.0 / PointCost);
+				var fraction = (float)ratio;
+				if (Balance == PointCost || fraction > ratio)
+					fraction = MathF.BitDecrement(fraction);
+
+				var partial = Position + new CVec((int)((double)fraction * remainder.X), (int)((double)fraction * remainder.Y));
+				var cell = CellOffset(partial);
+				if (cell == CellOffset(Position) || cell == CellOffset(next))
+					Position = partial;
+				else if (Balance > 3)
+					Position = next;
+
+				visit.Visit(Position, -1, WAngle.Zero);
+			}
+
+			return false;
+		}
 
 		public bool Advance(int budget, Action<CVec, int, WAngle> visit)
 		{

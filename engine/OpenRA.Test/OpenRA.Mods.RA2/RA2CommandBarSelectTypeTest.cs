@@ -102,7 +102,8 @@ namespace OpenRA.Test
 			Field(world, "<LocalPlayer>k__BackingField").SetValue(world, player);
 			Field(world, "renderPlayer").SetValue(world, player);
 			Field(world, "Selection").SetValue(world, selection);
-			Field(world, "actors").SetValue(world, new SortedDictionary<uint, Actor>());
+			Field(world, "actors").SetValue(world, new Dictionary<uint, Actor>());
+			Field(world, "actorList").SetValue(world, new List<Actor>());
 
 			var apoc = MakeActor(world, player, 3674, "apoc", disposed: false);
 			var selected = (HashSet<Actor>)Field(selection, "actors").GetValue(selection);

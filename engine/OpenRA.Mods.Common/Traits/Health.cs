@@ -49,7 +49,7 @@ namespace OpenRA.Mods.Common.Traits
 		}
 	}
 
-	public class Health : IHealth, ISync, ITick, INotifyCreated, INotifyOwnerChanged
+	public class Health : IHealth, ISync, IActiveTick, INotifyCreated, INotifyOwnerChanged
 	{
 		public readonly HealthInfo Info;
 		INotifyDamageStateChanged[] notifyDamageStateChanged;
@@ -131,6 +131,7 @@ namespace OpenRA.Mods.Common.Traits
 				return;
 
 			hp = MaxHP;
+			DisplayHP = hp;
 
 			var ai = new AttackInfo
 			{
@@ -191,6 +192,10 @@ namespace OpenRA.Mods.Common.Traits
 			}
 
 			hp = (hp - damage.Value).Clamp(0, MaxHP);
+			if (hp >= DisplayHP)
+				DisplayHP = hp;
+			else
+				self.World.AddActiveTick(self, this);
 
 			var ai = new AttackInfo
 			{
@@ -235,12 +240,22 @@ namespace OpenRA.Mods.Common.Traits
 			InflictDamage(self, attacker, new Damage(MaxHP, damageTypes), true);
 		}
 
-		void ITick.Tick(Actor self)
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			if (hp >= DisplayHP)
+			{
 				DisplayHP = hp;
+				self.World.RemoveActiveTick(this);
+			}
 			else
+			{
 				DisplayHP = (2 * DisplayHP + hp) / 3;
+				if (DisplayHP <= hp)
+				{
+					DisplayHP = hp;
+					self.World.RemoveActiveTick(this);
+				}
+			}
 		}
 	}
 

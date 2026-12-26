@@ -27,6 +27,12 @@ namespace OpenRA.Mods.RA2.Campaign
 		Hard = 2
 	}
 
+	public sealed class CampaignBaseNodeData
+	{
+		public string ActorType;
+		public CPos Cell;
+	}
+
 	public sealed class CampaignHouseData
 	{
 		public int Index; // 13+ for map houses (after rules.ini [Countries] 0..12)
@@ -37,6 +43,7 @@ namespace OpenRA.Mods.RA2.Campaign
 		public string Edge;
 		public bool PlayerControl;
 		public string[] Allies = Array.Empty<string>();
+		public readonly List<CampaignBaseNodeData> BaseNodes = new();
 	}
 
 	public sealed class CampaignTagData

@@ -30,6 +30,7 @@ namespace OpenRA.Mods.RA2.Traits
 	{
 		readonly Actor self;
 		readonly Mirage mirage;
+		Player cachedEffectiveOwner;
 
 		public MirageTooltip(Actor self, MirageTooltipInfo info)
 			: base(info)
@@ -47,7 +48,20 @@ namespace OpenRA.Mods.RA2.Traits
 				if (!mirage.IsMirage || self.Owner.IsAlliedWith(self.World.RenderPlayer))
 					return self.Owner;
 
-				return self.World.Players.First(p => p.InternalName == mirage.Info.EffectiveOwner);
+				if (cachedEffectiveOwner == null)
+				{
+					var players = self.World.Players;
+					for (var i = 0; i < players.Length; i++)
+					{
+						if (players[i].InternalName == mirage.Info.EffectiveOwner)
+						{
+							cachedEffectiveOwner = players[i];
+							break;
+						}
+					}
+				}
+
+				return cachedEffectiveOwner;
 			}
 		}
 	}
@@ -103,6 +117,7 @@ namespace OpenRA.Mods.RA2.Traits
 		int remainingTime;
 
 		CPos? lastPos;
+		Player cachedEffectiveOwner;
 		bool wasMirage;
 		int mirageToken = Actor.InvalidConditionToken;
 
@@ -110,7 +125,29 @@ namespace OpenRA.Mods.RA2.Traits
 
 		public ActorInfo ActorType { get; }
 
-		public Player Owner => IsMirage ? self.World.Players.First(p => p.InternalName == Info.EffectiveOwner) : null;
+		public Player Owner
+		{
+			get
+			{
+				if (!IsMirage)
+					return null;
+
+				if (cachedEffectiveOwner == null)
+				{
+					var players = self.World.Players;
+					for (var i = 0; i < players.Length; i++)
+					{
+						if (players[i].InternalName == Info.EffectiveOwner)
+						{
+							cachedEffectiveOwner = players[i];
+							break;
+						}
+					}
+				}
+
+				return cachedEffectiveOwner;
+			}
+		}
 
 		public Mirage(ActorInitializer init, MirageInfo info)
 			: base(info)

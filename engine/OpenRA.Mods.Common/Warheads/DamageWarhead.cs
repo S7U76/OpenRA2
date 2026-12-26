@@ -50,14 +50,25 @@ namespace OpenRA.Mods.Common.Warheads
 				if (!IsValidAgainst(victim, firedBy))
 					return;
 
-				// PERF: Avoid using TraitsImplementing<HitShape> that needs to find the actor in the trait dictionary.
-				var closestActiveShape = (HitShape)victim.EnabledTargetablePositions.MinByOrDefault(t =>
+				// PERF: Avoid using TraitsImplementing<HitShape> or LINQ that allocate.
+				HitShape closestActiveShape = null;
+				var closestDistance = WDist.MaxValue;
+				var arr = victim.TargetablePositionsArray;
+				if (arr != null)
 				{
-					if (t is HitShape h)
-						return h.DistanceFromEdge(victim, victim.CenterPosition);
-					else
-						return WDist.MaxValue;
-				});
+					for (var i = 0; i < arr.Length; i++)
+					{
+						if (arr[i] is HitShape h && !h.IsTraitDisabled)
+						{
+							var dist = h.DistanceFromEdge(victim, victim.CenterPosition);
+							if (closestActiveShape == null || dist < closestDistance)
+							{
+								closestDistance = dist;
+								closestActiveShape = h;
+							}
+						}
+					}
+				}
 
 				// Cannot be damaged without an active HitShape
 				if (closestActiveShape == null)
@@ -69,24 +80,46 @@ namespace OpenRA.Mods.Common.Warheads
 				DoImpact(target.CenterPosition, firedBy, args);
 		}
 
+		struct ArmorVersusVisitor : ITraitVisitor<Armor>
+		{
+			public Dictionary<string, int> Versus;
+			public BitSet<ArmorType> ArmorTypes;
+			public decimal Modifier;
+
+			public bool Visit(Armor a)
+			{
+				if (!a.IsTraitDisabled && a.Info.Type != null && Versus.TryGetValue(a.Info.Type, out var versus)
+					&& (ArmorTypes.IsEmpty || ArmorTypes.Contains(a.Info.Type)))
+					Modifier *= versus / 100m;
+
+				return true;
+			}
+		}
+
 		protected virtual int DamageVersus(Actor victim, HitShape shape, WarheadArgs args)
 		{
 			// If no Versus values are defined, DamageVersus would return 100 anyway, so we might as well do that early.
 			if (Versus.Count == 0)
 				return 100;
 
-			var armor = victim.TraitsImplementing<Armor>()
-				.Where(a => !a.IsTraitDisabled && a.Info.Type != null && Versus.ContainsKey(a.Info.Type) &&
-					(shape.Info.ArmorTypes.IsEmpty || shape.Info.ArmorTypes.Contains(a.Info.Type)))
-				.Select(a => Versus[a.Info.Type]);
-
-			return Util.ApplyPercentageModifiers(100, armor);
+			var visitor = new ArmorVersusVisitor
+			{
+				Versus = Versus,
+				ArmorTypes = shape.Info.ArmorTypes,
+				Modifier = 100m
+			};
+			victim.VisitTraits<Armor, ArmorVersusVisitor>(ref visitor);
+			return (int)visitor.Modifier;
 		}
 
 		protected virtual void InflictDamage(Actor victim, Actor firedBy, HitShape shape, WarheadArgs args)
 		{
-			var damage = Util.ApplyPercentageModifiers(Damage, args.DamageModifiers.Append(DamageVersus(victim, shape, args)));
-			victim.InflictDamage(firedBy, new Damage(damage, DamageTypes));
+			var a = (decimal)Damage;
+			var mods = args.DamageModifiers;
+			for (var i = 0; i < mods.Length; i++)
+				a *= mods[i] / 100m;
+			a *= DamageVersus(victim, shape, args) / 100m;
+			victim.InflictDamage(firedBy, new Damage((int)a, DamageTypes));
 		}
 
 		protected abstract void DoImpact(WPos pos, Actor firedBy, WarheadArgs args);
