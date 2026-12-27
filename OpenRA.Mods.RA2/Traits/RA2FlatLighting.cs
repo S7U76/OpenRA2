@@ -63,14 +63,13 @@ namespace OpenRA.Mods.RA2.Traits
 		void ILoadsPlayerPalettes.LoadPlayerPalettes(WorldRenderer wr, string playerName, Color color, bool replaceExisting)
 		{
 			if (!info.Enabled) return;
-			if (replaceExisting) throw new InvalidOperationException("RA2FlatLighting does not support replacing existing player palettes.");
 			var name = "player" + playerName;
 			var source = wr.Palette(name).Palette;
 			foreach (var extra in new[] { false, true })
 			{
 				var nativeName = name + (extra ? "-ra2-native-unit" : "-ra2-native-building");
-				wr.AddPalette(nativeName, new ImmutablePalette(source, new RA2ShadeRemap(source, true, extra ? 31 : 26)), true);
-				palettes.Add((name, extra), wr.Palette(nativeName));
+				wr.AddPalette(nativeName, new ImmutablePalette(source, new RA2ShadeRemap(source, true, extra ? 31 : 26)), true, replaceExisting);
+				palettes[(name, extra)] = wr.Palette(nativeName);
 			}
 		}
 

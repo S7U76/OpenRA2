@@ -955,5 +955,38 @@ Ra2Height=64
 			Assert.That(yrBalance["caairp"].ToDictionary().ContainsKey("ParatroopersPower@Yuri"), Is.True);
 			Assert.That(yrBalance["caslab"].ToDictionary().ContainsKey("ProvidesPrerequisite@SECRETLAB"), Is.True);
 		}
+
+		[Test]
+		public void Action36AllChangeHouseNeverTransfersPlayerActorOrSystemActorsAndFlatLightingSupportsPaletteReplace()
+		{
+			// Behavioral checks: Player, World, EditorPlayer, EditorWorld, and non-Techno proxies must NEVER change owner.
+			Assert.That(RA2CampaignEngine.IsTransferableCampaignActorInfo(null), Is.False);
+			Assert.That(RA2CampaignEngine.IsTransferableCampaignActorInfo(new ActorInfo("Player", new OpenRA.Traits.TraitInfo[] { new OpenRA.Mods.Common.Traits.BuildingInfo() })), Is.False);
+			Assert.That(RA2CampaignEngine.IsTransferableCampaignActorInfo(new ActorInfo("World", System.Array.Empty<OpenRA.Traits.TraitInfo>())), Is.False);
+			Assert.That(RA2CampaignEngine.IsTransferableCampaignActorInfo(new ActorInfo("EditorPlayer", System.Array.Empty<OpenRA.Traits.TraitInfo>())), Is.False);
+			Assert.That(RA2CampaignEngine.IsTransferableCampaignActorInfo(new ActorInfo("camera", System.Array.Empty<OpenRA.Traits.TraitInfo>())), Is.False);
+			Assert.That(RA2CampaignEngine.IsTransferableCampaignActorInfo(new ActorInfo("barracks.infiltrated", System.Array.Empty<OpenRA.Traits.TraitInfo>())), Is.False);
+
+			// Real TechnoClass actors (structures, ground units/infantry, aircraft) MUST remain transferable.
+			Assert.That(RA2CampaignEngine.IsTransferableCampaignActorInfo(new ActorInfo("nacnst", new OpenRA.Traits.TraitInfo[] { new OpenRA.Mods.Common.Traits.BuildingInfo() })), Is.True);
+			Assert.That(RA2CampaignEngine.IsTransferableCampaignActorInfo(new ActorInfo("smcv", new OpenRA.Traits.TraitInfo[] { new OpenRA.Mods.Common.Traits.MobileInfo() })), Is.True);
+			Assert.That(RA2CampaignEngine.IsTransferableCampaignActorInfo(new ActorInfo("beag", new OpenRA.Traits.TraitInfo[] { new OpenRA.Mods.Common.Traits.AircraftInfo() })), Is.True);
+
+			var root = FindRepoRoot();
+
+			// Regression for YR Allied 07 (Operation: Brain Dead): Action 36 (AllChangeHouse) on Americans at t=0
+			// previously called ChangeOwner() on Americans.PlayerActor, detaching SharedProductionQueue@Building
+			// from the player so capturing the Soviet Construction Yard (nacnst) showed an empty build sidebar.
+			var actionsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Actions.cs"));
+			Assert.That(actionsSrc, Does.Contain("IsTransferableCampaignActor("));
+			Assert.That(actionsSrc, Does.Contain("actor == actor.Owner?.PlayerActor"));
+			Assert.That(actionsSrc, Does.Contain("SystemActors.Player.ToString()"));
+
+			// Also verify RA2FlatLighting allows replacing existing player palettes when campaign.ini repairs legacy #C8C8C8 house colors.
+			var flatLightingSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Traits", "RA2FlatLighting.cs"));
+			Assert.That(flatLightingSrc, Does.Not.Contain("RA2FlatLighting does not support replacing existing player palettes"));
+			Assert.That(flatLightingSrc, Does.Contain("wr.AddPalette(nativeName,"));
+			Assert.That(flatLightingSrc, Does.Contain("true, replaceExisting"));
+		}
 	}
 }

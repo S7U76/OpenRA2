@@ -214,7 +214,7 @@ namespace OpenRA.Mods.RA2.Campaign
 							{
 								var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld)
 									?? stagedOffMapActors.FirstOrDefault(x => x.ActorID == id && !x.IsDead);
-								if (a != null && a.Owner != newOwner)
+								if (a != null && a.Owner != newOwner && IsTransferableCampaignActor(a))
 									a.ChangeOwner(newOwner);
 							}
 						}
@@ -407,14 +407,14 @@ namespace OpenRA.Mods.RA2.Campaign
 
 						break;
 
-					case 36: // AllChangeHouse (all actors of trigger's house -> new house)
+					case 36: // AllChangeHouse (all Techno actors of trigger's house -> new house)
 					{
 						var newOwner = ResolvePlayerByIndex(act.Param1Int);
 						if (triggerHouse != null && newOwner != null && triggerHouse != newOwner)
 						{
-							foreach (var a in world.Actors.Where(x => x.Owner == triggerHouse && !x.IsDead && x.IsInWorld).ToArray())
+							foreach (var a in world.Actors.Where(x => x.Owner == triggerHouse && !x.IsDead && x.IsInWorld && IsTransferableCampaignActor(x)).ToArray())
 								a.ChangeOwner(newOwner);
-							foreach (var a in stagedOffMapActors.Where(x => x.Owner == triggerHouse && !x.IsDead).ToArray())
+							foreach (var a in stagedOffMapActors.Where(x => x.Owner == triggerHouse && !x.IsDead && IsTransferableCampaignActor(x)).ToArray())
 								a.ChangeOwner(newOwner);
 						}
 
@@ -1287,7 +1287,7 @@ namespace OpenRA.Mods.RA2.Campaign
 							var center = world.Map.CenterOfCell(wpCell);
 							foreach (var a in world.FindActorsOnCircle(center, WDist.FromCells(3)))
 							{
-								if (!a.IsDead && a.IsInWorld && a.Owner != triggerHouse)
+								if (!a.IsDead && a.IsInWorld && a.Owner != triggerHouse && IsTransferableCampaignActor(a))
 									a.ChangeOwner(triggerHouse);
 							}
 						}
@@ -1922,6 +1922,36 @@ namespace OpenRA.Mods.RA2.Campaign
 				OrderActorAttackOrMove(actor, target, forceAttack: true);
 			else
 				QueueSafeHunt(actor);
+		}
+
+		public static bool IsTransferableCampaignActor(Actor actor)
+		{
+			if (actor == null || actor.IsDead)
+				return false;
+
+			if (actor == actor.World?.WorldActor || actor == actor.Owner?.PlayerActor)
+				return false;
+
+			return IsTransferableCampaignActorInfo(actor.Info);
+		}
+
+		public static bool IsTransferableCampaignActorInfo(ActorInfo info)
+		{
+			if (info == null)
+				return false;
+
+			var name = info.Name;
+			if (name.Equals(SystemActors.World.ToString(), StringComparison.OrdinalIgnoreCase)
+				|| name.Equals(SystemActors.EditorWorld.ToString(), StringComparison.OrdinalIgnoreCase)
+				|| name.Equals(SystemActors.Player.ToString(), StringComparison.OrdinalIgnoreCase)
+				|| name.Equals(SystemActors.EditorPlayer.ToString(), StringComparison.OrdinalIgnoreCase))
+				return false;
+
+			// Match RA2/YR TechnoClass::Array: only real structures, units, infantry, and aircraft may change house.
+			// Never transfer PlayerActor, WorldActor, cameras, or invisible prerequisite proxy actors.
+			return info.HasTraitInfo<BuildingInfo>()
+				|| info.HasTraitInfo<MobileInfo>()
+				|| info.HasTraitInfo<AircraftInfo>();
 		}
 
 		void DestroyTeamsOfType(string teamTypeId)
