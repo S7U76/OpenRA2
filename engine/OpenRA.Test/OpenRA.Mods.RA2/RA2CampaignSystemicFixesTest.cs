@@ -830,5 +830,130 @@ Ra2Height=64
 			Assert.That(sovSeqs["narefn"].ToDictionary()["Defaults"].ToDictionary()["DepthSpriteOffset"].Value, Is.EqualTo("-26, 0"));
 			Assert.That(sovSeqs["nanrct"].ToDictionary()["Defaults"].ToDictionary()["DepthSpriteOffset"].Value, Is.EqualTo("-24, 0"));
 		}
+
+		[Test]
+		public void PhobosCampaignEventsActionsAndScriptActionsWorkDeterministically()
+		{
+			// 1. Verify all 6 Phobos comparison ops (==, <, >, <=, >=, !=)
+			Assert.That(RA2CampaignEngine.EvaluatePhobosComparison(5, 5, 0), Is.True);
+			Assert.That(RA2CampaignEngine.EvaluatePhobosComparison(4, 5, 1), Is.True);
+			Assert.That(RA2CampaignEngine.EvaluatePhobosComparison(6, 5, 2), Is.True);
+			Assert.That(RA2CampaignEngine.EvaluatePhobosComparison(5, 5, 3), Is.True);
+			Assert.That(RA2CampaignEngine.EvaluatePhobosComparison(5, 5, 4), Is.True);
+			Assert.That(RA2CampaignEngine.EvaluatePhobosComparison(4, 5, 5), Is.True);
+			Assert.That(RA2CampaignEngine.EvaluatePhobosComparison(5, 5, 5), Is.False);
+
+			// 2. Verify all 12 Phobos variable operations (Set, Add, Sub, Mul, Div, Mod, Shl, Shr, Invert, And, Or, Xor)
+			Assert.That(RA2CampaignEngine.ApplyPhobosVariableOperation(10, 42, 0), Is.EqualTo(42));
+			Assert.That(RA2CampaignEngine.ApplyPhobosVariableOperation(10, 5, 1), Is.EqualTo(15));
+			Assert.That(RA2CampaignEngine.ApplyPhobosVariableOperation(10, 3, 2), Is.EqualTo(7));
+			Assert.That(RA2CampaignEngine.ApplyPhobosVariableOperation(10, 4, 3), Is.EqualTo(40));
+			Assert.That(RA2CampaignEngine.ApplyPhobosVariableOperation(20, 4, 4), Is.EqualTo(5));
+			Assert.That(RA2CampaignEngine.ApplyPhobosVariableOperation(20, 0, 4), Is.EqualTo(20)); // div-by-zero safe
+			Assert.That(RA2CampaignEngine.ApplyPhobosVariableOperation(23, 5, 5), Is.EqualTo(3));
+			Assert.That(RA2CampaignEngine.ApplyPhobosVariableOperation(1, 3, 6), Is.EqualTo(8));
+			Assert.That(RA2CampaignEngine.ApplyPhobosVariableOperation(16, 2, 7), Is.EqualTo(4));
+			Assert.That(RA2CampaignEngine.ApplyPhobosVariableOperation(0b1100, 0b1010, 9), Is.EqualTo(0b1000));
+			Assert.That(RA2CampaignEngine.ApplyPhobosVariableOperation(0b1100, 0b1010, 10), Is.EqualTo(0b1110));
+			Assert.That(RA2CampaignEngine.ApplyPhobosVariableOperation(0b1100, 0b1010, 11), Is.EqualTo(0b0110));
+
+			// 3. Verify Phobos trigger events (500-535, 600-606), actions (500-511, 600-605), and script actions (71-76, 10000+) are registered
+			for (var ev = 500; ev <= 535; ev++)
+				Assert.That(RA2CampaignEngine.SupportedEventTypes.Contains(ev), Is.True, $"Missing Phobos Event {ev}");
+			foreach (var ev in new[] { 600, 601, 602, 603, 604, 605, 606 })
+				Assert.That(RA2CampaignEngine.SupportedEventTypes.Contains(ev), Is.True, $"Missing Phobos Event {ev}");
+			foreach (var act in new[] { 500, 501, 502, 503, 504, 505, 506, 510, 511, 600, 601, 602, 603, 604, 605 })
+				Assert.That(RA2CampaignEngine.SupportedActionTypes.Contains(act), Is.True, $"Missing Phobos Action {act}");
+			foreach (var sa in new[] { 71, 72, 73, 74, 75, 76, 10000, 10001, 10050, 10100, 10101, 12000, 14000, 16000, 18000, 18004 })
+				Assert.That(RA2CampaignEngine.SupportedScriptActions.Contains(sa), Is.True, $"Missing Phobos ScriptAction {sa}");
+		}
+
+		[Test]
+		public void CampaignEngineP0P1P2FixesAndYrVisualParityHold()
+		{
+			var root = FindRepoRoot();
+
+			// 1. Event 41 (FirstDamagedAnySource) must NOT filter by Param2Int house index; CellTags track actor cells to stop RepeatMode==2 spam
+			var eventsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Events.cs"));
+			Assert.That(eventsSrc, Does.Not.Contain("eventType == 41 || eventType == 44"));
+			Assert.That(eventsSrc, Does.Contain("lastActorCellForCellTags"));
+			Assert.That(eventsSrc, Does.Contain("CountLivingActorOfType(null, aType) >= Math.Max(1, ev.Param2Int)"));
+
+			// 2. Determinism: PlayCampaignSound uses CosmeticRandom; Action 61/62 uses toggle.SetEnabled (never IssueOrder inside ITick)
+			var actionsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Actions.cs"));
+			Assert.That(actionsSrc, Does.Contain("Game.CosmeticRandom.Next("));
+			Assert.That(actionsSrc, Does.Not.Contain("entry.Files[world.SharedRandom.Next("));
+			Assert.That(actionsSrc, Does.Contain("toggle.SetEnabled(a, true)"));
+			Assert.That(actionsSrc, Does.Contain("toggle.SetEnabled(a, false)"));
+			Assert.That(actionsSrc, Does.Not.Contain("world.IssueOrder(new Order(\"PowerDown\""));
+			Assert.That(actionsSrc, Does.Contain("OnPlayFullscreenMovie"));
+			Assert.That(actionsSrc, Does.Contain("BridgeHutInfo"));
+			Assert.That(actionsSrc, Does.Contain("radarBlackoutRemainingTicks"));
+
+			// 3. Teams: ScriptAction 64 supports YrBattleFortressInfo; 61 targets natbnk & 63 targets nabnkr
+			var teamsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Teams.cs"));
+			Assert.That(teamsSrc, Does.Contain("YrBattleFortressInfo"));
+			Assert.That(teamsSrc, Does.Contain("natbnk"));
+			Assert.That(teamsSrc, Does.Contain("case 63:"));
+
+			// 4. Snapshots: Cargo passengers register actor types; IsNavalLocomotor covers naval_small & lcraft_heavy; BaseNodes skip unaffordable cleanly
+			var snapshotsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Snapshots.cs"));
+			Assert.That(snapshotsSrc, Does.Contain("cachedGlobalActorTypeCounts"));
+			Assert.That(snapshotsSrc, Does.Contain("naval_small"));
+			Assert.That(snapshotsSrc, Does.Contain("lcraft_heavy"));
+			Assert.That(snapshotsSrc, Does.Contain("DoesAITriggerMatchPlayer("));
+
+			// 5. UI & Metadata fixes: RA2 Score SHP fallback & real elapsed seconds, IngameMenu anti-loop, Message wrapping, RetailMaps LoadBrief/Yuri EVA, Importer Aircraft tagIdx=7
+			var scoreSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Widgets", "Logic", "RA2CampaignScoreLogic.cs"));
+			Assert.That(scoreSrc, Does.Contain("ascrbk.shp"));
+			Assert.That(scoreSrc, Does.Contain("TicksPerCampaignSecond"));
+
+			var ingameMenuSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Widgets", "Logic", "RA2IngameMenuLogic.cs"));
+			Assert.That(ingameMenuSrc, Does.Contain("lastScoreShownWorld"));
+
+			var msgSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Widgets", "RA2CampaignMessageWidget.cs"));
+			Assert.That(msgSrc, Does.Contain("WidgetUtils.WrapText("));
+
+			var retailMapsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.AssetGenerator", "RetailMaps.cs"));
+			Assert.That(retailMapsSrc, Does.Contain("\"LoadBrief:\""));
+			Assert.That(retailMapsSrc, Does.Contain("dSec.GetValueOrDefault(\"Yuri\", \"\")"));
+
+			var importerSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "UtilityCommands", "ImportRA2CampaignMapCommand.cs"));
+			Assert.That(importerSrc, Does.Contain("\"Aircraft\" => 7"));
+			Assert.That(importerSrc, Does.Contain("[PlacedActorVeterancy]"));
+
+			var inMemSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2InMemoryCampaignLoader.cs"));
+			Assert.That(inMemSrc, Does.Contain("\"AITriggerTypesEnable\""));
+			Assert.That(inMemSrc, Does.Contain("ra2|rules/campaign-rules.yaml"));
+
+			// 6. YR Campaign actors: objective buildings carry MustBeDestroyed, yarock named cleanly, caeast01 armed, ALL YR dead sequences flattened
+			var yrActors = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "rules", "yr-campaign-actors.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			foreach (var objId in new[] { "yacomd", "yapppt", "catran03", "caeast01", "caeast02", "yarock" })
+				Assert.That(yrActors[objId].ToDictionary().ContainsKey("MustBeDestroyed"), Is.True, $"{objId} must carry MustBeDestroyed.");
+			Assert.That(yrActors["yarock"].ToDictionary()["Tooltip"].ToDictionary()["Name"].Value, Is.EqualTo("Yuri's Lunar Rocket"));
+			Assert.That(yrActors["caeast01"].ToDictionary()["Armament"].ToDictionary()["Weapon"].Value, Is.EqualTo("PrismShot"));
+
+			var yrSeqs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "sequences", "yr-campaign-actors.yaml"));
+			var deadChecked = 0;
+			foreach (var actorNode in yrSeqs)
+			{
+				var seqMap = actorNode.Value.ToDictionary();
+				if (!seqMap.TryGetValue("dead", out var deadNode))
+					continue;
+				var deadFields = deadNode.ToDictionary();
+				Assert.That(deadFields.ContainsKey("DepthSprite"), Is.True, $"{actorNode.Key}.dead missing DepthSprite:");
+				Assert.That(deadFields["OffsetZ"].Value, Is.EqualTo("0.5"), $"{actorNode.Key}.dead OffsetZ must be 0.5");
+				Assert.That(deadFields["ZRamp"].Value, Is.EqualTo("1"), $"{actorNode.Key}.dead ZRamp must be 1");
+				deadChecked++;
+			}
+
+			Assert.That(deadChecked, Is.GreaterThanOrEqualTo(70));
+
+			var yrBalance = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "rules", "yr-balance-overrides.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(yrBalance["caairp"].ToDictionary().ContainsKey("ParatroopersPower@Yuri"), Is.True);
+			Assert.That(yrBalance["caslab"].ToDictionary().ContainsKey("ProvidesPrerequisite@SECRETLAB"), Is.True);
+		}
 	}
 }
