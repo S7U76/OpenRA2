@@ -17,13 +17,13 @@ using OpenRA.Traits;
 namespace OpenRA.Mods.RA2.Campaign
 {
 	[TraitLocation(SystemActors.Player)]
-	[Desc("Applies dynamic campaign Action 106 (SetObjectTechLevel) prerequisite unlocks for the player tech tree.")]
+	[Desc("Enforces RA2/YR campaign house TechLevel (1..10) and dynamic Action 106 (SetObjectTechLevel) unlocks/locks on the player tech tree.")]
 	public sealed class RA2CampaignTechOverridesInfo : TraitInfo
 	{
-		public override object Create(ActorInitializer init) => new RA2CampaignTechOverrides();
+		public override object Create(ActorInitializer init) => new RA2CampaignTechOverrides(init.Self);
 	}
 
-	public sealed class RA2CampaignTechOverrides : ITechTreePrerequisite, ISync
+	public sealed class RA2CampaignTechOverrides : ITechTreePrerequisite, ITechTreeActorFilter, ISync
 	{
 		static readonly HashSet<string> FactoryPrerequisites = new(StringComparer.OrdinalIgnoreCase)
 		{
@@ -34,13 +34,27 @@ namespace OpenRA.Mods.RA2.Campaign
 			"garefn", "narefn", "yarefn", "refinery"
 		};
 
+		readonly Actor playerActor;
 		readonly List<string> grantedPrerequisites = new();
 		readonly HashSet<string> grantedSet = new(StringComparer.OrdinalIgnoreCase);
+		readonly Dictionary<string, int> baseObjectTechLevels = new(StringComparer.OrdinalIgnoreCase);
+		readonly Dictionary<string, int> runtimeTechLevelOverrides = new(StringComparer.OrdinalIgnoreCase);
+		readonly HashSet<string> disabledOverrideUnlocked = new(StringComparer.OrdinalIgnoreCase);
+
+		int houseTechLevel = 10;
+		bool enforceTechLevel;
 
 		[Sync]
 		int syncHash;
 
+		public RA2CampaignTechOverrides(Actor self)
+		{
+			playerActor = self;
+		}
+
 		public IEnumerable<string> ProvidesPrerequisites => grantedPrerequisites;
+
+		public int HouseTechLevel => houseTechLevel;
 
 		public static IEnumerable<string> ExtractUnlockPrerequisites(IEnumerable<string> rawPrerequisites)
 		{
@@ -59,6 +73,10 @@ namespace OpenRA.Mods.RA2.Campaign
 				if (cleaned.StartsWith("!", StringComparison.Ordinal) || string.IsNullOrEmpty(cleaned))
 					continue;
 
+				// Never grant the global "disabled" token, which would unintentionally unlock every other ~disabled actor on the map.
+				if (cleaned.Equals("disabled", StringComparison.OrdinalIgnoreCase))
+					continue;
+
 				if (FactoryPrerequisites.Contains(cleaned))
 					continue;
 
@@ -66,33 +84,110 @@ namespace OpenRA.Mods.RA2.Campaign
 			}
 		}
 
-		public bool ApplyTechLevelOverride(Actor playerActor, string actorType, int techLevel)
+		public void ConfigureCampaignTechLevel(int missionHouseTechLevel, IReadOnlyDictionary<string, int> objectTechLevels)
 		{
-			if (playerActor == null || string.IsNullOrWhiteSpace(actorType) || techLevel > 10)
+			houseTechLevel = Math.Clamp(missionHouseTechLevel, 0, 10);
+			baseObjectTechLevels.Clear();
+			if (objectTechLevels != null)
+			{
+				foreach (var kv in objectTechLevels)
+				{
+					var norm = RA2CampaignData.NormalizeActorType(kv.Key);
+					if (!string.IsNullOrEmpty(norm))
+						baseObjectTechLevels[norm] = kv.Value;
+				}
+			}
+
+			enforceTechLevel = true;
+			RecomputeSyncHash();
+			playerActor?.TraitOrDefault<TechTree>()?.Update();
+		}
+
+		public bool IsActorBlocked(string actorKey)
+		{
+			if (!enforceTechLevel || string.IsNullOrWhiteSpace(actorKey))
+				return false;
+
+			var normalized = RA2CampaignData.NormalizeActorType(actorKey);
+			if (runtimeTechLevelOverrides.TryGetValue(normalized, out var runtimeTl))
+				return runtimeTl < 0 || runtimeTl > houseTechLevel;
+
+			if (playerActor?.World?.Map?.Rules?.Actors != null)
+			{
+				if (!playerActor.World.Map.Rules.Actors.TryGetValue(normalized, out var ai))
+					return false;
+
+				var buildable = ai.TraitInfoOrDefault<BuildableInfo>();
+				if (buildable == null)
+					return false;
+
+				if (baseObjectTechLevels.TryGetValue(normalized, out var baseTl))
+					return baseTl < 0 || baseTl > houseTechLevel;
+
+				if (buildable.TechLevel >= 0)
+					return buildable.TechLevel > houseTechLevel;
+			}
+			else if (baseObjectTechLevels.TryGetValue(normalized, out var baseTl))
+			{
+				return baseTl < 0 || baseTl > houseTechLevel;
+			}
+
+			return false;
+		}
+
+		public bool IsActorDisabledOverrideUnlocked(string actorKey)
+		{
+			if (string.IsNullOrWhiteSpace(actorKey))
+				return false;
+
+			var normalized = RA2CampaignData.NormalizeActorType(actorKey);
+			return disabledOverrideUnlocked.Contains(normalized);
+		}
+
+		public bool ApplyTechLevelOverride(Actor targetPlayerActor, string actorType, int techLevel)
+		{
+			var actor = targetPlayerActor ?? playerActor;
+			if (string.IsNullOrWhiteSpace(actorType))
 				return false;
 
 			var normalized = RA2CampaignData.NormalizeActorType(actorType);
-			if (!playerActor.World.Map.Rules.Actors.TryGetValue(normalized, out var ai))
-				return false;
+			var changed = !runtimeTechLevelOverrides.TryGetValue(normalized, out var prevTl) || prevTl != techLevel;
+			runtimeTechLevelOverrides[normalized] = techLevel;
+			enforceTechLevel = true;
 
-			var buildable = ai.TraitInfoOrDefault<BuildableInfo>();
-			if (buildable == null || buildable.Prerequisites == null)
-				return false;
-
-			var changed = false;
-			foreach (var prereq in ExtractUnlockPrerequisites(buildable.Prerequisites))
+			var isUnlocked = techLevel >= 0 && techLevel <= houseTechLevel;
+			if (isUnlocked)
 			{
-				if (grantedSet.Add(prereq))
-				{
-					grantedPrerequisites.Add(prereq);
+				if (disabledOverrideUnlocked.Add(normalized))
 					changed = true;
+
+				if (actor?.World?.Map?.Rules?.Actors != null &&
+					actor.World.Map.Rules.Actors.TryGetValue(normalized, out var ai))
+				{
+					var buildable = ai.TraitInfoOrDefault<BuildableInfo>();
+					if (buildable?.Prerequisites != null)
+					{
+						foreach (var prereq in ExtractUnlockPrerequisites(buildable.Prerequisites))
+						{
+							if (grantedSet.Add(prereq))
+							{
+								grantedPrerequisites.Add(prereq);
+								changed = true;
+							}
+						}
+					}
 				}
+			}
+			else
+			{
+				if (disabledOverrideUnlocked.Remove(normalized))
+					changed = true;
 			}
 
 			if (changed)
 			{
 				RecomputeSyncHash();
-				playerActor.TraitOrDefault<TechTree>()?.Update();
+				actor?.TraitOrDefault<TechTree>()?.Update();
 			}
 
 			return changed;
@@ -101,8 +196,15 @@ namespace OpenRA.Mods.RA2.Campaign
 		void RecomputeSyncHash()
 		{
 			var h = 17;
+			h = (h * 31) ^ houseTechLevel;
 			for (var i = 0; i < grantedPrerequisites.Count; i++)
 				h = (h * 31) ^ StringComparer.OrdinalIgnoreCase.GetHashCode(grantedPrerequisites[i]);
+			foreach (var kv in runtimeTechLevelOverrides)
+			{
+				h = (h * 31) ^ StringComparer.OrdinalIgnoreCase.GetHashCode(kv.Key);
+				h = (h * 31) ^ kv.Value;
+			}
+
 			syncHash = h;
 		}
 	}

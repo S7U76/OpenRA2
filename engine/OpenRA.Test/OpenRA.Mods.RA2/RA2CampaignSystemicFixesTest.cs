@@ -94,7 +94,8 @@ namespace OpenRA.Test
 			Assert.That(dynamicsSrc, Does.Contain("Motion.StartInFlight();"));
 
 			var eventsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Events.cs"));
-			Assert.That(eventsSrc, Does.Contain("!actor.Info.HasTraitInfo<MobileInfo>() && !actor.Info.HasTraitInfo<AircraftInfo>()"));
+			Assert.That(eventsSrc, Does.Contain("world.ActorsWithTrait<Mobile>()"));
+			Assert.That(eventsSrc, Does.Contain("world.ActorsWithTrait<Aircraft>()"));
 
 			var teamsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Teams.cs"));
 			Assert.That(teamsSrc, Does.Contain("ResolveInitialTeamFacing("));
@@ -355,18 +356,25 @@ Sight=64
 
 			Assert.That(yaggun["RevealsShroud"].ToDictionary()["Range"].Value, Is.EqualTo("12c0"));
 			var voxel = yaggun["WithRa2VoxelUnit"].ToDictionary();
-			Assert.That(voxel["VisualOffset"].Value, Is.EqualTo("0, 5"));
+			Assert.That(voxel.ContainsKey("VisualOffset"), Is.False);
 			Assert.That(voxel["TurretPivotOffset"].Value, Is.EqualTo("-56"));
 			Assert.That(voxel["AnimateTurretWhileFiring"].Value, Is.EqualTo("true"));
+			Assert.That(voxel["AimTurretPitch"].Value, Is.EqualTo("true"));
 			Assert.That(yaggun.ContainsKey("WithMuzzleOverlay"), Is.True);
 			Assert.That(yaggun["Armament@primary"].ToDictionary()["MuzzleSequence"].Value, Is.EqualTo("muzzle"));
+			Assert.That(yaggun["Armament@primary2"].ToDictionary()["MuzzleSequence"].Value, Is.EqualTo("muzzle-stage2"));
+			Assert.That(yaggun["Armament@primary3"].ToDictionary()["MuzzleSequence"].Value, Is.EqualTo("muzzle-stage3"));
 			Assert.That(yaggun["Armament@secondary"].ToDictionary()["Weapon"].Value, Is.EqualTo("YrGattlingCannonAir"));
 			Assert.That(yaggun["Armament@secondary"].ToDictionary()["MuzzleSequence"].Value, Is.EqualTo("muzzle"));
+			Assert.That(yaggun["Armament@secondary3"].ToDictionary()["MuzzleSequence"].Value, Is.EqualTo("muzzle-stage3"));
 			Assert.That(yaggun["YrGattling"].ToDictionary()["StageReloadModifiers"].Value, Is.EqualTo("100, 50, 25"));
+			Assert.That(yaggun["YrGattling"].ToDictionary()["StageConditions"].Value, Is.EqualTo("gattling-s1, gattling-s2, gattling-s3"));
 
 			var yrStructSeqs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "sequences", "yuri-structures.yaml"))
 				.ToDictionary(n => n.Key, n => n.Value);
 			Assert.That(yrStructSeqs["yaggun"].ToDictionary()["Inherits@Muzzle"].Value, Is.EqualTo("^WithMachineGunMuzzle"));
+			Assert.That(yrStructSeqs["yaggun"].ToDictionary()["muzzle-stage2"].ToDictionary()["Filename"].Value, Is.EqualTo("gunfire.shp"));
+			Assert.That(yrStructSeqs["yaggun"].ToDictionary()["muzzle-stage3"].ToDictionary()["Filename"].Value, Is.EqualTo("vtmuzzle.shp"));
 
 			var yrVehSeqs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "sequences", "yuri-vehicles.yaml"))
 				.ToDictionary(n => n.Key, n => n.Value);
@@ -502,6 +510,325 @@ TAG_CHAIN=2,LinkedChain,T1
 			var teamsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Teams.cs"));
 			Assert.That(teamsSrc, Does.Contain("case 18:"));
 			Assert.That(teamsSrc, Does.Contain("deploy.Undeploy();"));
+		}
+
+		[Test]
+		public void CampaignBuildingTypesTableDeduplicatesAndYaggunTurretHasZeroVerticalOffset()
+		{
+			const string SampleIni = """
+[CampaignMeta]
+Ra2Width=64
+Ra2Height=64
+
+[BuildingTypesTable]
+0=GAPOWR
+1=NAPSYA
+2=GACNST
+3=NAPSYA
+4=CALUNR02
+5=CAPOWR01
+""";
+			using var ms = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(SampleIni));
+			var parsed = RA2CampaignData.Load(ms, mapWidth: 64, mapHeight: 128);
+
+			// Duplicate NAPSYA must not shift later building indices (matches YR Find_Or_Allocate).
+			Assert.That(parsed.BuildingTypeByIndex.Count, Is.EqualTo(5));
+			Assert.That(parsed.BuildingTypeByIndex[0], Is.EqualTo("gapowr"));
+			Assert.That(parsed.BuildingTypeByIndex[1], Is.EqualTo("napsya"));
+			Assert.That(parsed.BuildingTypeByIndex[2], Is.EqualTo("gacnst"));
+			Assert.That(parsed.BuildingTypeByIndex[3], Is.EqualTo("calunr02"));
+			Assert.That(parsed.BuildingTypeByIndex[4], Is.EqualTo("capowr01"));
+
+			var root = FindRepoRoot();
+			var yuriStructs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "rules", "yuri-structures.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			var yaggunVoxel = yuriStructs["yaggun"].ToDictionary()["WithRa2VoxelUnit"].ToDictionary();
+			Assert.That(yaggunVoxel["TurretPivotOffset"].Value, Is.EqualTo("-56"));
+			Assert.That(yaggunVoxel.ContainsKey("VisualOffset"), Is.False);
+
+			// Campaign diplomacy must keep ambient/utility houses passive while preserving combat custom houses.
+			Assert.That(RA2CampaignEngine.IsPassiveHouseName("Neutral", "Neutral"), Is.True);
+			Assert.That(RA2CampaignEngine.IsPassiveHouseName("Civie1 House", "Civilian"), Is.True);
+			Assert.That(RA2CampaignEngine.IsPassiveHouseName("PowerHouse", "PowerHouse Country"), Is.True);
+			Assert.That(RA2CampaignEngine.IsPassiveHouseName("BridgeHouse", "Bridge Country"), Is.True);
+			Assert.That(RA2CampaignEngine.IsPassiveHouseName("CivilianArmy", "Civilian"), Is.False);
+			Assert.That(RA2CampaignEngine.IsPassiveHouseName("Soviet2House", "Soviet2 Country"), Is.False);
+			Assert.That(RA2CampaignEngine.IsPassiveHouseName("PPTFHouse", "PPTF Country"), Is.False);
+			Assert.That(RA2CampaignEngine.IsPassiveHouseName("PPADHouse", "PPAD Country"), Is.False);
+			Assert.That(RA2CampaignEngine.IsPassiveHouseName("Special", "Special"), Is.False);
+		}
+
+		[Test]
+		public void CampaignScriptAction49DefeatBuildingFilterAndGrandCannonDownhillPitchWork()
+		{
+			var root = FindRepoRoot();
+
+			// 1. ScriptAction 49 (Success), 53 (Gather at enemy), 54 (Gather at base), and 55 (Iron Curtain Me)
+			// must advance cleanly without sending base-defense teams into Hunt or flashing them.
+			var teamsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Teams.cs"));
+			Assert.That(teamsSrc, Does.Contain("case 49: // Success"));
+			Assert.That(teamsSrc, Does.Contain("case 54: // Gather at friendly base"));
+			Assert.That(teamsSrc, Does.Contain("case 55: // Iron Curtain Me"));
+			Assert.That(teamsSrc, Does.Not.Contain("case 49: // Attack enemy base / Hunt"));
+			Assert.That(teamsSrc, Does.Not.Contain("case 54: // FlashTeam"));
+
+			// 2. CountHouseBuildings must exclude insignificant civilian/tech props lacking MustBeDestroyedInfo (e.g. cabarr02).
+			var snapshotsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Snapshots.cs"));
+			Assert.That(snapshotsSrc, Does.Contain("a.Info.HasTraitInfo<MustBeDestroyedInfo>()"));
+
+			// 3. Grand Cannon downhill pitch must never depress below horizontal (pitchStep <= 8),
+			// while flat/uphill shots preserve upward ballistic elevation (pitchStep < 8).
+			var downhillAngle = Ra2DefenseAim.CannonPitch(distance: 1500, height: -400, range: 7680);
+			var downhillStep = ((downhillAngle + 1024) >> 11) & 31;
+			Assert.That(downhillStep, Is.LessThanOrEqualTo(8));
+
+			var steepCliffAngle = Ra2DefenseAim.CannonPitch(distance: 1000, height: -600, range: 7680);
+			var steepCliffStep = ((steepCliffAngle + 1024) >> 11) & 31;
+			Assert.That(steepCliffStep, Is.LessThanOrEqualTo(8));
+
+			var uphillAngle = Ra2DefenseAim.CannonPitch(distance: 2500, height: 300, range: 3840);
+			var uphillStep = ((uphillAngle + 1024) >> 11) & 31;
+			Assert.That(uphillStep, Is.LessThan(8));
+
+			// AssetGenerator must also pivot gtgcanbarl around its trunnion (20, 0, 34).
+			var retailVoxelsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.AssetGenerator", "RetailVoxels.cs"));
+			Assert.That(retailVoxelsSrc, Does.Contain("CreateTranslation(20f, 0f, 34f)"));
+
+			// 4. Campaign tick performance & AI team cap guards against unbounded unit spam and per-tick O(N*M) scans.
+			Assert.That(snapshotsSrc, Does.Contain("CountLivingAISpawnedForTeamType("));
+			Assert.That(snapshotsSrc, Does.Contain("MaxAiHouseMobileUnits"));
+			Assert.That(snapshotsSrc, Does.Contain("EnsureActorCountsFresh()"));
+			Assert.That(snapshotsSrc, Does.Contain("FindProductionFactoryForTeam("));
+
+			var eventsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Events.cs"));
+			Assert.That(eventsSrc, Does.Contain("world.ActorsWithTrait<Aircraft>()"));
+
+			// 5. YR campaign landmarks avoid snow placeholder SHPs, friendly Action 46 enters buildings,
+			// mission timers use ClassicEventTicksPerUnit, and minimap movies trigger IncomingTransmission.
+			var yrSeqs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "sequences", "yr-campaign-actors.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(yrSeqs["calond05"].ToDictionary()["Defaults"].ToDictionary()["Filename"].Value, Is.EqualTo("cnlond05.shp"));
+			Assert.That(yrSeqs["caegyp01"].ToDictionary()["Defaults"].ToDictionary()["Filename"].Value, Is.EqualTo("cgegyp01.shp"));
+			Assert.That(yrSeqs["casydn02"].ToDictionary()["Defaults"].ToDictionary()["Filename"].Value, Is.EqualTo("cgsydn02.shp"));
+			Assert.That(yrSeqs["camorr01"].ToDictionary()["Defaults"].ToDictionary()["Filename"].Value, Is.EqualTo("cgmorr01.shp"));
+			Assert.That(yrSeqs["camorr02"].ToDictionary()["Defaults"].ToDictionary()["Filename"].Value, Is.EqualTo("cgmorr02.shp"));
+			Assert.That(yrSeqs["casanf16"].ToDictionary()["Defaults"].ToDictionary()["Filename"].Value, Is.EqualTo("cnsanf16.shp"));
+			Assert.That(yrSeqs["casanf16"].ToDictionary()["idle"].ToDictionary()["ShadowStart"].Value, Is.EqualTo("4"));
+			Assert.That(yrSeqs["casanf16"].ToDictionary()["damaged-idle"].ToDictionary()["ShadowStart"].Value, Is.EqualTo("5"));
+
+			Assert.That(teamsSrc, Does.Contain("var isFriendlyBuilding = target.Owner == team.Owner"));
+
+			var actionsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Actions.cs"));
+			Assert.That(actionsSrc, Does.Contain("act.Param1Int * ClassicEventTicksPerUnit"));
+			Assert.That(actionsSrc, Does.Contain("TickEvaSpeechQueue()"));
+
+			var radarSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Widgets", "Logic", "RA2RadarDisplayLogic.cs"));
+			Assert.That(radarSrc, Does.Contain("\"IncomingTransmission\""));
+
+			// 6. Campaign select removes Briefing button, Start Mission plays intro video first,
+			// and RadarPings.Add uses classic shrinking square when UseClassicCombatAlerts is true.
+			var campaignYaml = File.ReadAllText(Path.Combine(root.FullName, "mods", "ra2", "chrome", "campaign.yaml"));
+			Assert.That(campaignYaml, Does.Not.Contain("Button@BRIEFING_BUTTON:"));
+
+			var browserSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Widgets", "Logic", "RA2CampaignBrowserLogic.cs"));
+			Assert.That(browserSrc, Does.Contain("startBtn.OnClick = StartSelectedMissionWithVideo;"));
+
+			var classicPingsInfo = new OpenRA.Mods.Common.Traits.RadarPingsInfo();
+			typeof(OpenRA.Mods.Common.Traits.RadarPingsInfo).GetField(nameof(OpenRA.Mods.Common.Traits.RadarPingsInfo.UseClassicCombatAlerts))!
+				.SetValue(classicPingsInfo, true);
+			var classicPings = new OpenRA.Mods.Common.Traits.RadarPings(classicPingsInfo);
+			var campaignPing = classicPings.Add(() => true, WPos.Zero, Color.Yellow, 150);
+			var drawAsSquare = (bool)typeof(OpenRA.Mods.Common.Traits.RadarPing)
+				.GetProperty("DrawAsCombatAlert", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+				.GetValue(campaignPing)!;
+			Assert.That(drawAsSquare, Is.True);
+		}
+
+		[Test]
+		public void YrAllies06CrashFlashBridgeGarrisonVipAndNavalFixesHold()
+		{
+			var root = FindRepoRoot();
+
+			// 1. ForceShield / SupportPowerManager must guard missing power keys and transfer cleanly on owner change.
+			var spmSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Traits", "SupportPowers", "SupportPowerManager.cs"));
+			Assert.That(spmSrc, Does.Contain("if (!Powers.TryGetValue(key, out var power))"));
+			var spSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Traits", "SupportPowers", "SupportPower.cs"));
+			Assert.That(spSrc, Does.Contain("void INotifyOwnerChanged.OnOwnerChanged("));
+
+			// 2. Voxel shadows must be marked as decorations and campaign flashes must use multiplicative brighten (no paper-cutout).
+			var voxelSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Traits", "Render", "WithRa2VoxelUnit.cs"));
+			Assert.That(voxelSrc, Does.Contain("TintModifiers.IgnoreWorldTint, true);"));
+			var actionsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Actions.cs"));
+			var teamsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Teams.cs"));
+			Assert.That(actionsSrc, Does.Not.Contain("Color.White, 0.75f"));
+			Assert.That(teamsSrc, Does.Not.Contain("Color.White, 0.75f"));
+
+			// 3. Height-0 bridge support subtiles in newurban/temperat/snow/desert must not stamp ZOffset: -15 / ZRamp: 0 over bridge decks.
+			var newUrban = File.ReadAllText(Path.Combine(root.FullName, "mods", "yr", "tilesets", "newurban.yaml"));
+			var t288Start = newUrban.IndexOf("Template@288:", System.StringComparison.Ordinal);
+			var t288End = newUrban.IndexOf("Template@289:", t288Start, System.StringComparison.Ordinal);
+			var t288Block = newUrban.Substring(t288Start, t288End - t288Start);
+			var subtile7 = t288Block.Substring(t288Block.IndexOf("\t\t\t7: Cliff", System.StringComparison.Ordinal), 120);
+			Assert.That(subtile7, Does.Not.Contain("ZOffset: -15"));
+			Assert.That(subtile7, Does.Not.Contain("ZRamp: 0"));
+
+			// 4. capars09 must have aligned DepthSpriteOffset (-60, 0) and neutral garrisoning support.
+			var civSeqs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "sequences", "civilian-structures.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(civSeqs["capars09"].ToDictionary()["Defaults"].ToDictionary()["DepthSpriteOffset"].Value, Is.EqualTo("-60, 0"));
+
+			var civRules = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "rules", "civilian-structures.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(civRules["capars09"].ToDictionary()["Inherits@garrison"].Value, Is.EqualTo("^CivGarrisonBuilding"));
+			Assert.That(civRules["cawash07"].ToDictionary()["Inherits@garrison"].Value, Is.EqualTo("^CivGarrisonBuilding"));
+			Assert.That(civRules["canewy12"].ToDictionary()["Inherits@garrison"].Value, Is.EqualTo("^CivGarrisonBuilding"));
+
+			var defaultsRules = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "rules", "defaults.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			var garrisonCargo = defaultsRules["^CivGarrisonBuilding"].ToDictionary()["Cargo"].ToDictionary();
+			Assert.That(garrisonCargo["AllowNeutralGarrison"].Value, Is.EqualTo("true"));
+			Assert.That(garrisonCargo["MaxWeight"].Value, Is.EqualTo("10"));
+
+			var yrBalance = File.ReadAllText(Path.Combine(root.FullName, "mods", "yr", "rules", "yr-balance-overrides.yaml"));
+			Assert.That(yrBalance, Does.Contain("^CivGarrisonBuilding:\r\n\t-AttackGarrisoned:").Or.Contain("^CivGarrisonBuilding:\n\t-AttackGarrisoned:"));
+
+			// 5. Friendly Action 46 restricts entry to infantry only and uses footprint edge distance; Unload mode 2 drops transports.
+			Assert.That(teamsSrc, Does.Contain("FindClosestBuildingApproachCell("));
+			Assert.That(teamsSrc, Does.Contain("MinDistanceToBuildingFootprintSq("));
+			Assert.That(teamsSrc, Does.Contain("m.Info.HasTraitInfo<WithInfantryBodyInfo>()"));
+
+			// 6. SovietLoad resolves to Red both in importer and at runtime; same-tick spawns share reservation sets.
+			Assert.That(RA2CampaignEngine.TryResolveCampaignHouseColor("SovietLoad", out var sovRed), Is.True);
+			Assert.That(sovRed.R, Is.EqualTo(0xFF));
+			Assert.That(sovRed.G, Is.EqualTo(0x18));
+			Assert.That(sovRed.B, Is.EqualTo(0x18));
+			Assert.That(RA2CampaignEngine.TryResolveCampaignHouseColor("AlliedLoad", out var allBlue), Is.True);
+			Assert.That(allBlue.B, Is.EqualTo(0xFF));
+			Assert.That(teamsSrc, Does.Contain("var reservedVehicles = tickSpawnReservedVehicles;"));
+
+			// 7. Naval & amphibious landing craft locomotors must pass freely underneath elevated bridges.
+			var worldYaml = File.ReadAllText(Path.Combine(root.FullName, "mods", "ra2", "rules", "world.yaml"));
+			Assert.That(worldYaml, Does.Not.Contain("TooBigToFitUnderBridge: true"));
+		}
+
+		[Test]
+		public void CampaignHouseTechLevelAndAction106LockUnlockAreDataDriven()
+		{
+			// 1. ExtractUnlockPrerequisites must never grant the global "disabled" token.
+			var extracted = RA2CampaignTechOverrides.ExtractUnlockPrerequisites(
+				new[] { "~disabled", "~aircraft.korea", "~gaweap", "~!structures.america" }).ToArray();
+			Assert.That(extracted, Is.EqualTo(new[] { "aircraft.korea" }));
+
+			// 2. Data-driven [ObjectTechLevels] enforcement for early-mission TechLevel (e.g. yr-allies-01 TL=3).
+			var overrides = new RA2CampaignTechOverrides(null);
+			var sampleTechLevels = new Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase)
+			{
+				["gapowr"] = 1,
+				["gapile"] = 1,
+				["gaweap"] = 2,
+				["gaairc"] = 3,
+				["gatech"] = 6,
+				["bfrt"] = 8,
+				["gacsph"] = 10,
+				["gaweat"] = 10,
+				["orca"] = 5,
+				["beag"] = -1,
+				["tany"] = -1
+			};
+
+			overrides.ConfigureCampaignTechLevel(3, sampleTechLevels);
+			Assert.That(overrides.IsActorBlocked("gapowr"), Is.False);
+			Assert.That(overrides.IsActorBlocked("gaweap"), Is.False);
+			Assert.That(overrides.IsActorBlocked("gaairc"), Is.False);
+			Assert.That(overrides.IsActorBlocked("gatech"), Is.True);
+			Assert.That(overrides.IsActorBlocked("bfrt"), Is.True);
+			Assert.That(overrides.IsActorBlocked("gacsph"), Is.True);
+			Assert.That(overrides.IsActorBlocked("gaweat"), Is.True);
+
+			// 3. TechLevel=9 mission (e.g. yr-soviet-05) allows TechLevel<=9 but blocks TechLevel=10 superweapons.
+			overrides.ConfigureCampaignTechLevel(9, sampleTechLevels);
+			Assert.That(overrides.IsActorBlocked("gatech"), Is.False);
+			Assert.That(overrides.IsActorBlocked("bfrt"), Is.False);
+			Assert.That(overrides.IsActorBlocked("gacsph"), Is.True);
+			Assert.That(overrides.IsActorBlocked("gaweat"), Is.True);
+
+			// 4. Bidirectional Action 106 (e.g. yr-allies-05: lock ORCA at 11, unlock BEAG at 3 without unlocking TANY).
+			overrides.ConfigureCampaignTechLevel(10, sampleTechLevels);
+			Assert.That(overrides.IsActorBlocked("orca"), Is.False);
+			Assert.That(overrides.IsActorBlocked("beag"), Is.True);
+			Assert.That(overrides.IsActorBlocked("tany"), Is.True);
+
+			overrides.ApplyTechLevelOverride(null, "ORCA", 11);
+			overrides.ApplyTechLevelOverride(null, "BEAG", 3);
+			Assert.That(overrides.IsActorBlocked("orca"), Is.True);
+			Assert.That(overrides.IsActorBlocked("beag"), Is.False);
+			Assert.That(overrides.IsActorDisabledOverrideUnlocked("beag"), Is.True);
+			Assert.That(overrides.IsActorDisabledOverrideUnlocked("tany"), Is.False);
+			Assert.That(overrides.IsActorBlocked("tany"), Is.True);
+
+			// 5. RA2CampaignData.Load parses both [House] TechLevel and [ObjectTechLevels].
+			const string SampleIni = """
+				[CampaignMeta]
+				Ra2Width=60
+				Ra2Height=60
+				PlayerHouse=Americans
+				PlayerOpenRAName=Americans
+
+				[Houses]
+				0=Americans
+
+				[Americans]
+				Country=Americans
+				TechLevel=3
+				Color=DarkBlue
+				PlayerControl=yes
+
+				[ObjectTechLevels]
+				GAPOWR=1
+				GATECH=6
+				GACSPH=10
+				GAWEAT=-1
+				""";
+			using var ms = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(SampleIni));
+			var parsed = RA2CampaignData.Load(ms, 60, 120);
+			Assert.That(parsed.HousesByName["Americans"].TechLevel, Is.EqualTo(3));
+			Assert.That(parsed.ObjectTechLevels["gapowr"], Is.EqualTo(1));
+			Assert.That(parsed.ObjectTechLevels["gatech"], Is.EqualTo(6));
+			Assert.That(parsed.ObjectTechLevels["gacsph"], Is.EqualTo(10));
+			Assert.That(parsed.ObjectTechLevels["gaweat"], Is.EqualTo(-1));
+
+			// 6. Verify AssetGenerator, Campaign Importer, and INI Mod Loader emit data-driven TechLevels.
+			var root = FindRepoRoot();
+			var retailMapsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.AssetGenerator", "RetailMaps.cs"));
+			Assert.That(retailMapsSrc, Does.Contain("AppendObjectTechLevels(sb, rules);"));
+			var importerSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "UtilityCommands", "ImportRA2CampaignMapCommand.cs"));
+			Assert.That(importerSrc, Does.Contain("[ObjectTechLevels]"));
+			var iniLoaderSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Mods", "RA2IniModLoader.Actors.cs"));
+			Assert.That(iniLoaderSrc, Does.Contain("new(\"TechLevel\", techLevel.ToString(CultureInfo.InvariantCulture))"));
+			Assert.That(iniLoaderSrc, Does.Contain("\"CanBeOccupied\""));
+
+			// 7. Moon mission Cosmonaut (lunr) is buildable on Moon, fires LunarLaser, uses CosmonautVoice & lunricon.shp.
+			var yrCampaignActors = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "rules", "yr-campaign-actors.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			var lunrFields = yrCampaignActors["lunr"].ToDictionary();
+			Assert.That(lunrFields.ContainsKey("Buildable"), Is.True);
+			Assert.That(lunrFields["RocketeerArmament@primary"].ToDictionary()["Weapon"].Value, Is.EqualTo("LunarLaser"));
+			Assert.That(lunrFields["Voiced"].ToDictionary()["VoiceSet"].Value, Is.EqualTo("CosmonautVoice"));
+			Assert.That(yrCampaignActors["calond01"].ToDictionary()["Inherits@garrison"].Value, Is.EqualTo("^CivGarrisonBuilding"));
+
+			var yrCampaignSeqs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "sequences", "yr-campaign-actors.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(yrCampaignSeqs["lunr"].ToDictionary()["icon"].ToDictionary()["Filename"].Value, Is.EqualTo("lunricon.shp"));
+
+			// 8. Remaining asymmetric structures (camov01, narefn, nanrct) have DepthSpriteOffset aligned.
+			var civSeqs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "sequences", "civilian-structures.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(civSeqs["camov01"].ToDictionary()["Defaults"].ToDictionary()["DepthSpriteOffset"].Value, Is.EqualTo("90, 0"));
+
+			var sovSeqs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "sequences", "soviet-structures.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(sovSeqs["narefn"].ToDictionary()["Defaults"].ToDictionary()["DepthSpriteOffset"].Value, Is.EqualTo("-26, 0"));
+			Assert.That(sovSeqs["nanrct"].ToDictionary()["Defaults"].ToDictionary()["DepthSpriteOffset"].Value, Is.EqualTo("-24, 0"));
 		}
 	}
 }

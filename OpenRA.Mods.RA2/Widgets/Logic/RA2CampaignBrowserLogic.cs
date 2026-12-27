@@ -106,6 +106,7 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 		int bootCampIndex;
 		int difficultyIndex = 1; // Normal default (original RA2 1.006)
 		bool showingBriefing;
+		bool launchingMission;
 		bool disposed;
 
 		List<MapPreview> CurrentList => selectedTrack switch
@@ -253,12 +254,8 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			};
 
 			var startBtn = selectRoot.Get<ButtonWidget>("START_MISSION_BUTTON");
-			startBtn.IsDisabled = () => SelectedMap == null || !IsSelectedMissionUnlocked;
-			startBtn.OnClick = LaunchSelectedMission;
-
-			var briefingBtn = selectRoot.Get<ButtonWidget>("BRIEFING_BUTTON");
-			briefingBtn.IsDisabled = () => SelectedMap == null || !IsSelectedMissionUnlocked;
-			briefingBtn.OnClick = OpenBriefing;
+			startBtn.IsDisabled = () => SelectedMap == null || !IsSelectedMissionUnlocked || launchingMission;
+			startBtn.OnClick = StartSelectedMissionWithVideo;
 
 			var backBtn = selectRoot.Get<ButtonWidget>("BACK_BUTTON");
 			backBtn.OnClick = () =>
@@ -558,60 +555,40 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			return label.Length > 26 ? label[..24] + ".." : label;
 		}
 
-		void OpenBriefing()
+		void StartSelectedMissionWithVideo()
 		{
 			var map = SelectedMap;
-			if (map == null || !IsSelectedMissionUnlocked)
+			if (map == null || !IsSelectedMissionUnlocked || launchingMission)
 				return;
 
-			var campInfo = map.WorldActorInfo?.TraitInfoOrDefault<RA2CampaignEngineInfo>();
-			var missionData = map.WorldActorInfo?.TraitInfoOrDefault<MissionDataInfo>();
-			var isSoviet = selectedTrack == CampaignTrack.Soviets ||
-				(campInfo != null && campInfo.CampaignSide.Equals("Soviets", StringComparison.OrdinalIgnoreCase));
-
-			var shp = !string.IsNullOrEmpty(campInfo?.LoadScreenImage)
-				? campInfo.LoadScreenImage
-				: (isSoviet ? "ls800s01.shp" : "ls800a01.shp");
-			var pal = !string.IsNullOrEmpty(campInfo?.LoadScreenPalette)
-				? campInfo.LoadScreenPalette
-				: (isSoviet ? "ldscrns.pal" : "ldscrna.pal");
-			briefLs800.SetAsset(shp, pal);
-
-			briefTitleLabel.Text = !string.IsNullOrEmpty(campInfo?.LoadMessage) ? campInfo.LoadMessage : map.Title;
-			briefDifficultyLabel.Text = $"Difficulty: {Difficulties[difficultyIndex].Display}";
-
-			var rawBrief = (missionData?.Briefing ?? campInfo?.LoadBriefing ?? "").Replace("\\n", "\n");
-			var font = Game.Renderer.Fonts[briefText.Font];
-			var wrapped = WidgetUtils.WrapText(rawBrief, briefText.Bounds.Width, font);
-			briefText.Text = wrapped;
-			briefText.Bounds.Height = Math.Max(260, font.Measure(wrapped).Y + 12);
-			briefScroll.Layout.AdjustChildren();
-			briefScroll.ScrollToTop();
-
-			var btnBg = isSoviet ? "ra2-ingame-native-button-soviets" : "ra2-ingame-native-button-allies";
-			briefBackButton.Background = btnBg;
-			briefStartButton.Background = btnBg;
-
+			launchingMission = true;
 			var movies = RA2CampaignVideoHelper.ReadMapBasicMovies(map);
 			if (!string.IsNullOrEmpty(movies.Intro) && !string.IsNullOrEmpty(movies.Brief) &&
 				!movies.Intro.Equals(movies.Brief, StringComparison.OrdinalIgnoreCase))
 			{
 				RA2CampaignVideoHelper.PlayFullscreenMovie(movies.Intro, () =>
-					RA2CampaignVideoHelper.PlayFullscreenMovie(movies.Brief, () => showingBriefing = true));
+					RA2CampaignVideoHelper.PlayFullscreenMovie(movies.Brief, LaunchSelectedMission));
 			}
 			else
-				RA2CampaignVideoHelper.PlayFullscreenMovie(movies.PreMissionMovie, () => showingBriefing = true);
+				RA2CampaignVideoHelper.PlayFullscreenMovie(movies.PreMissionMovie, LaunchSelectedMission);
 		}
 
 		void LaunchSelectedMission()
 		{
+			if (disposed)
+				return;
+
 			var map = SelectedMap;
 			if (map == null || !IsSelectedMissionUnlocked)
+			{
+				launchingMission = false;
 				return;
+			}
 
 			var uid = modData.MapCache.GetUpdatedMap(map.Uid);
 			if (uid == null)
 			{
+				launchingMission = false;
 				Game.Disconnect();
 				Ui.CloseWindow();
 				onExit();
@@ -648,10 +625,7 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				"DIFFICULTY_BUTTON" or "DIFF_EASY_BTN" or "DIFF_NORMAL_BTN" or "DIFF_HARD_BTN" =>
 					$"Campaign difficulty: {Difficulties[difficultyIndex].Display}.",
 				"START_MISSION_BUTTON" => IsSelectedMissionUnlocked
-					? "Launch the selected mission immediately."
-					: "Mission is locked. Complete the previous mission or click Unlock All for Test.",
-				"BRIEFING_BUTTON" => IsSelectedMissionUnlocked
-					? "Watch pre-mission video and view full briefing."
+					? "Play mission intro briefing video and launch the selected mission."
 					: "Mission is locked. Complete the previous mission or click Unlock All for Test.",
 				"UNLOCK_ALL_TEST_BUTTON" => progress.UnlockAllForTest
 					? "Test unlock active: click to restore normal campaign progression lock."

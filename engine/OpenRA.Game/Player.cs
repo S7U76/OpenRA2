@@ -46,7 +46,12 @@ namespace OpenRA
 		}
 
 		public readonly Actor PlayerActor;
-		public readonly Color Color;
+		public Color Color { get; private set; }
+
+		public void OverrideColor(Color color)
+		{
+			Color = color;
+		}
 
 		public readonly string PlayerName;
 		public readonly string InternalName;

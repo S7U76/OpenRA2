@@ -105,6 +105,7 @@ namespace OpenRA.Mods.RA2.Campaign
 						continue;
 
 					stagedOffMapActors.RemoveAt(s--);
+					actorCountsDirty = true;
 					var actorToAdd = staged;
 					world.AddFrameEndTask(w =>
 					{
@@ -197,9 +198,12 @@ namespace OpenRA.Mods.RA2.Campaign
 
 			// Case 2: Loaded Transport (Full=yes with a Cargo actor capable of carrying the other TaskForce entries, e.g. 4 HTK + 1 SAPC -> SAPC)
 			var transportEntry = tt.Full ? SelectTransportEntry(tf) : null;
+			var initialFacing = ResolveInitialTeamFacing(team.Script, spawnCell);
 
-			var reservedVehicles = new HashSet<CPos>();
-			var reservedInfantry = new Dictionary<CPos, int>();
+			// Share per-tick spawn reservations across all reinforcement teams spawned on the same tick
+			// (e.g. yr-allies-06 Setpiece2_SovietsArrive spawning 4 naval teams at WP 58/59 simultaneously).
+			var reservedVehicles = tickSpawnReservedVehicles;
+			var reservedInfantry = tickSpawnReservedInfantry;
 
 			if (transportEntry != null)
 			{
@@ -207,7 +211,7 @@ namespace OpenRA.Mods.RA2.Campaign
 				for (var tIdx = 0; tIdx < Math.Max(1, transportEntry.Count); tIdx++)
 				{
 					var tCell = FindNearbySpawnCell(spawnCell, transportEntry.ActorType, tIdx, reservedVehicles, reservedInfantry, out _);
-					var transActor = CreateCampaignActor(owner, transportEntry.ActorType, tCell, addToWorld: true);
+					var transActor = CreateCampaignActor(owner, transportEntry.ActorType, tCell, addToWorld: true, initialFacing: initialFacing);
 					if (transActor != null)
 					{
 						team.TransportActors.Add(transActor);
@@ -281,7 +285,6 @@ namespace OpenRA.Mods.RA2.Campaign
 			}
 
 			// Case 3: Standard spawn of all TaskForce entries
-			var initialFacing = ResolveInitialTeamFacing(team.Script, spawnCell);
 			var offsetIdx = 0;
 			foreach (var entry in tf.Entries)
 			{
@@ -534,6 +537,10 @@ namespace OpenRA.Mods.RA2.Campaign
 				td.Add(new CenterPositionInit(pos));
 				if (initialFacing.HasValue)
 					td.Add(new FacingInit(initialFacing.Value));
+			}
+			else if (initialFacing.HasValue && ai.HasTraitInfo<MobileInfo>())
+			{
+				td.Add(new FacingInit(initialFacing.Value));
 			}
 
 			var actor = world.CreateActor(false, actorType, td);
@@ -923,13 +930,12 @@ namespace OpenRA.Mods.RA2.Campaign
 									team.IsTransportTeam = false;
 									team.TransportActor = null;
 									team.TransportActors.Clear();
-									if (unloaded.Count > 0)
-									{
-										team.Members.Clear();
-										team.Members.AddRange(unloaded);
-									}
-
-									AdvanceScriptStep(team);
+									team.Members.Clear();
+									team.Members.AddRange(unloaded);
+									if (team.Members.Count == 0)
+										DisbandTeam(team);
+									else
+										AdvanceScriptStep(team);
 									break;
 							}
 						}
@@ -1022,9 +1028,24 @@ namespace OpenRA.Mods.RA2.Campaign
 				case 24: // PlayAnimation (visual)
 				case 25: // PlaySound (ambient)
 				case 34: // TalkBubble / Visual
-				case 53: // Success (mark AITrigger success)
+				case 49: // Success (mark AI trigger success; non-combat marker, must not trigger Hunt)
+				case 53: // Gather at enemy base
+				case 54: // Gather at friendly base
 					AdvanceScriptStep(team);
 					break;
+
+				case 55: // Iron Curtain Me (grant brief Iron Curtain invulnerability to armored/iron-curtainable team members)
+				{
+					foreach (var m in members)
+					{
+						var ext = m.TraitsImplementing<ExternalCondition>()
+							.FirstOrDefault(t => t.Info.Condition == "invulnerability" && t.CanGrantCondition(world.WorldActor));
+						ext?.GrantCondition(m, world.WorldActor, 450);
+					}
+
+					AdvanceScriptStep(team);
+					break;
+				}
 
 				case 14: // LoadOntoTransport
 				{
@@ -1182,7 +1203,6 @@ namespace OpenRA.Mods.RA2.Campaign
 				}
 
 				case 48: // Scout / Move toward enemy
-				case 55: // Attack enemy vehicles / Hunt
 				{
 					if (!team.StepIssued)
 					{
@@ -1196,14 +1216,6 @@ namespace OpenRA.Mods.RA2.Campaign
 					}
 					else if (currentTick - team.StepStartedTick >= 150 && members.All(m => m.IsIdle))
 						AdvanceScriptStep(team);
-					break;
-				}
-
-				case 54: // FlashTeam
-				{
-					foreach (var m in members)
-						world.AddFrameEndTask(w => w.Add(new FlashTarget(m, Color.White, 0.7f, 6, 4)));
-					AdvanceScriptStep(team);
 					break;
 				}
 
@@ -1326,14 +1338,38 @@ namespace OpenRA.Mods.RA2.Campaign
 					{
 						team.StepIssued = true;
 						team.StepStartedTick = currentTick;
+						team.StepTargetActor = null;
 						var bIdx = step.Argument & 0xFFFF;
 						if (data.BuildingTypeByIndex.TryGetValue(bIdx, out var bType))
 						{
 							var target = FindTargetBuildingByType(team.Owner, members[0].CenterPosition, bType, step.Argument >> 16);
 							if (target != null)
 							{
-								foreach (var m in members)
-									OrderActorAttackOrMove(m, target, forceAttack: true);
+								var isFriendlyBuilding = target.Owner == team.Owner ||
+									(!target.Owner.NonCombatant && team.Owner.IsAlliedWith(target.Owner));
+								if (isFriendlyBuilding)
+								{
+									// Friendly/same-house target (e.g. yr-allies-06 Neutral leaders & guards entering Neutral Parliament):
+									// only infantry may enter and vanish into the building; vehicles (e.g. Limo transports) stay outside.
+									var infantryMembers = members.Where(m => m.Info.HasTraitInfo<WithInfantryBodyInfo>()).ToList();
+									if (infantryMembers.Count == 0)
+									{
+										AdvanceScriptStep(team);
+										return;
+									}
+
+									team.StepTargetActor = target;
+									foreach (var m in infantryMembers)
+									{
+										var entryCell = FindClosestBuildingApproachCell(m, target);
+										OrderActorMoveTo(m, entryCell, nearEnough: 0);
+									}
+								}
+								else
+								{
+									foreach (var m in members)
+										OrderActorAttackOrMove(m, target, forceAttack: true);
+								}
 							}
 							else
 							{
@@ -1347,27 +1383,56 @@ namespace OpenRA.Mods.RA2.Campaign
 							return;
 						}
 					}
-					else if (currentTick - team.StepStartedTick >= 45 && members.All(m => m.IsIdle))
+					else if (team.StepTargetActor != null)
 					{
-						AdvanceScriptStep(team);
-					}
+						var target = team.StepTargetActor;
+						if (target.IsDead || !target.IsInWorld)
+						{
+							team.StepTargetActor = null;
+							AdvanceScriptStep(team);
+							return;
+						}
 
-					break;
-				}
-
-				case 49: // Attack enemy base / Hunt
-				{
-					if (!team.StepIssued)
-					{
-						team.StepIssued = true;
-						team.StepStartedTick = currentTick;
+						var enterRadius = WDist.FromCells(1) + new WDist(512);
+						var enterRadiusSq = (long)enterRadius.Length * enterRadius.Length;
+						var idleEnterRadius = WDist.FromCells(2) + new WDist(256);
+						var idleEnterRadiusSq = (long)idleEnterRadius.Length * idleEnterRadius.Length;
+						var timedOut = currentTick - team.StepStartedTick >= 450;
+						var remaining = 0;
 						foreach (var m in members)
 						{
-							if (m.Info.HasTraitInfo<AttackBaseInfo>() && m.Info.HasTraitInfo<IMoveInfo>())
-								QueueSafeHunt(m);
+							if (m.IsDead || m.Disposed || !m.IsInWorld || !m.Info.HasTraitInfo<WithInfantryBodyInfo>())
+								continue;
+
+							var distSq = MinDistanceToBuildingFootprintSq(m.CenterPosition, target);
+							if (distSq <= enterRadiusSq || (currentTick - team.StepStartedTick >= 45 && m.IsIdle && distSq <= idleEnterRadiusSq) || timedOut)
+							{
+								var entering = m;
+								world.AddFrameEndTask(w =>
+								{
+									if (!entering.IsDead && !entering.Disposed && entering.IsInWorld)
+										entering.Dispose();
+								});
+							}
+							else
+							{
+								if (m.IsIdle && (currentTick - team.StepStartedTick) % 20 == 0)
+								{
+									var entryCell = FindClosestBuildingApproachCell(m, target);
+									OrderActorMoveTo(m, entryCell, nearEnough: 0);
+								}
+
+								remaining++;
+							}
+						}
+
+						if (remaining == 0)
+						{
+							team.StepTargetActor = null;
+							AdvanceScriptStep(team);
 						}
 					}
-					else if (currentTick - team.StepStartedTick >= 150 && members.All(m => m.IsIdle))
+					else if (currentTick - team.StepStartedTick >= 45 && members.All(m => m.IsIdle))
 					{
 						AdvanceScriptStep(team);
 					}
@@ -1379,7 +1444,7 @@ namespace OpenRA.Mods.RA2.Campaign
 				{
 					var (count, interval) = ResolveFlashSchedule(step.Argument);
 					foreach (var m in members)
-						world.AddFrameEndTask(w => w.Add(new FlashTarget(m, Color.White, 0.75f, count, interval, holdHalfInterval: true)));
+						world.AddFrameEndTask(w => w.Add(new FlashTarget(m, new float3(2.2f, 2.2f, 2.2f), count, interval, holdHalfInterval: true)));
 					AdvanceScriptStep(team);
 					break;
 				}
@@ -1917,6 +1982,47 @@ namespace OpenRA.Mods.RA2.Campaign
 					MatchesTargetClass(a, targetClass))
 				.OrderBy(a => (a.CenterPosition - fromPos).HorizontalLengthSquared)
 				.FirstOrDefault();
+		}
+
+		CPos FindClosestBuildingApproachCell(Actor mover, Actor building)
+		{
+			var mobile = mover.TraitOrDefault<Mobile>();
+			var fromPos = mover.CenterPosition;
+			var bestCell = world.Map.CellContaining(building.CenterPosition);
+			var bestDistSq = long.MaxValue;
+
+			foreach (var adj in OpenRA.Mods.Common.Util.AdjacentCells(world, Target.FromActor(building)))
+			{
+				if (!world.Map.Contains(adj))
+					continue;
+				if (mobile != null && !mobile.CanEnterCell(adj, null, BlockedByActor.Immovable))
+					continue;
+
+				var d = (world.Map.CenterOfCell(adj) - fromPos).HorizontalLengthSquared;
+				if (d < bestDistSq)
+				{
+					bestDistSq = d;
+					bestCell = adj;
+				}
+			}
+
+			return bestCell;
+		}
+
+		long MinDistanceToBuildingFootprintSq(WPos pos, Actor building)
+		{
+			var bestSq = (pos - building.CenterPosition).HorizontalLengthSquared;
+			if (building.OccupiesSpace == null)
+				return bestSq;
+
+			foreach (var (cell, _) in building.OccupiesSpace.OccupiedCells())
+			{
+				var d = (pos - world.Map.CenterOfCell(cell)).HorizontalLengthSquared;
+				if (d < bestSq)
+					bestSq = d;
+			}
+
+			return bestSq;
 		}
 
 		static bool MatchesTargetClass(Actor a, int targetClass)

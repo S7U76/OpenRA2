@@ -23,6 +23,12 @@ namespace OpenRA.Mods.Common.Traits
 		public override object Create(ActorInitializer init) { return new TechTree(init); }
 	}
 
+	public interface ITechTreeActorFilter
+	{
+		bool IsActorBlocked(string actorKey);
+		bool IsActorDisabledOverrideUnlocked(string actorKey);
+	}
+
 	public class TechTree
 	{
 		readonly List<Watcher> watchers = new();
@@ -44,8 +50,11 @@ namespace OpenRA.Mods.Common.Traits
 		public void Update()
 		{
 			var ownedPrerequisites = GatherOwnedPrerequisites(Owner);
+			var filters = Owner?.PlayerActor != null
+				? Owner.PlayerActor.TraitsImplementing<ITechTreeActorFilter>().ToArray()
+				: Array.Empty<ITechTreeActorFilter>();
 			foreach (var w in watchers)
-				w.Update(ownedPrerequisites);
+				w.Update(ownedPrerequisites, filters);
 		}
 
 		public void Add(string key, string[] prerequisites, int limit, ITechTreeElement tte)
@@ -136,12 +145,15 @@ namespace OpenRA.Mods.Common.Traits
 				hidden = false;
 			}
 
-			bool HasPrerequisites(Dictionary<string, int> ownedPrerequisites)
+			bool HasPrerequisites(Dictionary<string, int> ownedPrerequisites, bool ignoreDisabled)
 			{
 				// PERF: Avoid LINQ.
 				foreach (var prereq in prerequisites)
 				{
 					var withoutTilde = prereq.Replace("~", "");
+					if (ignoreDisabled && withoutTilde.Equals("disabled", StringComparison.OrdinalIgnoreCase))
+						continue;
+
 					if (withoutTilde.StartsWith("!", StringComparison.Ordinal) ^ !ownedPrerequisites.ContainsKey(withoutTilde.Replace("!", "")))
 						return false;
 				}
@@ -149,7 +161,7 @@ namespace OpenRA.Mods.Common.Traits
 				return true;
 			}
 
-			bool IsHidden(Dictionary<string, int> ownedPrerequisites)
+			bool IsHidden(Dictionary<string, int> ownedPrerequisites, bool ignoreDisabled)
 			{
 				// PERF: Avoid LINQ.
 				foreach (var prereq in prerequisites)
@@ -157,6 +169,9 @@ namespace OpenRA.Mods.Common.Traits
 					if (!prereq.StartsWith("~", StringComparison.Ordinal))
 						continue;
 					var withoutTilde = prereq.Replace("~", "");
+					if (ignoreDisabled && withoutTilde.Equals("disabled", StringComparison.OrdinalIgnoreCase))
+						continue;
+
 					if (withoutTilde.StartsWith("!", StringComparison.Ordinal) ^ !ownedPrerequisites.ContainsKey(withoutTilde.Replace("!", "")))
 						return true;
 				}
@@ -164,13 +179,27 @@ namespace OpenRA.Mods.Common.Traits
 				return false;
 			}
 
-			public void Update(Dictionary<string, int> ownedPrerequisites)
+			public void Update(Dictionary<string, int> ownedPrerequisites, ITechTreeActorFilter[] filters)
 			{
+				var blockedByFilter = false;
+				var ignoreDisabled = false;
+				for (var i = 0; i < filters.Length; i++)
+				{
+					if (filters[i].IsActorBlocked(Key))
+					{
+						blockedByFilter = true;
+						break;
+					}
+
+					if (filters[i].IsActorDisabledOverrideUnlocked(Key))
+						ignoreDisabled = true;
+				}
+
 				var hasReachedLimit = limit > 0 && ownedPrerequisites.TryGetValue(Key, out var count) && count >= limit;
 
 				// The '!' annotation inverts prerequisites: "I'm buildable if this prerequisite *isn't* met"
-				var nowHasPrerequisites = !hasReachedLimit && HasPrerequisites(ownedPrerequisites);
-				var nowHidden = IsHidden(ownedPrerequisites);
+				var nowHasPrerequisites = !blockedByFilter && !hasReachedLimit && HasPrerequisites(ownedPrerequisites, ignoreDisabled);
+				var nowHidden = blockedByFilter || IsHidden(ownedPrerequisites, ignoreDisabled);
 
 				if (initialized == false)
 				{

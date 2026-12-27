@@ -150,7 +150,7 @@ namespace OpenRA.Mods.Common.Traits
 		protected SupportPowerInfo() { OrderName = GetType().Name + "Order"; }
 	}
 
-	public class SupportPower : PausableConditionalTrait<SupportPowerInfo>
+	public class SupportPower : PausableConditionalTrait<SupportPowerInfo>, INotifyOwnerChanged
 	{
 		public readonly Actor Self;
 		readonly SupportPowerInfo info;
@@ -161,6 +161,15 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			Self = self;
 			this.info = info;
+		}
+
+		void INotifyOwnerChanged.OnOwnerChanged(Actor self, Player oldOwner, Player newOwner)
+		{
+			if (!self.IsInWorld)
+				return;
+
+			oldOwner?.PlayerActor?.TraitOrDefault<SupportPowerManager>()?.RemoveActor(self);
+			newOwner?.PlayerActor?.TraitOrDefault<SupportPowerManager>()?.AddActor(self);
 		}
 
 		protected override void Created(Actor self)

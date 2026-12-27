@@ -85,6 +85,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			public int CreatedTick;
 			public bool IsTransportTeam;
 			public Actor TransportActor;
+			public Actor StepTargetActor;
 			public readonly List<Actor> TransportActors = new();
 			public readonly List<Actor> PendingPassengers = new();
 			public bool Disbanded;
@@ -241,9 +242,27 @@ namespace OpenRA.Mods.RA2.Campaign
 		readonly List<(int X, string TagId)> vLineCellTags = new();
 		readonly Dictionary<Player, int> aiNextTeamTick = new();
 		readonly Dictionary<string, int> teamTypeActiveCount = new(StringComparer.OrdinalIgnoreCase);
+		readonly Dictionary<string, List<Actor>> aiSpawnedActorsByTeamType = new(StringComparer.OrdinalIgnoreCase);
 		readonly List<ActiveTeam> activeTeams = new();
 		readonly List<Actor> stagedOffMapActors = new();
+		readonly HashSet<CPos> tickSpawnReservedVehicles = new();
+		readonly Dictionary<CPos, int> tickSpawnReservedInfantry = new();
 		readonly Dictionary<int, ISound> ambientSoundsByWaypoint = new();
+		readonly Queue<string> evaSpeechQueue = new();
+		ISound activeEvaSpeech;
+		public bool IsPlayingIngameMovie { get; set; }
+
+		readonly Dictionary<Player, int> cachedHouseFactories = new();
+		readonly Dictionary<Player, int> cachedHouseBuildings = new();
+		readonly Dictionary<Player, int> cachedHouseNavalUnits = new();
+		readonly Dictionary<Player, int> cachedHouseLandUnits = new();
+		readonly Dictionary<Player, int> cachedHouseMobileAndAir = new();
+		readonly HashSet<(Player Owner, string Type)> cachedOwnerActorTypes = new();
+		readonly HashSet<string> cachedGlobalActorTypes = new(StringComparer.OrdinalIgnoreCase);
+		bool actorCountsDirty = true;
+		int actorCountsRefreshTick = -1;
+
+		const int MaxAiHouseMobileUnits = 60;
 
 		int currentTick;
 		int nextTeamId = 1;
@@ -290,6 +309,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			using (var stream = w.Map.Package.GetStream(info.CampaignFile))
 				data = RA2CampaignData.Load(stream, w.Map.MapSize.X, w.Map.MapSize.Y);
 
+			BackfillMapLocalBuildingTypes();
 			InitializeHousesAndCredits();
 			InitializeVariablesAndTriggers();
 			BindPlacedActors();
@@ -381,6 +401,32 @@ namespace OpenRA.Mods.RA2.Campaign
 				cameraPanLastCenter = vp.CenterLocation;
 		}
 
+		void BackfillMapLocalBuildingTypes()
+		{
+			// Already-imported campaign.ini files created before map-local [BuildingTypes] merging
+			// only contain rules*.ini entries (0..401 in YR). Append any map-local building types
+			// (e.g. capowr01..08 in yr-allies-01, gapowra..f in yr-soviet-01) deterministically so
+			// Event 32/57 (BuildingExists/BuildingDoesNotExist) resolves their indices immediately.
+			if (data == null || data.BuildingTypeByIndex.Count == 0)
+				return;
+
+			var existing = new HashSet<string>(data.BuildingTypeByIndex.Values, StringComparer.OrdinalIgnoreCase);
+			var nextIdx = data.BuildingTypeByIndex.Keys.Max() + 1;
+			var extras = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+			foreach (var node in world.Map.ActorDefinitions)
+			{
+				var actorType = RA2CampaignData.NormalizeActorType(node.Value.Value);
+				if (string.IsNullOrEmpty(actorType) || existing.Contains(actorType))
+					continue;
+				if (!world.Map.Rules.Actors.TryGetValue(actorType, out var ai) || !ai.HasTraitInfo<BuildingInfo>())
+					continue;
+				extras.Add(actorType);
+			}
+
+			foreach (var extra in extras)
+				data.BuildingTypeByIndex[nextIdx++] = extra;
+		}
+
 		void InitializeHousesAndCredits()
 		{
 			foreach (var kv in data.HousesByIndex)
@@ -399,8 +445,23 @@ namespace OpenRA.Mods.RA2.Campaign
 					playersByCountry[hd.Country] = player;
 				houseDataByPlayer[player] = hd;
 
+				// Repair legacy map.yaml fallback gray (#C8C8C8) when campaign.ini specifies a named campaign color
+				// such as SovietLoad (Red), AlliedLoad (Blue), YuriLoad/Purple2/Purple3 (Purple), DarkSky, or NeonGreen.
+				if (player.Color.R == 0xC8 && player.Color.G == 0xC8 && player.Color.B == 0xC8 &&
+					TryResolveCampaignHouseColor(hd.Color, out var resolvedColor) &&
+					(resolvedColor.R != 0xC8 || resolvedColor.G != 0xC8 || resolvedColor.B != 0xC8))
+				{
+					player.OverrideColor(resolvedColor);
+					worldRenderer?.UpdatePalettesForPlayer(player.InternalName, resolvedColor, true);
+				}
+
 				if (hd.Name.Equals(data.PlayerHouse, StringComparison.OrdinalIgnoreCase) || (HumanPlayer == null && hd.PlayerControl))
 					HumanPlayer = player;
+
+				// Enforce each campaign house's authentic RA2/YR TechLevel (1..10) against [ObjectTechLevels]
+				// from rules.ini/rulesmd.ini + map overrides (and BuildableInfo.TechLevel for external INI mods).
+				player.PlayerActor?.TraitOrDefault<RA2CampaignTechOverrides>()
+					?.ConfigureCampaignTechLevel(hd.TechLevel, data.ObjectTechLevels);
 
 				// Apply exact 1.006 starting credits + Easy/Hard CampaignMoneyDelta
 				var res = player.PlayerActor.TraitOrDefault<PlayerResources>();
@@ -425,22 +486,29 @@ namespace OpenRA.Mods.RA2.Campaign
 
 			HumanPlayer ??= world.LocalPlayer ?? world.Players.FirstOrDefault(p => p.Playable);
 
-			// RA2 1.006 / YR 1.001 MultiplayPassive/NonCombatant houses (Civilian/Neutral/Special,
-			// excluding combatant CivilianArmy) must be Neutral (neither Enemy nor Ally) with all
-			// combat houses: mutually non-hostile AND never leaking shroud vision to HumanPlayer!
-			foreach (var passive in world.Players)
+			// Westwood campaign maps set MultiplayPassive=true on custom campaign houses (e.g. Soviet2House,
+			// PPTFHouse, PPADHouse, Reinforcement House, Brits) AND sometimes spawn combat teams for Special
+			// (e.g. yr-allies-01 Apocalypse Tanks). Restore exact campaign.ini [House] Allies diplomacy for
+			// combatant houses while keeping truly passive ambient/scenery houses mutually Neutral so they
+			// never attack, never get auto-targeted, and never leak shroud vision to HumanPlayer.
+			var combatTeamPlayers = CollectCombatTeamPlayers();
+			var passivePlayers = new HashSet<Player>();
+			foreach (var p in world.Players)
 			{
-				if (passive == HumanPlayer)
+				if (p == HumanPlayer)
 					continue;
 
-				var isPassive = passive.NonCombatant ||
-					passive.InternalName.Equals("Special", StringComparison.OrdinalIgnoreCase) ||
-					passive.InternalName.Equals("Neutral", StringComparison.OrdinalIgnoreCase) ||
-					(passive.InternalName.Contains("Civ", StringComparison.OrdinalIgnoreCase) &&
-					 !passive.InternalName.Contains("Army", StringComparison.OrdinalIgnoreCase));
-				if (!isPassive)
-					continue;
+				var hd = houseDataByPlayer.GetValueOrDefault(p);
+				var hasCombatTeams = combatTeamPlayers.Contains(p);
+				var isTrulyPassive = IsPassiveHouseName(p.InternalName, hd?.Country) ||
+					((p.NonCombatant || p.InternalName.Equals("Special", StringComparison.OrdinalIgnoreCase)) && !hasCombatTeams);
 
+				if (isTrulyPassive)
+					passivePlayers.Add(p);
+			}
+
+			foreach (var passive in passivePlayers)
+			{
 				foreach (var other in world.Players)
 				{
 					if (other == passive)
@@ -453,16 +521,137 @@ namespace OpenRA.Mods.RA2.Campaign
 				}
 			}
 
+			// Reconcile diplomacy for combatant houses that had NonCombatant=True in legacy map.yaml or are Special with combat teams.
+			foreach (var p in world.Players)
+			{
+				if (p == HumanPlayer || passivePlayers.Contains(p))
+					continue;
+				if (!p.NonCombatant && !p.InternalName.Equals("Special", StringComparison.OrdinalIgnoreCase))
+					continue;
+				if (!houseDataByPlayer.TryGetValue(p, out var hd))
+					continue;
+
+				foreach (var other in world.Players)
+				{
+					if (other == p || passivePlayers.Contains(other))
+						continue;
+					if (!houseDataByPlayer.TryGetValue(other, out var ohd))
+						continue;
+
+					var allied = hd.Allies.Any(a => a.Equals(ohd.Name, StringComparison.OrdinalIgnoreCase) || a.Equals(ohd.Country, StringComparison.OrdinalIgnoreCase)) ||
+						ohd.Allies.Any(a => a.Equals(hd.Name, StringComparison.OrdinalIgnoreCase) || a.Equals(hd.Country, StringComparison.OrdinalIgnoreCase));
+
+					if (allied)
+					{
+						p.AlliedPlayersMask = p.AlliedPlayersMask.Union(other.PlayerMask);
+						p.EnemyPlayersMask = p.EnemyPlayersMask.Except(other.PlayerMask);
+						other.AlliedPlayersMask = other.AlliedPlayersMask.Union(p.PlayerMask);
+						other.EnemyPlayersMask = other.EnemyPlayersMask.Except(p.PlayerMask);
+					}
+					else
+					{
+						p.EnemyPlayersMask = p.EnemyPlayersMask.Union(other.PlayerMask);
+						p.AlliedPlayersMask = p.AlliedPlayersMask.Except(other.PlayerMask);
+						other.EnemyPlayersMask = other.EnemyPlayersMask.Union(p.PlayerMask);
+						other.AlliedPlayersMask = other.AlliedPlayersMask.Except(p.PlayerMask);
+					}
+				}
+			}
+
 			// Classic RA2/YR enemy AI houses are never blinded by shroud (keep allied bots shrouded so HumanPlayer vision never leaks).
 			foreach (var p in world.Players)
 			{
-				if (p == HumanPlayer || p.NonCombatant || !p.IsBot)
+				if (p == HumanPlayer || passivePlayers.Contains(p))
+					continue;
+				if (!p.IsBot && !combatTeamPlayers.Contains(p))
 					continue;
 				if (HumanPlayer != null && p.IsAlliedWith(HumanPlayer))
 					continue;
 
 				p.Shroud?.ExploreAll();
 			}
+		}
+
+		public static bool TryResolveCampaignHouseColor(string colorName, out Color color)
+		{
+			color = default;
+			if (string.IsNullOrWhiteSpace(colorName))
+				return false;
+
+			var hex = colorName.Trim().ToLowerInvariant() switch
+			{
+				"darkblue" or "blue" or "alliedload" or "darksky" => "2A62FF",
+				"lightblue" => "64B4FF",
+				"darkred" or "red" or "sovietload" => "FF1818",
+				"gold" or "lightgold" or "yellow" => "FFD800",
+				"green" => "00D000",
+				"neongreen" => "00FF60",
+				"darkgreen" => "009000",
+				"orange" => "FF8400",
+				"purple" or "purple2" or "purple3" or "yuriload" => "B430FF",
+				"grey" or "lightgrey" => "C8C8C8",
+				"white" => "FFFFFF",
+				"teal" => "00E0D0",
+				"neonblue" => "40D0FF",
+				"magenta" => "FF40C0",
+				_ => null
+			};
+
+			return hex != null && Color.TryParse(hex, out color);
+		}
+
+		public static bool IsPassiveHouseName(string houseName, string countryName)
+		{
+			if (string.IsNullOrWhiteSpace(houseName))
+				return true;
+
+			if (houseName.Contains("Army", StringComparison.OrdinalIgnoreCase))
+				return false;
+
+			if (houseName.Equals("Creeps", StringComparison.OrdinalIgnoreCase) ||
+				houseName.Contains("Neutral", StringComparison.OrdinalIgnoreCase) ||
+				houseName.Equals("PowerHouse", StringComparison.OrdinalIgnoreCase) ||
+				houseName.Equals("BridgeHouse", StringComparison.OrdinalIgnoreCase) ||
+				houseName.Contains("Civ", StringComparison.OrdinalIgnoreCase))
+				return true;
+
+			if (!string.IsNullOrWhiteSpace(countryName) &&
+				(countryName.Contains("Neutral", StringComparison.OrdinalIgnoreCase) ||
+				 (countryName.Contains("Civ", StringComparison.OrdinalIgnoreCase) && !countryName.Contains("Army", StringComparison.OrdinalIgnoreCase))))
+				return true;
+
+			return false;
+		}
+
+		HashSet<Player> CollectCombatTeamPlayers()
+		{
+			var result = new HashSet<Player>();
+			if (data == null)
+				return result;
+
+			foreach (var tt in data.TeamTypes.Values)
+			{
+				var owner = ResolvePlayer(tt.House);
+				if (owner == null || owner == HumanPlayer)
+					continue;
+				if (!data.TaskForces.TryGetValue(tt.TaskForceId, out var tf))
+					continue;
+
+				foreach (var entry in tf.Entries)
+				{
+					var t = entry.ActorType;
+					if (string.IsNullOrEmpty(t))
+						continue;
+					if (t.StartsWith("civ", StringComparison.OrdinalIgnoreCase) ||
+						t is "car" or "bus" or "taxi" or "ptruck" or "cop" or "cona" or "cblc" or "caml" or "cow" or "limo" or "euroc" or "jeep" or "stang" or "suvb" or "wini" or "dnoaa" or "dnob")
+						continue;
+
+					result.Add(owner);
+					break;
+				}
+			}
+
+			return result;
 		}
 
 		void InitializeVariablesAndTriggers()
@@ -720,6 +909,7 @@ namespace OpenRA.Mods.RA2.Campaign
 
 				world.Remove(actor);
 				stagedOffMapActors.Add(actor);
+				actorCountsDirty = true;
 			}
 
 			if (resetHumanShroud)
@@ -842,9 +1032,27 @@ namespace OpenRA.Mods.RA2.Campaign
 			return null;
 		}
 
+		public void InvalidateActorCounts()
+		{
+			actorCountsDirty = true;
+		}
+
+		public void NotifyActorRemoved(Actor actor)
+		{
+			if (!initialized || actor == null)
+				return;
+
+			actorCountsDirty = true;
+		}
+
 		public void NotifyActorAdded(Actor actor)
 		{
-			if (!initialized || actor == null || !actor.Info.HasTraitInfo<BuildingInfo>())
+			if (!initialized || actor == null)
+				return;
+
+			actorCountsDirty = true;
+
+			if (!actor.Info.HasTraitInfo<BuildingInfo>())
 				return;
 
 			// Event 19: BuildBuildingType (fires when a house places/completes a building)
@@ -876,6 +1084,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (!initialized || actor == null)
 				return;
 
+			actorCountsDirty = true;
 			sleepingActors.Remove(actor.ActorID);
 
 			if (actor.Owner != null)
@@ -1030,10 +1239,19 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (!initialized || actor == null || oldOwner == newOwner || newOwner == null)
 				return;
 
-			// Mind Control / Capture also fires Event 44 (e.g. soviet-09 President captured by Yuri)
+			actorCountsDirty = true;
+
 			if (actorTags.TryGetValue(actor.ActorID, out var tagId) &&
 				houseDataByPlayer.TryGetValue(newOwner, out var nhd))
-				SpringTagEvent(tagId, 44, actor, nhd.Index);
+			{
+				// Engineer building capture springs Event 1 (EnteredBy) in RA2/YR (e.g. yr-allies-01 PP1_Entered..PP8_Entered)
+				// without tripping Event 44 (AttackedByHouse) warnings on the same tag.
+				// Mind Control / capture on non-buildings keeps Event 44 (e.g. soviet-09 President captured by Yuri).
+				if (actor.Info.HasTraitInfo<BuildingInfo>())
+					SpringTagEvent(tagId, 1, actor, nhd.Index);
+				else
+					SpringTagEvent(tagId, 44, actor, nhd.Index);
+			}
 		}
 
 		void IResolveOrder.ResolveOrder(Actor self, Order order)

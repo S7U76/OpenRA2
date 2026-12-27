@@ -71,6 +71,7 @@ namespace OpenRA.Mods.RA2.Campaign
 		public readonly Dictionary<string, string> EvaSovietWav = new(StringComparer.OrdinalIgnoreCase);
 		public readonly Dictionary<string, CampaignSoundEntry> Sounds = new(StringComparer.OrdinalIgnoreCase);
 		public readonly Dictionary<int, string> SoundKeyByIndex = new();
+		public readonly Dictionary<string, int> ObjectTechLevels = new(StringComparer.OrdinalIgnoreCase);
 
 		// Maps OpenRA actor definition name (e.g. "Actor42") -> original RA2 Tag ID
 		public readonly Dictionary<string, string> PlacedActorTags = new(StringComparer.OrdinalIgnoreCase);
@@ -349,6 +350,8 @@ namespace OpenRA.Mods.RA2.Campaign
 						Name = hName,
 						OpenRAPlayerName = SanitizePlayerName(hName),
 						Country = country,
+						Color = GetVal(hName, "Color", ""),
+						TechLevel = GetInt(hName, "TechLevel", 10),
 						Credits = GetInt(hName, "Credits", 0) * 100, // RA2 INI Credits are in 100s
 						Edge = GetVal(hName, "Edge", "North"),
 						PlayerControl = GetBool(hName, "PlayerControl", false),
@@ -717,11 +720,11 @@ namespace OpenRA.Mods.RA2.Campaign
 				}
 			}
 
-			LoadIndexedTable(sections, "BuildingTypesTable", data.BuildingTypeByIndex, normalize: true);
-			LoadIndexedTable(sections, "VehicleTypesTable", data.VehicleTypeByIndex, normalize: true);
-			LoadIndexedTable(sections, "InfantryTypesTable", data.InfantryTypeByIndex, normalize: true);
-			LoadIndexedTable(sections, "AircraftTypesTable", data.AircraftTypeByIndex, normalize: true);
-			LoadDeduplicatedIndexedTable(sections, "AnimationsTable", data.AnimationByIndex);
+			LoadDeduplicatedIndexedTable(sections, "BuildingTypesTable", data.BuildingTypeByIndex, normalize: true);
+			LoadDeduplicatedIndexedTable(sections, "VehicleTypesTable", data.VehicleTypeByIndex, normalize: true);
+			LoadDeduplicatedIndexedTable(sections, "InfantryTypesTable", data.InfantryTypeByIndex, normalize: true);
+			LoadDeduplicatedIndexedTable(sections, "AircraftTypesTable", data.AircraftTypeByIndex, normalize: true);
+			LoadDeduplicatedIndexedTable(sections, "AnimationsTable", data.AnimationByIndex, normalize: false);
 			LoadIndexedTable(sections, "SoundIndexTable", data.SoundKeyByIndex, normalize: false);
 
 			if (sections.TryGetValue("CsfStrings", out var csfList))
@@ -779,19 +782,30 @@ namespace OpenRA.Mods.RA2.Campaign
 					data.PlacedActorMissions[k] = v;
 			}
 
+			if (sections.TryGetValue("ObjectTechLevels", out var otlList))
+			{
+				foreach (var (k, v) in otlList)
+				{
+					var norm = NormalizeActorType(k);
+					if (!string.IsNullOrEmpty(norm) && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var tl))
+						data.ObjectTechLevels[norm] = tl;
+				}
+			}
+
 			return data;
 		}
 
 		static void LoadDeduplicatedIndexedTable(
 			Dictionary<string, List<(string Key, string Value)>> sections,
 			string sectionName,
-			Dictionary<int, string> target)
+			Dictionary<int, string> target,
+			bool normalize)
 		{
 			if (!sections.TryGetValue(sectionName, out var list))
 				return;
 
-			// Match RA2/YR AnimTypeClass::Find_Or_Allocate: duplicate animation names in rules*.ini
-			// (e.g. GAWEAP_1, GAWEAP_2, GAWEAP_A, TWLT100) reuse the earlier index rather than shifting later entries.
+			// Match RA2/YR Find_Or_Allocate: duplicate type names in rules*.ini
+			// (e.g. NAPSYA in BuildingTypes; GAWEAP_1/TWLT100 in Animations) reuse the earlier index rather than shifting later entries.
 			var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 			var nextIdx = 0;
 			foreach (var (_, _, v) in list
@@ -799,7 +813,7 @@ namespace OpenRA.Mods.RA2.Campaign
 				.Where(x => x.Ok)
 				.OrderBy(x => x.Idx))
 			{
-				var name = v.Trim();
+				var name = normalize ? NormalizeActorType(v) : v.Trim();
 				if (string.IsNullOrEmpty(name) || !seen.Add(name))
 					continue;
 

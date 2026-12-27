@@ -70,11 +70,15 @@ namespace OpenRA.Mods.RA2.Campaign
 				return;
 
 			currentTick++;
+			tickSpawnReservedVehicles.Clear();
+			tickSpawnReservedInfantry.Clear();
 
 			if (missionTimerActive && missionTimerRunning && missionTimerTicks > 0)
 				missionTimerTicks--;
 
 			UpdateMissionTimerHud();
+
+			TickEvaSpeechQueue();
 
 			TickCameraPan();
 
@@ -212,12 +216,13 @@ namespace OpenRA.Mods.RA2.Campaign
 				}
 			}
 
-			// YR Event 59 (EnteredOrOverflownBy): O(1) lookup per flying aircraft instead of per-CellTag scan
+			// YR Event 59 (EnteredOrOverflownBy): iterate only Aircraft trait list instead of all static map actors
 			if (checkAirEvent59)
 			{
-				foreach (var air in world.Actors)
+				foreach (var pair in world.ActorsWithTrait<Aircraft>())
 				{
-					if (air.IsDead || !air.IsInWorld || !air.Info.HasTraitInfo<AircraftInfo>())
+					var air = pair.Actor;
+					if (air.IsDead || !air.IsInWorld)
 						continue;
 					if (!data.CellTags.TryGetValue(air.Location, out var airTagId))
 						continue;
@@ -235,13 +240,12 @@ namespace OpenRA.Mods.RA2.Campaign
 				var activeV = vLineCellTags.Count > 0 && vLineCellTags.Any(x => IsAnyTagTriggerEnabled(x.TagId));
 				if (activeH || activeV)
 				{
-					foreach (var actor in world.Actors)
+					void CheckActorLineCross(Actor actor)
 					{
-						if (actor.IsDead || !actor.IsInWorld ||
-							(!actor.Info.HasTraitInfo<MobileInfo>() && !actor.Info.HasTraitInfo<AircraftInfo>()))
-							continue;
+						if (actor.IsDead || !actor.IsInWorld)
+							return;
 						if (!houseDataByPlayer.TryGetValue(actor.Owner, out var hd))
-							continue;
+							return;
 
 						if (activeH)
 						{
@@ -259,6 +263,11 @@ namespace OpenRA.Mods.RA2.Campaign
 									SpringTagEvent(vLineCellTags[i].TagId, 26, actor, hd.Index);
 						}
 					}
+
+					foreach (var pair in world.ActorsWithTrait<Mobile>())
+						CheckActorLineCross(pair.Actor);
+					foreach (var pair in world.ActorsWithTrait<Aircraft>())
+						CheckActorLineCross(pair.Actor);
 				}
 			}
 		}

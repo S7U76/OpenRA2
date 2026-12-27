@@ -32,17 +32,25 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 		{
 			{ "DarkBlue", "2A62FF" },
 			{ "Blue", "2A62FF" },
+			{ "AlliedLoad", "2A62FF" },
+			{ "DarkSky", "2A62FF" },
 			{ "LightBlue", "64B4FF" },
 			{ "DarkRed", "FF1818" },
 			{ "Red", "FF1818" },
+			{ "SovietLoad", "FF1818" },
 			{ "Gold", "FFD800" },
 			{ "LightGold", "FFD800" },
 			{ "Yellow", "FFD800" },
 			{ "Green", "00D000" },
+			{ "NeonGreen", "00FF60" },
 			{ "DarkGreen", "009000" },
 			{ "Orange", "FF8400" },
 			{ "Purple", "B430FF" },
+			{ "Purple2", "B430FF" },
+			{ "Purple3", "B430FF" },
+			{ "YuriLoad", "B430FF" },
 			{ "Grey", "C8C8C8" },
+			{ "LightGrey", "C8C8C8" },
 			{ "White", "FFFFFF" },
 			{ "Teal", "00E0D0" },
 			{ "NeonBlue", "40D0FF" },
@@ -244,10 +252,18 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 				.Where(n => !emittedNames.Contains(n))
 				.Distinct(StringComparer.OrdinalIgnoreCase)
 				.ToList();
+			var combatTeamHouses = CollectCombatTeamHouses(doc);
 			var passiveOpenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 			foreach (var rawName in houseOrder)
 			{
-				if (housePassive[rawName] && !housePlayerControl[rawName] && !rawName.Contains("Other", StringComparison.OrdinalIgnoreCase))
+				if (housePlayerControl[rawName])
+					continue;
+
+				var hSec = doc.GetSectionOrNull(rawName);
+				var country = hSec?.GetValueOrDefault("Country")?.Trim() ?? rawName;
+				var hasCombatTeams = combatTeamHouses.Contains(rawName) || combatTeamHouses.Contains(country);
+				if (IsPassiveCampaignHouseName(rawName, country) ||
+					(housePassive[rawName] && !hasCombatTeams && !rawName.Contains("Other", StringComparison.OrdinalIgnoreCase)))
 					passiveOpenNames.Add(houseMap[rawName]);
 			}
 
@@ -267,8 +283,7 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 						if (houseMap.TryGetValue(aRaw, out var aOpen) &&
 							!aOpen.Equals(openName, StringComparison.OrdinalIgnoreCase) &&
 							!passiveOpenNames.Contains(aOpen) &&
-							!aOpen.Equals("Neutral", StringComparison.OrdinalIgnoreCase) &&
-							!aOpen.Equals("Special", StringComparison.OrdinalIgnoreCase))
+							!aOpen.Equals("Neutral", StringComparison.OrdinalIgnoreCase))
 							allies.Add(aOpen);
 					}
 				}
@@ -280,11 +295,10 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 					{
 						if (other.Equals(openName, StringComparison.OrdinalIgnoreCase) || allies.Contains(other))
 							continue;
-						// RA2/YR MultiplayPassive civilian/neutral houses stay Neutral (neither Ally nor Enemy):
+						// RA2/YR passive civilian/neutral houses stay Neutral (neither Ally nor Enemy):
 						// mutually non-hostile AND never leaking shroud vision to HumanPlayer.
 						if (passiveOpenNames.Contains(other) ||
-							other.Equals("Neutral", StringComparison.OrdinalIgnoreCase) ||
-							other.Equals("Special", StringComparison.OrdinalIgnoreCase))
+							other.Equals("Neutral", StringComparison.OrdinalIgnoreCase))
 							continue;
 						enemies.Add(other);
 					}
@@ -404,7 +418,7 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 							var footprintCells = buildingInfo?.FrozenUnderFogTiles(loc).ToList() ?? new List<CPos> { loc };
 							var hasProjected = footprintCells
 								.SelectMany(c => checkMap.ProjectedCellsCovering(c.ToMPos(checkMap)))
-								.Any(checkMap.Contains);
+								.Any(p => p.U >= 0 && p.U < mapWidth && p.V >= 0 && p.V < mapHeight);
 							if (!hasProjected)
 							{
 								prunedIds.Add(actorNode.Key);
@@ -478,14 +492,85 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 			ini.AppendLine();
 
 			// Append pre-resolved 1.006 tables from metaIniPath (skipping CampaignMeta which we already emitted)
+			// and append map-local type additions ([BuildingTypes], [VehicleTypes], [InfantryTypes], [AircraftTypes])
+			// with RA2/YR Find_Or_Allocate deduplication so map-local clones (e.g. CAPOWR01..08) match trigger indices.
+			var localTypeMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+			{
+				["BuildingTypesTable"] = "BuildingTypes",
+				["VehicleTypesTable"] = "VehicleTypes",
+				["InfantryTypesTable"] = "InfantryTypes",
+				["AircraftTypesTable"] = "AircraftTypes"
+			};
+			var objectTechLevels = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 			foreach (var sec in metaDoc.Sections)
 			{
 				if (sec.Name.Equals("CampaignMeta", StringComparison.OrdinalIgnoreCase))
 					continue;
 
+				if (sec.Name.Equals("ObjectTechLevels", StringComparison.OrdinalIgnoreCase))
+				{
+					foreach (var e in sec.Entries)
+					{
+						var norm = RA2CampaignData.NormalizeActorType(e.Key);
+						if (!string.IsNullOrEmpty(norm) && int.TryParse(e.Value?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var tl))
+							objectTechLevels[norm] = tl;
+					}
+
+					continue;
+				}
+
 				ini.AppendLine($"[{sec.Name}]");
-				foreach (var e in sec.Entries)
-					ini.AppendLine($"{e.Key}={e.Value}");
+				if (localTypeMap.TryGetValue(sec.Name, out var mapSecName))
+				{
+					var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+					var nextIdx = 0;
+					foreach (var e in sec.Entries)
+					{
+						var v = e.Value?.Trim();
+						if (!string.IsNullOrEmpty(v) && seen.Add(v))
+							ini.AppendLine($"{nextIdx++}={v}");
+					}
+
+					var mapTypeSec = doc.GetSectionOrNull(mapSecName);
+					if (mapTypeSec != null)
+					{
+						foreach (var e in mapTypeSec.Entries)
+						{
+							var v = e.Value?.Trim();
+							if (!string.IsNullOrEmpty(v) && seen.Add(v))
+								ini.AppendLine($"{nextIdx++}={v}");
+						}
+					}
+				}
+				else
+				{
+					foreach (var e in sec.Entries)
+						ini.AppendLine($"{e.Key}={e.Value}");
+				}
+
+				ini.AppendLine();
+			}
+
+			// Overlay any map-local [Object] TechLevel= overrides on top of rules.ini/rulesmd.ini [ObjectTechLevels].
+			foreach (var sec in doc.Sections)
+			{
+				if (VerbatimCampaignSections.Contains(sec.Name) || dynamicSections.Contains(sec.Name) || houseMap.ContainsKey(sec.Name))
+					continue;
+
+				var rawTl = sec.GetValueOrDefault("TechLevel");
+				if (!string.IsNullOrWhiteSpace(rawTl) && int.TryParse(rawTl.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var localTl))
+				{
+					var norm = RA2CampaignData.NormalizeActorType(sec.Name);
+					if (!string.IsNullOrEmpty(norm))
+						objectTechLevels[norm] = localTl;
+				}
+			}
+
+			if (objectTechLevels.Count > 0)
+			{
+				ini.AppendLine("[ObjectTechLevels]");
+				foreach (var kv in objectTechLevels.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+					ini.AppendLine($"{kv.Key}={kv.Value.ToString(CultureInfo.InvariantCulture)}");
 				ini.AppendLine();
 			}
 
@@ -751,6 +836,75 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 			}
 
 			return (bounds, playableBounds);
+		}
+
+		static bool IsPassiveCampaignHouseName(string rawName, string country)
+		{
+			if (string.IsNullOrWhiteSpace(rawName))
+				return true;
+
+			if (rawName.Contains("Army", StringComparison.OrdinalIgnoreCase))
+				return false;
+
+			if (rawName.Contains("Neutral", StringComparison.OrdinalIgnoreCase) ||
+				rawName.Equals("PowerHouse", StringComparison.OrdinalIgnoreCase) ||
+				rawName.Equals("BridgeHouse", StringComparison.OrdinalIgnoreCase) ||
+				rawName.Contains("Civ", StringComparison.OrdinalIgnoreCase))
+				return true;
+
+			if (!string.IsNullOrWhiteSpace(country) &&
+				(country.Contains("Neutral", StringComparison.OrdinalIgnoreCase) ||
+				 (country.Contains("Civ", StringComparison.OrdinalIgnoreCase) && !country.Contains("Army", StringComparison.OrdinalIgnoreCase))))
+				return true;
+
+			return false;
+		}
+
+		static HashSet<string> CollectCombatTeamHouses(MprIniDocument doc)
+		{
+			var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			var teamTypes = doc.GetSectionOrNull("TeamTypes");
+			if (teamTypes == null)
+				return result;
+
+			foreach (var e in teamTypes.Entries)
+			{
+				var ts = doc.GetSectionOrNull(e.Value.Trim());
+				var house = ts?.GetValueOrDefault("House")?.Trim();
+				var tfId = ts?.GetValueOrDefault("TaskForce")?.Trim();
+				if (string.IsNullOrEmpty(house) || string.IsNullOrEmpty(tfId))
+					continue;
+
+				var tf = doc.GetSectionOrNull(tfId);
+				if (tf == null)
+					continue;
+
+				foreach (var te in tf.Entries)
+				{
+					if (!int.TryParse(te.Key, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+						continue;
+					var comma = te.Value.IndexOf(',');
+					if (comma < 0)
+						continue;
+					var unitType = te.Value[(comma + 1)..].Trim();
+					if (!IsAmbientCivilianActorType(unitType))
+					{
+						result.Add(house);
+						break;
+					}
+				}
+			}
+
+			return result;
+		}
+
+		static bool IsAmbientCivilianActorType(string rawType)
+		{
+			if (string.IsNullOrWhiteSpace(rawType))
+				return true;
+			var t = rawType.Trim().ToLowerInvariant();
+			return t.StartsWith("civ", StringComparison.Ordinal) ||
+				t is "car" or "bus" or "taxi" or "ptruck" or "cop" or "cona" or "cblc" or "caml" or "cow" or "limo" or "euroc" or "jeep" or "stang" or "suvb" or "wini" or "dnoaa" or "dnob";
 		}
 
 		static bool IsTruthy(string v)

@@ -55,13 +55,19 @@ namespace OpenRA.Mods.Common.Traits
 			if (a.Owner != Self.Owner)
 				return;
 
+			AddActor(a);
+		}
+
+		internal void AddActor(Actor a)
+		{
 			foreach (var t in a.TraitsImplementing<SupportPower>())
 			{
 				var key = MakeKey(t);
 
-				if (!Powers.ContainsKey(key))
+				if (!Powers.TryGetValue(key, out var power))
 				{
-					Powers.Add(key, t.CreateInstance(key, this));
+					power = t.CreateInstance(key, this);
+					Powers.Add(key, power);
 
 					if (t.Info.Prerequisites.Length > 0)
 					{
@@ -70,7 +76,8 @@ namespace OpenRA.Mods.Common.Traits
 					}
 				}
 
-				Powers[key].Instances.Add(t);
+				if (!power.Instances.Contains(t))
+					power.Instances.Add(t);
 			}
 		}
 
@@ -79,12 +86,20 @@ namespace OpenRA.Mods.Common.Traits
 			if (a.Owner != Self.Owner || !a.Info.HasTraitInfo<SupportPowerInfo>())
 				return;
 
+			RemoveActor(a);
+		}
+
+		internal void RemoveActor(Actor a)
+		{
 			foreach (var t in a.TraitsImplementing<SupportPower>())
 			{
 				var key = MakeKey(t);
-				Powers[key].Instances.Remove(t);
+				if (!Powers.TryGetValue(key, out var power))
+					continue;
 
-				if (Powers[key].Instances.Count == 0 && !Powers[key].Disabled)
+				power.Instances.Remove(t);
+
+				if (power.Instances.Count == 0 && !power.Disabled)
 				{
 					Powers.Remove(key);
 					TechTree.Remove(key);

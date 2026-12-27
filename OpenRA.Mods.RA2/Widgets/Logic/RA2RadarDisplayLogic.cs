@@ -25,17 +25,24 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 	{
 		// classic RA2 advances one radar.shp frame per four 16 ms timer counts.
 		const int FrameDuration = 64;
+		const long IncomingTransmissionLeadMs = 1250;
 
+		readonly World world;
+		readonly Player localPlayer;
 		readonly RA2CampaignEngine campaign;
 		readonly VideoPlayerWidget videoPlayer;
 		readonly Queue<string> movieQueue = new();
+		string pendingMovieFile;
+		long pendingMovieReadyAt;
 		bool playingMovie;
 		bool disposed;
 
 		[ObjectCreator.UseCtor]
 		public RA2RadarDisplayLogic(Widget widget, World world)
 		{
+			this.world = world;
 			var player = world.LocalPlayer;
+			localPlayer = player;
 			var devMode = player.PlayerActor.Trait<DeveloperMode>();
 			var radar = widget.Get<RadarWidget>("RADAR_MINIMAP");
 			var staticSprite = widget.Get<SpriteWidget>("RADAR_STATIC");
@@ -82,11 +89,18 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 
 			widget.Get<LogicTickerWidget>("RADAR_TICKER").OnTick = () =>
 			{
+				var now = Game.RunTime;
+				if (!disposed && pendingMovieFile != null && now >= pendingMovieReadyAt)
+				{
+					var fileToPlay = pendingMovieFile;
+					pendingMovieFile = null;
+					StartQueuedMoviePlayback(fileToPlay);
+				}
+
 				var enabled = devMode.DisableShroud
 					|| campaign?.HasFreeRadar == true
 					|| world.ActorsHavingTrait<ProvidesRadar>(r => !r.IsTraitDisabled)
 						.Any(a => a.Owner == player);
-				var now = Game.RunTime;
 				if (enabled != available)
 				{
 					available = enabled;
@@ -113,7 +127,7 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				return;
 
 			movieQueue.Enqueue(fileName);
-			if (!playingMovie)
+			if (!playingMovie && pendingMovieFile == null)
 				PlayNextQueuedMovie();
 		}
 
@@ -125,10 +139,30 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			if (movieQueue.Count == 0)
 			{
 				playingMovie = false;
+				if (campaign != null)
+					campaign.IsPlayingIngameMovie = false;
 				return;
 			}
 
 			var fileName = movieQueue.Dequeue();
+			if (campaign != null)
+				campaign.IsPlayingIngameMovie = true;
+			if (localPlayer != null)
+			{
+				Game.Sound.PlayNotification(world.Map.Rules, localPlayer, "Speech", "IncomingTransmission", localPlayer.Faction.InternalName);
+				pendingMovieFile = fileName;
+				pendingMovieReadyAt = Game.RunTime + IncomingTransmissionLeadMs;
+				return;
+			}
+
+			StartQueuedMoviePlayback(fileName);
+		}
+
+		void StartQueuedMoviePlayback(string fileName)
+		{
+			if (disposed || videoPlayer == null)
+				return;
+
 			playingMovie = true;
 			videoPlayer.LoadAndPlayAsync(fileName, () =>
 			{
@@ -138,6 +172,8 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				playingMovie = false;
 				if (movieQueue.Count > 0)
 					PlayNextQueuedMovie();
+				else if (campaign != null)
+					campaign.IsPlayingIngameMovie = false;
 			});
 		}
 
@@ -146,8 +182,12 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			if (disposing && !disposed)
 			{
 				disposed = true;
+				pendingMovieFile = null;
 				if (campaign != null)
+				{
+					campaign.IsPlayingIngameMovie = false;
 					campaign.OnPlayIngameMovie -= EnqueueIngameMovie;
+				}
 				if (playingMovie)
 					videoPlayer?.CloseVideo();
 				playingMovie = false;

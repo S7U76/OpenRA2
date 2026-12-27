@@ -276,15 +276,15 @@ namespace OpenRA.Mods.RA2.Campaign
 						missionTimerRunning = false;
 						break;
 
-					case 25: // AddMissionTimerTime
+					case 25: // AddMissionTimerTime (same 15-tick classic unit as Event 13 ElapsedTime)
 						missionTimerActive = true;
-						missionTimerTicks = Math.Max(0, missionTimerTicks + act.Param1Int * TicksPerCampaignSecond);
+						missionTimerTicks = Math.Max(0, missionTimerTicks + act.Param1Int * ClassicEventTicksPerUnit);
 						break;
 
-					case 27: // SetMissionTimer
+					case 27: // SetMissionTimer (same 15-tick classic unit as Event 13 ElapsedTime)
 						missionTimerActive = true;
 						missionTimerRunning = true;
-						missionTimerTicks = Math.Max(0, act.Param1Int * TicksPerCampaignSecond);
+						missionTimerTicks = Math.Max(0, act.Param1Int * ClassicEventTicksPerUnit);
 						break;
 
 					case 28: // SetGlobal
@@ -920,7 +920,7 @@ namespace OpenRA.Mods.RA2.Campaign
 							foreach (var a in world.Actors)
 							{
 								if (!a.IsDead && a.IsInWorld && a.Info.Name.Equals(bType, StringComparison.OrdinalIgnoreCase))
-									world.AddFrameEndTask(w => w.Add(new FlashTarget(a, Color.White, 0.75f, flashes, interval, holdHalfInterval: true)));
+									world.AddFrameEndTask(w => w.Add(new FlashTarget(a, new float3(2.2f, 2.2f, 2.2f), flashes, interval, holdHalfInterval: true)));
 							}
 						}
 
@@ -1424,7 +1424,7 @@ namespace OpenRA.Mods.RA2.Campaign
 				{
 					if (m != null && !m.IsDead && m.IsInWorld)
 					{
-						world.AddFrameEndTask(w => w.Add(new FlashTarget(m, Color.White, 0.75f, count, interval, holdHalfInterval: true)));
+						world.AddFrameEndTask(w => w.Add(new FlashTarget(m, new float3(2.2f, 2.2f, 2.2f), count, interval, holdHalfInterval: true)));
 						flashed = true;
 					}
 				}
@@ -1439,7 +1439,7 @@ namespace OpenRA.Mods.RA2.Campaign
 				foreach (var a in world.Actors)
 				{
 					if (!a.IsDead && a.IsInWorld && (owner == null || a.Owner == owner) && types.Contains(a.Info.Name))
-						world.AddFrameEndTask(w => w.Add(new FlashTarget(a, Color.White, 0.75f, count, interval, holdHalfInterval: true)));
+						world.AddFrameEndTask(w => w.Add(new FlashTarget(a, new float3(2.2f, 2.2f, 2.2f), count, interval, holdHalfInterval: true)));
 				}
 			}
 		}
@@ -1456,8 +1456,34 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (string.IsNullOrEmpty(wav))
 				data.EvaAlliedWav.TryGetValue(evaKey, out wav);
 
-			if (!string.IsNullOrEmpty(wav))
-				TryPlayWav(wav + ".wav", null);
+			if (string.IsNullOrEmpty(wav))
+				return;
+
+			var file = wav + ".wav";
+			if (Game.Sound == null || !Game.ModData.DefaultFileSystem.Exists(file))
+				return;
+
+			if (IsPlayingIngameMovie || (activeEvaSpeech != null && !activeEvaSpeech.Complete))
+			{
+				if (evaSpeechQueue.Count < 8)
+					evaSpeechQueue.Enqueue(file);
+				return;
+			}
+
+			activeEvaSpeech = Game.Sound.Play(SoundType.UI, file);
+		}
+
+		void TickEvaSpeechQueue()
+		{
+			if (evaSpeechQueue.Count == 0 || Game.Sound == null || IsPlayingIngameMovie)
+				return;
+
+			if (activeEvaSpeech != null && !activeEvaSpeech.Complete)
+				return;
+
+			var nextFile = evaSpeechQueue.Dequeue();
+			if (Game.ModData.DefaultFileSystem.Exists(nextFile))
+				activeEvaSpeech = Game.Sound.Play(SoundType.UI, nextFile);
 		}
 
 		void PlayCampaignSound(string keyOrIndex, CPos? cell, int waypointIndex = -1)

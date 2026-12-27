@@ -38,9 +38,9 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (data.AITriggers.Count == 0)
 				return;
 
-			var delay = data.TeamDelays[(int)Difficulty];
-			if (delay < 150)
-				delay = 150;
+			// Scale classic TeamDelays (15Hz/25Hz scale) to current simulation rate so 16ms campaigns don't spawn 4x too fast.
+			var rawDelay = data.TeamDelays[(int)Difficulty];
+			var delay = Math.Max(300, rawDelay * TicksPerCampaignSecond / 25);
 
 			foreach (var kv in playersByHouseIndex)
 			{
@@ -53,6 +53,9 @@ namespace OpenRA.Mods.RA2.Campaign
 					continue;
 
 				aiNextTeamTick[aiPlayer] = currentTick + delay;
+
+				if (CountHouseMobileAndAir(aiPlayer) >= MaxAiHouseMobileUnits)
+					continue;
 
 				var eligible = new List<CampaignAITriggerData>();
 				var totalWeight = 0f;
@@ -74,6 +77,17 @@ namespace OpenRA.Mods.RA2.Campaign
 					if (teamTypeActiveCount.GetValueOrDefault(tt.Id) >= Math.Max(1, tt.Max))
 						continue;
 
+					// Enforce TeamType.Max against still-living AI-spawned members even after short scripts
+					// (e.g. Base Defense 11,11 -> 49,0 or Garrison 64,0) finish and disband their ActiveTeam.
+					if (data.TaskForces.TryGetValue(tt.TaskForceId, out var tfCheck))
+					{
+						var tfSize = 0;
+						foreach (var entry in tfCheck.Entries)
+							tfSize += Math.Max(0, entry.Count);
+						if (tfSize > 0 && CountLivingAISpawnedForTeamType(tt.Id) >= Math.Max(1, tt.Max) * tfSize)
+							continue;
+					}
+
 					eligible.Add(ait);
 					totalWeight += Math.Max(1f, ait.Weight);
 				}
@@ -94,16 +108,69 @@ namespace OpenRA.Mods.RA2.Campaign
 					}
 				}
 
-				// Spawn chosen AI team from owner's matching factory (e.g. NAHAND for infantry)
-				var factory = world.Actors.FirstOrDefault(a =>
-					!a.IsDead && a.IsInWorld && a.Owner == aiPlayer &&
-					(!string.IsNullOrEmpty(chosen.ConditionObject)
-						? a.Info.Name.Equals(chosen.ConditionObject, StringComparison.OrdinalIgnoreCase)
-						: a.Info.HasTraitInfo<ProductionInfo>()));
-
+				// Pick a real ProductionInfo factory owned by aiPlayer matching the TaskForce (infantry vs vehicle).
+				var factory = FindProductionFactoryForTeam(aiPlayer, chosen);
 				if (factory != null)
 					SpawnAITeamAtFactory(chosen.Team1Id, factory);
 			}
+		}
+
+		int CountLivingAISpawnedForTeamType(string teamTypeId)
+		{
+			if (!aiSpawnedActorsByTeamType.TryGetValue(teamTypeId, out var list) || list.Count == 0)
+				return 0;
+
+			list.RemoveAll(a => a == null || a.IsDead || a.Disposed || !a.IsInWorld);
+			return list.Count;
+		}
+
+		Actor FindProductionFactoryForTeam(Player aiPlayer, CampaignAITriggerData ait)
+		{
+			// For owner-condition triggers where ConditionObject itself is a ProductionInfo factory (e.g. YABRCK/YAWEAP), prefer it.
+			if (ait.ConditionType == 1 && !string.IsNullOrEmpty(ait.ConditionObject))
+			{
+				var direct = world.Actors.FirstOrDefault(a =>
+					!a.IsDead && a.IsInWorld && a.Owner == aiPlayer &&
+					a.Info.HasTraitInfo<ProductionInfo>() &&
+					a.Info.Name.Equals(ait.ConditionObject, StringComparison.OrdinalIgnoreCase));
+				if (direct != null)
+					return direct;
+			}
+
+			var wantsInfantry = false;
+			var wantsVehicle = false;
+			if (data.TeamTypes.TryGetValue(ait.Team1Id, out var tt) &&
+				data.TaskForces.TryGetValue(tt.TaskForceId, out var tf))
+			{
+				foreach (var entry in tf.Entries)
+				{
+					if (!world.Map.Rules.Actors.TryGetValue(entry.ActorType, out var ai))
+						continue;
+					if (ai.HasTraitInfo<WithInfantryBodyInfo>())
+						wantsInfantry = true;
+					else if (ai.HasTraitInfo<MobileInfo>())
+						wantsVehicle = true;
+				}
+			}
+
+			Actor fallback = null;
+			foreach (var a in world.Actors)
+			{
+				if (a.IsDead || !a.IsInWorld || a.Owner != aiPlayer || !a.Info.HasTraitInfo<ProductionInfo>())
+					continue;
+
+				fallback ??= a;
+				var prod = a.Info.TraitInfoOrDefault<ProductionInfo>();
+				if (prod == null)
+					continue;
+
+				if (wantsVehicle && prod.Produces.Any(p => p.Equals("Vehicle", StringComparison.OrdinalIgnoreCase)))
+					return a;
+				if (wantsInfantry && !wantsVehicle && prod.Produces.Any(p => p.Equals("Infantry", StringComparison.OrdinalIgnoreCase)))
+					return a;
+			}
+
+			return fallback;
 		}
 
 		static bool IsConstructionYardType(string actorType)
@@ -275,6 +342,14 @@ namespace OpenRA.Mods.RA2.Campaign
 			{
 				activeTeams.Add(team);
 				teamTypeActiveCount[tt.Id] = teamTypeActiveCount.GetValueOrDefault(tt.Id) + 1;
+				if (!aiSpawnedActorsByTeamType.TryGetValue(tt.Id, out var spawnedList))
+				{
+					spawnedList = new List<Actor>();
+					aiSpawnedActorsByTeamType[tt.Id] = spawnedList;
+				}
+
+				spawnedList.AddRange(team.Members);
+				actorCountsDirty = true;
 			}
 		}
 
@@ -423,32 +498,101 @@ namespace OpenRA.Mods.RA2.Campaign
 			}
 		}
 
-		int CountHouseFactories(Player player)
+		void EnsureActorCountsFresh()
 		{
-			var count = 0;
-			foreach (var a in world.Actors)
+			if (!actorCountsDirty && actorCountsRefreshTick >= 0 && currentTick - actorCountsRefreshTick < 30)
+				return;
+
+			actorCountsDirty = false;
+			actorCountsRefreshTick = currentTick;
+
+			cachedHouseFactories.Clear();
+			cachedHouseBuildings.Clear();
+			cachedHouseNavalUnits.Clear();
+			cachedHouseLandUnits.Clear();
+			cachedHouseMobileAndAir.Clear();
+			cachedOwnerActorTypes.Clear();
+			cachedGlobalActorTypes.Clear();
+
+			void CountActor(Actor a, bool checkCargo)
 			{
-				if (a.IsDead || !a.IsInWorld || a.Owner != player)
-					continue;
-				if (a.Info.HasTraitInfo<BuildingInfo>() && a.Info.HasTraitInfo<ProductionInfo>())
-					count++;
+				if (a.IsDead)
+					return;
+
+				var owner = a.Owner;
+				var typeName = a.Info.Name.ToLowerInvariant();
+				cachedGlobalActorTypes.Add(typeName);
+				if (owner != null)
+					cachedOwnerActorTypes.Add((owner, typeName));
+
+				if (owner == null)
+					return;
+
+				var hasHealth = a.Info.HasTraitInfo<IHealthInfo>();
+				if (a.Info.HasTraitInfo<BuildingInfo>())
+				{
+					if (a.Info.HasTraitInfo<ProductionInfo>())
+						cachedHouseFactories[owner] = cachedHouseFactories.GetValueOrDefault(owner) + 1;
+					if (hasHealth && a.Info.HasTraitInfo<MustBeDestroyedInfo>())
+						cachedHouseBuildings[owner] = cachedHouseBuildings.GetValueOrDefault(owner) + 1;
+				}
+
+				var hasMobile = a.Info.HasTraitInfo<MobileInfo>();
+				var hasAir = a.Info.HasTraitInfo<AircraftInfo>();
+				if (hasHealth)
+				{
+					if (hasMobile || hasAir)
+						cachedHouseMobileAndAir[owner] = cachedHouseMobileAndAir.GetValueOrDefault(owner) + 1;
+					if (hasMobile)
+					{
+						if (IsNavalActor(a))
+							cachedHouseNavalUnits[owner] = cachedHouseNavalUnits.GetValueOrDefault(owner) + 1;
+						else
+							cachedHouseLandUnits[owner] = cachedHouseLandUnits.GetValueOrDefault(owner) + 1;
+					}
+				}
+
+				if (checkCargo && a.Info.HasTraitInfo<CargoInfo>())
+				{
+					var cargo = a.TraitOrDefault<Cargo>();
+					if (cargo != null && !cargo.IsEmpty())
+					{
+						foreach (var p in cargo.Passengers)
+						{
+							if (p == null || p.IsDead || p.Owner == null || !p.Info.HasTraitInfo<IHealthInfo>())
+								continue;
+
+							var pOwner = p.Owner;
+							cachedHouseMobileAndAir[pOwner] = cachedHouseMobileAndAir.GetValueOrDefault(pOwner) + 1;
+							if (p.Info.HasTraitInfo<MobileInfo>() && !IsNavalActor(p))
+								cachedHouseLandUnits[pOwner] = cachedHouseLandUnits.GetValueOrDefault(pOwner) + 1;
+						}
+					}
+				}
 			}
 
-			return count;
+			foreach (var a in world.Actors)
+				if (a.IsInWorld)
+					CountActor(a, checkCargo: true);
+
+			foreach (var a in stagedOffMapActors)
+				CountActor(a, checkCargo: false);
+		}
+
+		int CountHouseFactories(Player player)
+		{
+			if (player == null)
+				return 0;
+			EnsureActorCountsFresh();
+			return cachedHouseFactories.GetValueOrDefault(player);
 		}
 
 		int CountHouseBuildings(Player player)
 		{
-			var count = 0;
-			foreach (var a in world.Actors)
-			{
-				if (a.IsDead || !a.IsInWorld || a.Owner != player)
-					continue;
-				if (a.Info.HasTraitInfo<BuildingInfo>() && a.Info.HasTraitInfo<IHealthInfo>())
-					count++;
-			}
-
-			return count;
+			if (player == null)
+				return 0;
+			EnsureActorCountsFresh();
+			return cachedHouseBuildings.GetValueOrDefault(player);
 		}
 
 		string FindTagForTrigger(string triggerId)
@@ -473,110 +617,37 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		int CountHouseNavalUnits(Player player)
 		{
-			var count = 0;
-			foreach (var a in world.Actors)
-			{
-				if (a.IsDead || !a.IsInWorld || a.Owner != player)
-					continue;
-				if (a.Info.HasTraitInfo<IHealthInfo>() && IsNavalActor(a))
-					count++;
-			}
-
-			foreach (var a in stagedOffMapActors)
-			{
-				if (a.IsDead || a.Owner != player)
-					continue;
-				if (a.Info.HasTraitInfo<IHealthInfo>() && IsNavalActor(a))
-					count++;
-			}
-
-			return count;
+			if (player == null)
+				return 0;
+			EnsureActorCountsFresh();
+			return cachedHouseNavalUnits.GetValueOrDefault(player);
 		}
 
 		int CountHouseLandUnits(Player player)
 		{
-			var count = 0;
-			foreach (var a in world.Actors)
-			{
-				if (a.IsDead || !a.IsInWorld || a.Owner != player)
-					continue;
-				if (a.Info.HasTraitInfo<MobileInfo>() && a.Info.HasTraitInfo<IHealthInfo>() && !IsNavalActor(a))
-					count++;
-
-				var cargo = a.TraitOrDefault<Cargo>();
-				if (cargo != null && !cargo.IsEmpty())
-				{
-					foreach (var p in cargo.Passengers)
-						if (p != null && !p.IsDead && p.Owner == player && p.Info.HasTraitInfo<MobileInfo>() && !IsNavalActor(p))
-							count++;
-				}
-			}
-
-			foreach (var a in stagedOffMapActors)
-			{
-				if (a.IsDead || a.Owner != player)
-					continue;
-				if (a.Info.HasTraitInfo<MobileInfo>() && a.Info.HasTraitInfo<IHealthInfo>() && !IsNavalActor(a))
-					count++;
-			}
-
-			return count;
+			if (player == null)
+				return 0;
+			EnsureActorCountsFresh();
+			return cachedHouseLandUnits.GetValueOrDefault(player);
 		}
 
 		int CountHouseMobileAndAir(Player player)
 		{
-			var count = 0;
-			foreach (var a in world.Actors)
-			{
-				if (a.IsDead || !a.IsInWorld || a.Owner != player)
-					continue;
-				if ((a.Info.HasTraitInfo<MobileInfo>() || a.Info.HasTraitInfo<AircraftInfo>()) && a.Info.HasTraitInfo<IHealthInfo>())
-					count++;
-
-				// Include living passengers inside transports/paradrop planes (matches RA2 ActiveInfantry/ActiveUnits)
-				var cargo = a.TraitOrDefault<Cargo>();
-				if (cargo != null && !cargo.IsEmpty())
-				{
-					foreach (var p in cargo.Passengers)
-						if (p != null && !p.IsDead && p.Owner == player && p.Info.HasTraitInfo<IHealthInfo>())
-							count++;
-				}
-			}
-
-			foreach (var a in stagedOffMapActors)
-			{
-				if (a.IsDead || a.Owner != player)
-					continue;
-				if ((a.Info.HasTraitInfo<MobileInfo>() || a.Info.HasTraitInfo<AircraftInfo>()) && a.Info.HasTraitInfo<IHealthInfo>())
-					count++;
-			}
-
-			return count;
+			if (player == null)
+				return 0;
+			EnsureActorCountsFresh();
+			return cachedHouseMobileAndAir.GetValueOrDefault(player);
 		}
 
 		bool HasLivingActorOfType(Player owner, string actorType)
 		{
-			foreach (var a in world.Actors)
-			{
-				if (a.IsDead || !a.IsInWorld)
-					continue;
-				if (owner != null && a.Owner != owner)
-					continue;
-				if (a.Info.Name.Equals(actorType, StringComparison.OrdinalIgnoreCase))
-					return true;
-			}
-
-			foreach (var a in stagedOffMapActors)
-			{
-				if (a.IsDead)
-					continue;
-				if (owner != null && a.Owner != owner)
-					continue;
-				if (a.Info.Name.Equals(actorType, StringComparison.OrdinalIgnoreCase))
-					return true;
-			}
-
-			return false;
+			if (string.IsNullOrEmpty(actorType))
+				return false;
+			EnsureActorCountsFresh();
+			var key = actorType.ToLowerInvariant();
+			return owner != null
+				? cachedOwnerActorTypes.Contains((owner, key))
+				: cachedGlobalActorTypes.Contains(key);
 		}
 
 		// Public helpers for thin Lua override layer / automated verification / Campaign QA Panel

@@ -19,7 +19,7 @@ namespace OpenRA.Mods.RA2.Campaign
 		"Loaded exclusively via campaign-rules.yaml; never active in Skirmish or Multiplayer.")]
 	public sealed class RA2CampaignActorTrackerInfo : TraitInfo
 	{
-		public override object Create(ActorInitializer init) => new RA2CampaignActorTracker();
+		public override object Create(ActorInitializer init) => new RA2CampaignActorTracker(init.Self);
 	}
 
 	public sealed class RA2CampaignActorTracker :
@@ -30,39 +30,49 @@ namespace OpenRA.Mods.RA2.Campaign
 		INotifySelected,
 		INotifyOwnerChanged,
 		INotifyAddedToWorld,
+		INotifyRemovedFromWorld,
 		INotifyInfiltrated
 	{
-		static RA2CampaignEngine GetEngine(Actor self) => self.World.WorldActor.TraitOrDefault<RA2CampaignEngine>();
+		readonly RA2CampaignEngine engine;
+
+		public RA2CampaignActorTracker(Actor self)
+		{
+			engine = self.World.WorldActor?.TraitOrDefault<RA2CampaignEngine>();
+		}
 
 		void INotifyAddedToWorld.AddedToWorld(Actor self)
 		{
-			GetEngine(self)?.NotifyActorAdded(self);
+			engine?.NotifyActorAdded(self);
+		}
+
+		void INotifyRemovedFromWorld.RemovedFromWorld(Actor self)
+		{
+			engine?.NotifyActorRemoved(self);
 		}
 
 		void INotifyKilled.Killed(Actor self, AttackInfo e)
 		{
-			GetEngine(self)?.NotifyActorKilled(self, e.Attacker);
+			engine?.NotifyActorKilled(self, e.Attacker);
 		}
 
 		void INotifyDamage.Damaged(Actor self, AttackInfo e)
 		{
 			if (e.Damage.Value > 0)
-				GetEngine(self)?.NotifyActorDamaged(self, e.Attacker);
+				engine?.NotifyActorDamaged(self, e.Attacker);
 		}
 
 		void INotifyDiscovered.OnDiscovered(Actor self, Player discoverer, bool playNotification)
 		{
-			GetEngine(self)?.NotifyActorDiscovered(self, discoverer);
+			engine?.NotifyActorDiscovered(self, discoverer);
 		}
 
 		void INotifyProduction.UnitProduced(Actor self, Actor other, CPos exit)
 		{
-			GetEngine(self)?.NotifyUnitProduced(self, other);
+			engine?.NotifyUnitProduced(self, other);
 		}
 
 		void INotifySelected.Selected(Actor self)
 		{
-			var engine = GetEngine(self);
 			if (engine == null || !engine.HasTag(self))
 				return;
 
@@ -73,12 +83,12 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		void INotifyOwnerChanged.OnOwnerChanged(Actor self, Player oldOwner, Player newOwner)
 		{
-			GetEngine(self)?.NotifyOwnerChanged(self, oldOwner, newOwner);
+			engine?.NotifyOwnerChanged(self, oldOwner, newOwner);
 		}
 
 		void INotifyInfiltrated.Infiltrated(Actor self, Actor infiltrator, BitSet<TargetableType> types)
 		{
-			GetEngine(self)?.NotifyActorInfiltrated(self, infiltrator);
+			engine?.NotifyActorInfiltrated(self, infiltrator);
 		}
 	}
 }

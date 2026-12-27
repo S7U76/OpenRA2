@@ -49,8 +49,8 @@ namespace OpenRA.Mods.Common.Effects
 			this.alpha = alpha;
 		}
 
-		public FlashTarget(Actor target, float3 tint, int count = 2, int interval = 2, int delay = 0)
-			: this(target, count, interval, delay)
+		public FlashTarget(Actor target, float3 tint, int count = 2, int interval = 2, int delay = 0, bool holdHalfInterval = false)
+			: this(target, count, interval, delay, holdHalfInterval)
 		{
 			this.tint = tint;
 		}

@@ -482,21 +482,6 @@ Container@MISSIONBROWSER_PANEL:
 					LeftMargin: 14
 					RightMargin: 2
 					Background: ra2-menu-button
-				Button@BRIEFING_BUTTON:
-					X: 632
-					Y: 451
-					Width: 168
-					Height: 42
-					Text: Briefing
-					Font: YRMenu
-					TextColor: FFFF00
-					TextColorDisabled: 700000
-					Contrast: false
-					Shadow: false
-					VisualHeight: 0
-					LeftMargin: 14
-					RightMargin: 2
-					Background: ra2-menu-button
 				Button@BACK_BUTTON:
 					X: 632
 					Y: 535

@@ -106,7 +106,8 @@ namespace OpenRA.Mods.RA2.FileFormats.Mpr
 		{
 			{ "mcv", "amcv" },
 			{ "adog", "dog" },
-			{ "sengineer", "engineer" }
+			{ "sengineer", "engineer" },
+			{ "yengineer", "yeng" }
 		};
 
 		static readonly HashSet<string> NeutralHouseNames = new(StringComparer.OrdinalIgnoreCase)

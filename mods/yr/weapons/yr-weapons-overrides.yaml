@@ -216,3 +216,40 @@ TRexBite:
 			Drone: 80
 			Rocket: 100
 		DamageTypes: ExplosionDeath
+
+LunarLaser:
+	ReloadDelay: 20
+	Range: 7c0
+	ValidTargets: Ground, Water, Air
+	Report: ilasatta.wav
+	Projectile: LaserZap
+		UsePlayerColor: true
+		Width: 42
+		Duration: 15
+		ZOffset: 2047
+	Warhead@1Dam: SpreadDamage
+		Spread: 128
+		Damage: 25
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 100
+			Light: 75
+			Medium: 50
+			Heavy: 50
+			Wood: 75
+			Steel: 50
+			Concrete: 30
+			Drone: 100
+			Rocket: 100
+		DamageTypes: Prone50Percent, TriggerProne, FireDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: piffpiff
+		ValidTargets: Ground, Water, Air
+
+LunarLaserE:
+	Inherits: LunarLaser
+	ReloadDelay: 15
+	Range: 8c0
+	Warhead@1Dam: SpreadDamage
+		Damage: 35

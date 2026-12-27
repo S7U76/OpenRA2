@@ -39,6 +39,8 @@ namespace OpenRA.Mods.RA2.Campaign
 		public string Name;
 		public string OpenRAPlayerName;
 		public string Country;
+		public string Color;
+		public int TechLevel = 10;
 		public int Credits;
 		public string Edge;
 		public bool PlayerControl;

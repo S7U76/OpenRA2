@@ -30,21 +30,21 @@ namespace OpenRA.Mods.RA2.Campaign
 	public sealed class RA2CampaignDifficulty : IDamageModifier, IReloadModifier
 	{
 		readonly Actor self;
+		readonly RA2CampaignEngine engine;
 
 		public RA2CampaignDifficulty(Actor self)
 		{
 			this.self = self;
+			engine = self.World.WorldActor?.TraitOrDefault<RA2CampaignEngine>();
 		}
 
 		int IDamageModifier.GetDamageModifier(Actor attacker, Damage damage)
 		{
-			var engine = self.World.WorldActor.TraitOrDefault<RA2CampaignEngine>();
 			return engine != null ? engine.GetDamageModifierPercent(self.Owner) : 100;
 		}
 
 		int IReloadModifier.GetReloadModifier()
 		{
-			var engine = self.World.WorldActor.TraitOrDefault<RA2CampaignEngine>();
 			return engine != null ? engine.GetReloadModifierPercent(self.Owner) : 100;
 		}
 	}

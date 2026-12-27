@@ -58,6 +58,9 @@ namespace OpenRA.Mods.Common.Traits
 		[Desc("Text shown in the production tooltip.")]
 		public readonly string Description = "";
 
+		[Desc("Optional RA2/YR campaign tech level (1..10). -1 means unspecified.")]
+		public readonly int TechLevel = -1;
+
 		public static string GetInitialFaction(ActorInfo ai, string defaultFaction)
 		{
 			return ai.TraitInfoOrDefault<BuildableInfo>()?.ForceFaction ?? defaultFaction;

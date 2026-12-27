@@ -228,6 +228,19 @@ namespace OpenRA.Mods.RA2.Mods
 				if (IsYes(sec.GetValueOrDefault("Radar")))
 					nodes.Add(new MiniYamlNode("ProvidesPrerequisite@radar", new MiniYaml("", new List<MiniYamlNode> { new("Prerequisite", "radar") })));
 
+				if (IsYes(sec.GetValueOrDefault("CanBeOccupied")))
+				{
+					var maxOcc = Math.Clamp(ParseInt(sec.GetValueOrDefault("MaxNumberOccupants"), 5), 1, 20);
+					nodes.Add(new MiniYamlNode("Inherits@garrison", "^CivGarrisonBuilding"));
+					if (maxOcc != 10)
+					{
+						nodes.Add(new MiniYamlNode("Cargo", new MiniYaml("", new List<MiniYamlNode>
+						{
+							new("MaxWeight", maxOcc.ToString(CultureInfo.InvariantCulture))
+						})));
+					}
+				}
+
 				if (isConstructionYard)
 				{
 					var sideName = factionCtx.TryGetSideByConstructionYard(actorId, out var matchedSide)
@@ -385,7 +398,8 @@ namespace OpenRA.Mods.RA2.Mods
 				var buildNodes = new List<MiniYamlNode>
 				{
 					new("Queue", queue),
-					new("BuildPaletteOrder", paletteOrder.ToString(CultureInfo.InvariantCulture))
+					new("BuildPaletteOrder", paletteOrder.ToString(CultureInfo.InvariantCulture)),
+					new("TechLevel", techLevel.ToString(CultureInfo.InvariantCulture))
 				};
 				if (prereqs.Count > 0)
 					buildNodes.Add(new MiniYamlNode("Prerequisites", string.Join(", ", prereqs)));

@@ -409,6 +409,7 @@ static class RetailMaps
         AppendIndexedTable(sb, "VehicleTypesTable", rules, "VehicleTypes");
         AppendIndexedTable(sb, "InfantryTypesTable", rules, "InfantryTypes");
         AppendIndexedTable(sb, "AircraftTypesTable", rules, "AircraftTypes");
+        AppendObjectTechLevels(sb, rules);
         AppendIndexedTable(sb, "AnimationsTable", rules, "Animations");
         AppendIndexedTable(sb, "SoundIndexTable", sound, "SoundList");
 
@@ -483,17 +484,45 @@ static class RetailMaps
         sb.AppendLine();
     }
 
+    static void AppendObjectTechLevels(StringBuilder sb, MprIniDocument rules)
+    {
+        var techLevels = new SortedDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var typeList in new[] { "BuildingTypes", "VehicleTypes", "InfantryTypes", "AircraftTypes" })
+        {
+            if (!rules.TryGetSection(typeList, out var listSec))
+                continue;
+
+            foreach (var entry in listSec.Entries)
+            {
+                var objName = entry.Value?.Trim();
+                if (string.IsNullOrWhiteSpace(objName) || !rules.TryGetSection(objName, out var objSec))
+                    continue;
+
+                var rawTl = objSec.GetValueOrDefault("TechLevel", "");
+                if (int.TryParse(rawTl.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var tl))
+                    techLevels[objName] = tl;
+            }
+        }
+
+        sb.AppendLine("[ObjectTechLevels]");
+        foreach (var (k, v) in techLevels)
+            sb.AppendLine($"{k}={v.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+        sb.AppendLine();
+    }
+
     static void AppendIndexedTable(StringBuilder sb, string outSec, MprIniDocument ini, string srcSec)
     {
         sb.AppendLine($"[{outSec}]");
         if (ini.TryGetSection(srcSec, out var sec))
         {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var idx = 0;
             foreach (var entry in sec.Entries)
             {
-                if (string.IsNullOrWhiteSpace(entry.Value))
+                var val = entry.Value?.Trim();
+                if (string.IsNullOrWhiteSpace(val) || !seen.Add(val))
                     continue;
-                sb.AppendLine($"{idx++}={entry.Value}");
+                sb.AppendLine($"{idx++}={val}");
             }
         }
         sb.AppendLine();
