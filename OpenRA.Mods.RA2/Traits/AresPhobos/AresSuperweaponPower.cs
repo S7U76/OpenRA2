@@ -17,6 +17,8 @@ using OpenRA.GameRules;
 using OpenRA.Graphics;
 using OpenRA.Mods.Common;
 using OpenRA.Mods.Common.Effects;
+using OpenRA.Mods.Common.Graphics;
+using OpenRA.Mods.Common.Orders;
 using OpenRA.Mods.Common.Traits;
 using OpenRA.Primitives;
 using OpenRA.Traits;
@@ -144,6 +146,15 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		[Desc("Ares SW.AuxPower: required excess power (positive: ExcessPower >= AuxPower; negative: ExcessPower <= -AuxPower). 0 disables check.")]
 		public readonly int AuxPower = 0;
 
+		[Desc("Ares EMPulse.TargetSelf=yes: activates centered on the owning structure itself.")]
+		public readonly bool TargetSelf = false;
+
+		[Desc("Ares HunterSeeker: spawns delivered unit near the owning structure and sends it to hunt the nearest enemy.")]
+		public readonly bool DeliverAtOwner = false;
+
+		[Desc("Missile image used when launching SWType=Nuke via Ra2NukeLaunch (if sequences exist).")]
+		public readonly string NukeMissileImage = "nukemsl";
+
 		public override object Create(ActorInitializer init) => new AresSuperweaponPower(init.Self, this);
 	}
 
@@ -240,10 +251,33 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			return AresInhibitor.IsInhibitedFor(world, activator, targetPos);
 		}
 
+		public override void SelectTarget(Actor self, string order, SupportPowerManager manager)
+		{
+			if (Info.TargetSelf)
+			{
+				self.World.IssueOrder(new Order(order, manager.Self, Target.FromCell(self.World, self.Location), false)
+				{
+					SuppressVisualFeedback = true
+				});
+				return;
+			}
+
+			if (Info.SWType == AresSuperweaponType.ChronoSphere)
+			{
+				self.World.OrderGenerator = new SelectAresChronoSourceTarget(order, manager, this);
+				return;
+			}
+
+			base.SelectTarget(self, order, manager);
+		}
+
 		public override void Activate(Actor self, Order order, SupportPowerManager manager)
 		{
-			var targetPos = order.Target.CenterPosition;
-			if (IsTargetInhibited(self.World, self.Owner, targetPos))
+			var targetPos = Info.TargetSelf
+				? self.CenterPosition
+				: (order.Target.Type != TargetType.Invalid ? order.Target.CenterPosition : self.CenterPosition);
+
+			if (!Info.TargetSelf && IsTargetInhibited(self.World, self.Owner, targetPos))
 				return;
 
 			// Money.Amount / SW.Cost handling
@@ -260,13 +294,16 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			}
 
 			base.Activate(self, order, manager);
-			ExecutePayload(self, targetPos);
+			ExecutePayload(self, targetPos, order.ExtraLocation);
 		}
 
-		public void ExecutePayload(Actor self, WPos targetPos)
+		public void ExecutePayload(Actor self, WPos targetPos, CPos extraLocation = default)
 		{
 			if (Info.PowerOutageDuration > 0)
 				self.Owner.PlayerActor.TraitOrDefault<PowerManager>()?.TriggerPowerOutage(Info.PowerOutageDuration);
+
+			if (Info.SWType == AresSuperweaponType.Nuke && TryLaunchPhysicalNuke(self, targetPos))
+				return;
 
 			if (Info.ImpactDelay > 0)
 			{
@@ -275,17 +312,44 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 				{
 					TrySpawnEffect(w, targetPos, Info.SecondaryAnimation, Info.AnimationSequence, Info.SecondaryAnimationPalette);
 					PlayImpactSound(w, targetPos);
-					ExecuteMode(self, targetPos);
+					ExecuteMode(self, targetPos, extraLocation);
 				})));
 				return;
 			}
 
 			PlayTargetAnimation(self.World, targetPos);
 			PlayImpactSound(self.World, targetPos);
-			ExecuteMode(self, targetPos);
+			ExecuteMode(self, targetPos, extraLocation);
 		}
 
-		void ExecuteMode(Actor self, WPos targetPos)
+		bool TryLaunchPhysicalNuke(Actor self, WPos targetPos)
+		{
+			if (string.IsNullOrEmpty(Info.Weapon))
+				return false;
+
+			var world = self.World;
+			if (!world.Map.Rules.Weapons.TryGetValue(Info.Weapon.ToLowerInvariant(), out var weapon))
+				return false;
+
+			var missileImg = Info.NukeMissileImage;
+			if (string.IsNullOrEmpty(missileImg)
+				|| !world.Map.Sequences.Images.Contains(missileImg)
+				|| !world.Map.Sequences.HasSequence(missileImg, "up")
+				|| !world.Map.Sequences.HasSequence(missileImg, "down"))
+				return false;
+
+			var palette = "player" + self.Owner.InternalName;
+			var launchPos = self.CenterPosition + new WVec(0, 0, 512);
+			var missile = new Ra2NukeLaunch(
+				self.Owner, missileImg, weapon, palette, "up", "down",
+				launchPos, targetPos, 15, false,
+				null, Array.Empty<string>(), "effect", false, 0, 1);
+
+			world.AddFrameEndTask(w => w.Add(missile));
+			return true;
+		}
+
+		void ExecuteMode(Actor self, WPos targetPos, CPos extraLocation)
 		{
 			var world = self.World;
 			switch (Info.SWType)
@@ -305,7 +369,7 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 					break;
 
 				case AresSuperweaponType.ChronoSphere:
-					ExecuteChronoSphere(self, targetPos);
+					ExecuteChronoSphere(self, targetPos, extraLocation);
 					break;
 
 				case AresSuperweaponType.LightningStorm:
@@ -437,11 +501,29 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 				return;
 
 			var world = self.World;
-			var centerCell = world.Map.CellContaining(targetPos);
+			var centerCell = Info.DeliverAtOwner ? self.Location : world.Map.CellContaining(targetPos);
 
 			world.AddFrameEndTask(w =>
 			{
 				var cellOffsetIdx = 0;
+				Actor nearestEnemy = null;
+				if (Info.DeliverAtOwner)
+				{
+					var bestDist = long.MaxValue;
+					foreach (var cand in w.Actors)
+					{
+						if (cand.IsDead || !cand.IsInWorld || cand.Owner.NonCombatant
+							|| self.Owner.RelationshipWith(cand.Owner) != PlayerRelationship.Enemy)
+							continue;
+						var d2 = (cand.CenterPosition - self.CenterPosition).HorizontalLengthSquared;
+						if (d2 < bestDist)
+						{
+							bestDist = d2;
+							nearestEnemy = cand;
+						}
+					}
+				}
+
 				foreach (var rawType in deliverTypes)
 				{
 					if (string.IsNullOrWhiteSpace(rawType))
@@ -460,6 +542,13 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 					};
 
 					var spawned = w.CreateActor(actorType, init);
+					if (spawned != null && Info.DeliverAtOwner && nearestEnemy != null && spawned.TraitOrDefault<Mobile>() != null)
+					{
+						var move = spawned.TraitOrDefault<IMove>();
+						if (move != null)
+							spawned.QueueActivity(false, move.MoveWithinRange(Target.FromActor(nearestEnemy), WDist.FromCells(1)));
+					}
+
 					if (isDropPod && spawned != null && Info.Damage > 0)
 					{
 						var podPos = w.Map.CenterOfCell(spawnCell);
@@ -547,11 +636,15 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			}
 		}
 
-		void ExecuteChronoSphere(Actor self, WPos targetPos)
+		void ExecuteChronoSphere(Actor self, WPos targetPos, CPos extraLocation)
 		{
 			var world = self.World;
 			var destCell = world.Map.CellContaining(targetPos);
-			var units = world.FindActorsOnCircle(self.CenterPosition, Info.Range)
+			var sourcePos = extraLocation != CPos.Zero ? world.Map.CenterOfCell(extraLocation) : self.CenterPosition;
+			if (extraLocation != CPos.Zero)
+				TrySpawnEffect(world, sourcePos, Info.Animation, Info.AnimationSequence, Info.AnimationPalette);
+
+			var units = world.FindActorsOnCircle(sourcePos, Info.Range)
 				.Where(a => MatchesFilters(self, a) && a.TraitOrDefault<Mobile>() != null)
 				.ToList();
 
@@ -566,18 +659,21 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		void ExecuteLightningStorm(Actor self, WPos targetPos)
 		{
 			var world = self.World;
-			var strikes = Math.Max(4, Info.Duration / 35);
+			var strikes = Math.Max(6, Info.Duration / 25);
 			var radius = Math.Max(512, Info.Range.Length);
+			var hasBolt = world.Map.Sequences.Images.Contains("wcbolt1") && world.Map.Sequences.HasSequence("wcbolt1", "idle");
 
 			for (var i = 0; i < strikes; i++)
 			{
-				var delay = i * 18;
+				var delay = i * 16;
 				var dx = world.SharedRandom.Next(-radius, radius + 1);
 				var dy = world.SharedRandom.Next(-radius, radius + 1);
 				var strikePos = targetPos + new WVec(dx, dy, 0);
 				world.AddFrameEndTask(w => w.Add(new DelayedAction(delay, () =>
 				{
 					PlayTargetAnimation(w, strikePos);
+					if (hasBolt)
+						TrySpawnEffect(w, strikePos, "wcbolt1", "idle", "effect");
 					ExecuteGenericWarhead(self, strikePos);
 				})));
 			}
@@ -734,5 +830,105 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 
 			base.Activate(order);
 		}
+	}
+
+	sealed class SelectAresChronoSourceTarget : OrderGenerator
+	{
+		readonly string order;
+		readonly SupportPowerManager manager;
+		readonly AresSuperweaponPower power;
+
+		public SelectAresChronoSourceTarget(string order, SupportPowerManager manager, AresSuperweaponPower power)
+		{
+			this.order = order;
+			this.manager = manager;
+			this.power = power;
+		}
+
+		protected override IEnumerable<Order> OrderInner(World world, CPos cell, int2 worldPixel, MouseInput mi)
+		{
+			if (mi.Button == MouseButton.Right)
+			{
+				world.CancelInputMode();
+				yield break;
+			}
+
+			if (mi.Button == MouseButton.Left)
+				world.OrderGenerator = new SelectAresChronoDestTarget(order, manager, power, cell);
+		}
+
+		protected override void Tick(World world)
+		{
+			if (!manager.Powers.ContainsKey(order))
+				world.CancelInputMode();
+		}
+
+		protected override IEnumerable<IRenderable> Render(WorldRenderer wr, World world) => Array.Empty<IRenderable>();
+		protected override IEnumerable<IRenderable> RenderAboveShroud(WorldRenderer wr, World world) => Array.Empty<IRenderable>();
+
+		protected override IEnumerable<IRenderable> RenderAnnotations(WorldRenderer wr, World world)
+		{
+			var cell = wr.Viewport.ViewToWorld(Viewport.LastMousePos);
+			var pos = world.Map.CenterOfCell(cell);
+			yield return new RangeCircleAnnotationRenderable(
+				pos, power.Info.Range, 0, Color.FromArgb(200, 80, 220, 255), 2, Color.FromArgb(60, 80, 220, 255), 1);
+		}
+
+		protected override string GetCursor(World world, CPos cell, int2 worldPixel, MouseInput mi) => power.Info.Cursor;
+	}
+
+	sealed class SelectAresChronoDestTarget : OrderGenerator
+	{
+		readonly string order;
+		readonly SupportPowerManager manager;
+		readonly AresSuperweaponPower power;
+		readonly CPos sourceCell;
+
+		public SelectAresChronoDestTarget(string order, SupportPowerManager manager, AresSuperweaponPower power, CPos sourceCell)
+		{
+			this.order = order;
+			this.manager = manager;
+			this.power = power;
+			this.sourceCell = sourceCell;
+		}
+
+		protected override IEnumerable<Order> OrderInner(World world, CPos cell, int2 worldPixel, MouseInput mi)
+		{
+			if (mi.Button == MouseButton.Right)
+			{
+				world.CancelInputMode();
+				yield break;
+			}
+
+			if (mi.Button == MouseButton.Left)
+			{
+				world.CancelInputMode();
+				yield return new Order(order, manager.Self, Target.FromCell(world, cell), false)
+				{
+					ExtraLocation = sourceCell,
+					SuppressVisualFeedback = true
+				};
+			}
+		}
+
+		protected override void Tick(World world)
+		{
+			if (!manager.Powers.ContainsKey(order))
+				world.CancelInputMode();
+		}
+
+		protected override IEnumerable<IRenderable> Render(WorldRenderer wr, World world) => Array.Empty<IRenderable>();
+		protected override IEnumerable<IRenderable> RenderAboveShroud(WorldRenderer wr, World world) => Array.Empty<IRenderable>();
+
+		protected override IEnumerable<IRenderable> RenderAnnotations(WorldRenderer wr, World world)
+		{
+			yield return new RangeCircleAnnotationRenderable(
+				world.Map.CenterOfCell(sourceCell), power.Info.Range, 0, Color.FromArgb(200, 80, 220, 255), 2, Color.FromArgb(60, 80, 220, 255), 1);
+			var destCell = wr.Viewport.ViewToWorld(Viewport.LastMousePos);
+			yield return new RangeCircleAnnotationRenderable(
+				world.Map.CenterOfCell(destCell), power.Info.Range, 0, Color.FromArgb(200, 120, 255, 160), 2, Color.FromArgb(60, 120, 255, 160), 1);
+		}
+
+		protected override string GetCursor(World world, CPos cell, int2 worldPixel, MouseInput mi) => power.Info.Cursor;
 	}
 }
