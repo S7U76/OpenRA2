@@ -85,6 +85,63 @@ namespace OpenRA.Mods.Common.Widgets
 
 		public static void FillRectWithSprite(Rectangle r, Sprite s)
 		{
+			if (r.Width <= 0 || r.Height <= 0 || s.Bounds.Width <= 0 || s.Bounds.Height <= 0)
+				return;
+
+			// Single-texel dimensions are uniform along that axis; stretch them in a single quad
+			// instead of emitting up to millions of 1px tiles per frame.
+			if (s.Bounds.Width == 1 && s.Bounds.Height == 1)
+			{
+				DrawSprite(s, new float2(r.Left, r.Top), new float2(r.Width, r.Height));
+				return;
+			}
+
+			if (s.Bounds.Width == 1)
+			{
+				var scaleY = s.Size.Y / s.Bounds.Height;
+				for (var y = (float)r.Top; y < r.Bottom; y += s.Size.Y)
+				{
+					var ss = s;
+					var dy = r.Bottom - y;
+					if (dy < s.Size.Y)
+					{
+						var h = Math.Min(s.Bounds.Height, (int)(dy / scaleY));
+						if (h <= 0)
+							break;
+
+						var rr = new Rectangle(s.Bounds.Left, s.Bounds.Top, s.Bounds.Width, h);
+						ss = new Sprite(s.Sheet, rr, s.Channel, scaleY);
+					}
+
+					DrawSprite(ss, new float2(r.Left, y), new float2(r.Width, ss.Size.Y));
+				}
+
+				return;
+			}
+
+			if (s.Bounds.Height == 1)
+			{
+				var scaleX = s.Size.X / s.Bounds.Width;
+				for (var x = (float)r.Left; x < r.Right; x += s.Size.X)
+				{
+					var ss = s;
+					var dx = r.Right - x;
+					if (dx < s.Size.X)
+					{
+						var w = Math.Min(s.Bounds.Width, (int)(dx / scaleX));
+						if (w <= 0)
+							break;
+
+						var rr = new Rectangle(s.Bounds.Left, s.Bounds.Top, w, s.Bounds.Height);
+						ss = new Sprite(s.Sheet, rr, s.Channel, scaleX);
+					}
+
+					DrawSprite(ss, new float2(x, r.Top), new float2(ss.Size.X, r.Height));
+				}
+
+				return;
+			}
+
 			var scale = s.Size.X / s.Bounds.Width;
 			for (var x = (float)r.Left; x < r.Right; x += s.Size.X)
 			{

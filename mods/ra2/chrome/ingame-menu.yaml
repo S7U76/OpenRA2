@@ -98,8 +98,9 @@ Container@RA2_GAME_CONTROLS:
 					Width: 125
 					Height: 25
 		Container@PANEL_CONTAINER:
-			Width: WINDOW_RIGHT
+			Width: WINDOW_RIGHT - 168
 			Height: WINDOW_BOTTOM
+			IgnoreMouseOver: true
 			Children:
 				Container@PANEL_TEMPLATE:
 					X: 20

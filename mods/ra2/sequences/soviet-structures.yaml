@@ -154,6 +154,7 @@ narefn:
 	Defaults:
 		Filename: ngrefn.shp
 		Offset: -13, -53, 53
+		DepthSpriteOffset: -26, 0
 	idle:
 		Filename: ngrefn.shp
 		TilesetFilenames:
@@ -524,6 +525,7 @@ nanrct:
 	Defaults:
 		Filename: ngnrct.shp
 		Offset: -12, -56, 56
+		DepthSpriteOffset: -24, 0
 	idle:
 		Filename: ngnrct.shp
 		TilesetFilenames:

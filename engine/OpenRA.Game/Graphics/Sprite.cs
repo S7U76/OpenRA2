@@ -44,11 +44,14 @@ namespace OpenRA.Graphics
 			// in rendering a line of texels that sample outside the sprite rectangle.
 			// Insetting the texture coordinates by a small fraction of a pixel avoids this
 			// with negligible impact on the 1:1 rendering case.
-			var inset = 1 / 128f;
-			Left = (Math.Min(bounds.Left, bounds.Right) + inset) / sheet.Size.Width;
-			Top = (Math.Min(bounds.Top, bounds.Bottom) + inset) / sheet.Size.Height;
-			Right = (Math.Max(bounds.Left, bounds.Right) - inset) / sheet.Size.Width;
-			Bottom = (Math.Max(bounds.Top, bounds.Bottom) - inset) / sheet.Size.Height;
+			// For 1-texel wide/tall sprites, sample the exact texel center (0.5) so stretched
+			// draws (e.g. 1x1 panel fills) never bleed into adjacent atlas pixels under linear filtering.
+			var xInset = Math.Abs(bounds.Width) == 1 ? 0.5f : 1 / 128f;
+			var yInset = Math.Abs(bounds.Height) == 1 ? 0.5f : 1 / 128f;
+			Left = (Math.Min(bounds.Left, bounds.Right) + xInset) / sheet.Size.Width;
+			Top = (Math.Min(bounds.Top, bounds.Bottom) + yInset) / sheet.Size.Height;
+			Right = (Math.Max(bounds.Left, bounds.Right) - xInset) / sheet.Size.Width;
+			Bottom = (Math.Max(bounds.Top, bounds.Bottom) - yInset) / sheet.Size.Height;
 		}
 	}
 

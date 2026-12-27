@@ -103,7 +103,6 @@
 	Locomotor@NAVAL:
 		Name: naval
 		Crushes: crate
-		TooBigToFitUnderBridge: true
 		TerrainSpeeds:
 			Water: 100
 	Locomotor@NAVAL_SMALL:
@@ -115,7 +114,6 @@
 		Name: lcraft
 		Crushes: crate
 		MoveIntoShroud: true
-		TooBigToFitUnderBridge: true
 		TerrainSpeeds:
 			Clear: 50
 			Rough: 50
@@ -131,7 +129,6 @@
 		Name: lcraft_heavy
 		Crushes: crate, infantry
 		MoveIntoShroud: true
-		TooBigToFitUnderBridge: true
 		TerrainSpeeds:
 			Clear: 50
 			Rough: 50

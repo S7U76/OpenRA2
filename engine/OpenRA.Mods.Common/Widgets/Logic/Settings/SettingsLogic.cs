@@ -180,8 +180,10 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			tab.IsHighlighted = () => activePanel == id;
 			tab.OnClick = () =>
 			{
+				if (activePanel == id)
+					return;
+
 				needsRestart |= leavePanelActions[activePanel]();
-				Game.Settings.Save();
 				activePanel = id;
 			};
 

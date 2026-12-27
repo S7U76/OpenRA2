@@ -26,7 +26,7 @@ namespace OpenRA.Mods.Common.Traits
 		public readonly float RotationSpeed = 0.12f;
 		public readonly bool UseClassicCombatAlerts = false;
 
-		public override object Create(ActorInitializer init) { return new RadarPings(this); }
+		public override object Create(ActorInitializer init) { return new RadarPings(this, init.World); }
 	}
 
 	public enum CombatRadarAlert
@@ -42,13 +42,15 @@ namespace OpenRA.Mods.Common.Traits
 	{
 		public readonly List<RadarPing> Pings = new();
 		readonly RadarPingsInfo info;
+		readonly World world;
 
 		public WPos? LastPingPosition;
 		public bool UsesClassicCombatAlerts => info.UseClassicCombatAlerts;
 
-		public RadarPings(RadarPingsInfo info)
+		public RadarPings(RadarPingsInfo info, World world = null)
 		{
 			this.info = info;
+			this.world = world;
 		}
 
 		void ITick.Tick(Actor self)
@@ -58,10 +60,36 @@ namespace OpenRA.Mods.Common.Traits
 					Pings.Remove(ping);
 		}
 
+		static int ComputeClassicSquareRadius(Map map, WPos position, int fallbackRadius)
+		{
+			if (map == null)
+				return Math.Min(fallbackRadius, 120);
+
+			var cell = map.CellContaining(position);
+			var uv = cell.ToMPos(map);
+			var bounds = map.Bounds;
+			var scale = Math.Min(140f / (2 * bounds.Width), 108f / bounds.Height);
+			var x = 2 * (uv.U - bounds.Left) + (uv.V & 1);
+			var y = uv.V - bounds.Top;
+			return Math.Max(16, (int)(scale * Math.Max(Math.Max(x, 2 * bounds.Width - x), Math.Max(y, bounds.Height - y))));
+		}
+
 		public RadarPing Add(Func<bool> isVisible, WPos position, Color color, int duration)
 		{
-			var ping = new RadarPing(isVisible, position, color, duration,
-				info.FromRadius, info.ToRadius, info.ShrinkSpeed, info.RotationSpeed);
+			RadarPing ping;
+			if (info.UseClassicCombatAlerts)
+			{
+				var radius = ComputeClassicSquareRadius(world?.Map, position, info.FromRadius);
+				ping = new RadarPing(isVisible, position, color, duration, radius, 8, 0, 0.05f)
+				{
+					UseClassicSquare = true
+				};
+			}
+			else
+			{
+				ping = new RadarPing(isVisible, position, color, duration,
+					info.FromRadius, info.ToRadius, info.ShrinkSpeed, info.RotationSpeed);
+			}
 
 			if (ping.IsVisible())
 				LastPingPosition = ping.Position;
@@ -128,6 +156,7 @@ namespace OpenRA.Mods.Common.Traits
 		public int ShrinkSpeed;
 		public float RotationSpeed;
 		internal CombatRadarAlert? CombatAlert { get; init; }
+		internal bool UseClassicSquare { get; init; }
 		internal Player Recipient { get; init; }
 
 		int radius;
@@ -156,7 +185,7 @@ namespace OpenRA.Mods.Common.Traits
 
 		public bool Tick()
 		{
-			if (CombatAlert.HasValue)
+			if (CombatAlert.HasValue || UseClassicSquare)
 			{
 				if (tick++ == 0)
 				{
@@ -204,8 +233,10 @@ namespace OpenRA.Mods.Common.Traits
 			return true;
 		}
 
-		internal bool DrawAsCombatAlert => CombatAlert.HasValue;
-		internal bool IsCombatAlertVisible => tick - combatSettledAt.GetValueOrDefault(tick) < 200;
+		internal bool DrawAsCombatAlert => CombatAlert.HasValue || UseClassicSquare;
+		internal bool IsCombatAlertVisible => CombatAlert.HasValue
+			? tick - combatSettledAt.GetValueOrDefault(tick) < 200
+			: tick - combatSettledAt.GetValueOrDefault(tick) < Duration;
 
 		internal IEnumerable<float2> CombatPoints(float2 center)
 		{
@@ -220,9 +251,14 @@ namespace OpenRA.Mods.Common.Traits
 			get
 			{
 				var level = (int)MathF.Round(128 + 127 * combatPulse);
-				return CombatAlert == CombatRadarAlert.SuperweaponDetected
-					? Color.FromArgb(level, level, 0)
-					: Color.FromArgb(level, 0, level);
+				if (CombatAlert.HasValue)
+				{
+					return CombatAlert == CombatRadarAlert.SuperweaponDetected
+						? Color.FromArgb(level, level, 0)
+						: Color.FromArgb(level, 0, level);
+				}
+
+				return Color.FromArgb(Color.A, Color.R * level / 255, Color.G * level / 255, Color.B * level / 255);
 			}
 		}
 

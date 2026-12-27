@@ -92,8 +92,9 @@ Container@RA2_MAIN_SETTINGS_PANEL:
 					RightMargin: 2
 					Background: ra2-retail-menu-button
 		Container@PANEL_CONTAINER:
-			Width: PARENT_RIGHT
+			Width: 632
 			Height: PARENT_BOTTOM
+			IgnoreMouseOver: true
 			Children:
 				Container@PANEL_TEMPLATE:
 					X: 20

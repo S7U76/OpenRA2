@@ -7059,13 +7059,9 @@ Templates:
 			1: Cliff
 				MinColor: 2E3131
 				MaxColor: 474948
-				ZOffset: -15
-				ZRamp: 0
 			2: Cliff
 				MinColor: AAA091
 				MaxColor: BEB5A8
-				ZOffset: -15
-				ZRamp: 0
 			3: Road
 				Height: 4
 				MinColor: 393B3C
@@ -7081,8 +7077,6 @@ Templates:
 			5: Cliff
 				MinColor: A19886
 				MaxColor: 67655F
-				ZOffset: -15
-				ZRamp: 0
 			6: Road
 				Height: 4
 				MinColor: 2D2F2D
@@ -7098,8 +7092,6 @@ Templates:
 			8: Cliff
 				MinColor: A69B8C
 				MaxColor: 51504C
-				ZOffset: -15
-				ZRamp: 0
 			9: Road
 				Height: 4
 				MinColor: 505150
@@ -7115,8 +7107,6 @@ Templates:
 			11: Cliff
 				MinColor: A29782
 				MaxColor: 5F5D59
-				ZOffset: -15
-				ZRamp: 0
 			12: Cliff
 				Height: 4
 				MinColor: 878177
@@ -7126,13 +7116,9 @@ Templates:
 			13: Cliff
 				MinColor: A29D95
 				MaxColor: 69655C
-				ZOffset: -15
-				ZRamp: 0
 			14: Cliff
 				MinColor: B6AD9F
 				MaxColor: BCB4A5
-				ZOffset: -15
-				ZRamp: 0
 	Template@278:
 		Categories: Bridges
 		Id: 278
@@ -7148,13 +7134,9 @@ Templates:
 			1: Cliff
 				MinColor: 2D2E2F
 				MaxColor: 464647
-				ZOffset: -15
-				ZRamp: 0
 			2: Cliff
 				MinColor: 323647
 				MaxColor: 373B52
-				ZOffset: -15
-				ZRamp: 0
 			3: Road
 				Height: 4
 				MinColor: 393B3C
@@ -7170,8 +7152,6 @@ Templates:
 			5: Cliff
 				MinColor: 2F333F
 				MaxColor: 2A2C36
-				ZOffset: -15
-				ZRamp: 0
 			6: Road
 				Height: 4
 				MinColor: 2D2F2D
@@ -7187,8 +7167,6 @@ Templates:
 			8: Cliff
 				MinColor: 323645
 				MaxColor: 36373B
-				ZOffset: -15
-				ZRamp: 0
 			9: Road
 				Height: 4
 				MinColor: 505150
@@ -7204,8 +7182,6 @@ Templates:
 			11: Cliff
 				MinColor: 363A49
 				MaxColor: 414142
-				ZOffset: -15
-				ZRamp: 0
 			12: Cliff
 				Height: 4
 				MinColor: 878177
@@ -7215,13 +7191,9 @@ Templates:
 			13: Cliff
 				MinColor: 3B3D49
 				MaxColor: 5C594F
-				ZOffset: -15
-				ZRamp: 0
 			14: Cliff
 				MinColor: 383B4E
 				MaxColor: 373B51
-				ZOffset: -15
-				ZRamp: 0
 	Template@279:
 		Categories: Bridges
 		Id: 279
@@ -7231,8 +7203,6 @@ Templates:
 			0: Cliff
 				MinColor: 000000
 				MaxColor: 000000
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				Height: 4
 				MinColor: 757371
@@ -7278,8 +7248,6 @@ Templates:
 			8: Cliff
 				MinColor: 9F9D98
 				MaxColor: 8B8C89
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				Height: 4
 				MinColor: 807E79
@@ -7325,8 +7293,6 @@ Templates:
 			5: Cliff
 				MinColor: 706F6D
 				MaxColor: 787877
-				ZOffset: -15
-				ZRamp: 0
 			6: Road
 				Height: 4
 				MinColor: 5C5C5B
@@ -7348,33 +7314,21 @@ Templates:
 			9: Cliff
 				MinColor: 6A6760
 				MaxColor: 767167
-				ZOffset: -15
-				ZRamp: 0
 			10: Cliff
 				MinColor: BBB19E
 				MaxColor: A29883
-				ZOffset: -15
-				ZRamp: 0
 			11: Cliff
 				MinColor: B2A99A
 				MaxColor: 88847C
-				ZOffset: -15
-				ZRamp: 0
 			12: Cliff
 				MinColor: AFA696
 				MaxColor: 7C7975
-				ZOffset: -15
-				ZRamp: 0
 			13: Cliff
 				MinColor: AFA495
 				MaxColor: 7C7A74
-				ZOffset: -15
-				ZRamp: 0
 			14: Cliff
 				MinColor: BAAF9C
 				MaxColor: B2A794
-				ZOffset: -15
-				ZRamp: 0
 	Template@281:
 		Categories: Bridges
 		Id: 281
@@ -7414,8 +7368,6 @@ Templates:
 			5: Cliff
 				MinColor: 535149
 				MaxColor: 777675
-				ZOffset: -15
-				ZRamp: 0
 			6: Road
 				Height: 4
 				MinColor: 5C5C5B
@@ -7437,33 +7389,21 @@ Templates:
 			9: Cliff
 				MinColor: 343434
 				MaxColor: 656258
-				ZOffset: -15
-				ZRamp: 0
 			10: Cliff
 				MinColor: 373A51
 				MaxColor: 37394B
-				ZOffset: -15
-				ZRamp: 0
 			11: Cliff
 				MinColor: 373A4F
 				MaxColor: 464647
-				ZOffset: -15
-				ZRamp: 0
 			12: Cliff
 				MinColor: 373A50
 				MaxColor: 62605E
-				ZOffset: -15
-				ZRamp: 0
 			13: Cliff
 				MinColor: 383B50
 				MaxColor: 62605E
-				ZOffset: -15
-				ZRamp: 0
 			14: Cliff
 				MinColor: 373A50
 				MaxColor: 373B4E
-				ZOffset: -15
-				ZRamp: 0
 	Template@282:
 		Categories: Bridges
 		Id: 282
@@ -7473,8 +7413,6 @@ Templates:
 			0: Cliff
 				MinColor: 000000
 				MaxColor: 000000
-				ZOffset: -15
-				ZRamp: 0
 			1: Road
 				Height: 4
 				MinColor: 5A5A5A
@@ -7496,8 +7434,6 @@ Templates:
 			4: Cliff
 				MinColor: 797772
 				MaxColor: 777572
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				Height: 4
 				MinColor: 888278
@@ -7537,13 +7473,9 @@ Templates:
 			0: Cliff
 				MinColor: 4E4E4D
 				MaxColor: 515253
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				MinColor: 373A4E
 				MaxColor: 383B52
-				ZOffset: -15
-				ZRamp: 0
 			2: Road
 				Height: 4
 				MinColor: 393C3C
@@ -7553,8 +7485,6 @@ Templates:
 			3: Cliff
 				MinColor: 343640
 				MaxColor: 41434C
-				ZOffset: -15
-				ZRamp: 0
 			4: Road
 				Height: 4
 				MinColor: 2E302E
@@ -7564,8 +7494,6 @@ Templates:
 			5: Cliff
 				MinColor: 353741
 				MaxColor: 47484B
-				ZOffset: -15
-				ZRamp: 0
 			6: Road
 				Height: 4
 				MinColor: 505150
@@ -7575,18 +7503,12 @@ Templates:
 			7: Cliff
 				MinColor: 353742
 				MaxColor: 48494C
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 7B7D80
 				MaxColor: 757676
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3A3C4C
 				MaxColor: 373B4E
-				ZOffset: -15
-				ZRamp: 0
 	Template@284:
 		Categories: Bridges
 		Id: 284
@@ -7596,13 +7518,9 @@ Templates:
 			0: Cliff
 				MinColor: 4E4E4D
 				MaxColor: 515253
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				MinColor: 373A4E
 				MaxColor: 383B52
-				ZOffset: -15
-				ZRamp: 0
 			2: Road
 				Height: 4
 				MinColor: 313435
@@ -7612,8 +7530,6 @@ Templates:
 			3: Cliff
 				MinColor: 343640
 				MaxColor: 42434C
-				ZOffset: -15
-				ZRamp: 0
 			4: Road
 				Height: 4
 				MinColor: 292B2A
@@ -7623,8 +7539,6 @@ Templates:
 			5: Cliff
 				MinColor: 353742
 				MaxColor: 47484B
-				ZOffset: -15
-				ZRamp: 0
 			6: Road
 				Height: 4
 				MinColor: 525352
@@ -7634,18 +7548,12 @@ Templates:
 			7: Cliff
 				MinColor: 353742
 				MaxColor: 49494C
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 6C6E73
 				MaxColor: 707170
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3A3D4C
 				MaxColor: 373B4E
-				ZOffset: -15
-				ZRamp: 0
 	Template@285:
 		Categories: Bridges
 		Id: 285
@@ -7655,13 +7563,9 @@ Templates:
 			0: Cliff
 				MinColor: 4C4C4B
 				MaxColor: 4D4E50
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				MinColor: 383A4F
 				MaxColor: 393B53
-				ZOffset: -15
-				ZRamp: 0
 			2: Road
 				Height: 4
 				MinColor: 3B3D3E
@@ -7671,8 +7575,6 @@ Templates:
 			3: Cliff
 				MinColor: 353641
 				MaxColor: 42434D
-				ZOffset: -15
-				ZRamp: 0
 			4: Road
 				Height: 4
 				MinColor: 2C2E2D
@@ -7682,8 +7584,6 @@ Templates:
 			5: Cliff
 				MinColor: 353742
 				MaxColor: 444548
-				ZOffset: -15
-				ZRamp: 0
 			6: Road
 				Height: 4
 				MinColor: 505150
@@ -7693,18 +7593,12 @@ Templates:
 			7: Cliff
 				MinColor: 363743
 				MaxColor: 464649
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 77797D
 				MaxColor: 6A6C6C
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3B3D4D
 				MaxColor: 383A4F
-				ZOffset: -15
-				ZRamp: 0
 	Template@286:
 		Categories: Bridges
 		Id: 286
@@ -7714,13 +7608,9 @@ Templates:
 			0: Cliff
 				MinColor: 4B4C4B
 				MaxColor: 4A4B4C
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				MinColor: 373A4E
 				MaxColor: 383B52
-				ZOffset: -15
-				ZRamp: 0
 			2: Rough
 				Height: 4
 				MinColor: 343637
@@ -7730,8 +7620,6 @@ Templates:
 			3: Cliff
 				MinColor: 343640
 				MaxColor: 41424C
-				ZOffset: -15
-				ZRamp: 0
 			4: Rough
 				Height: 4
 				MinColor: 272929
@@ -7741,8 +7629,6 @@ Templates:
 			5: Cliff
 				MinColor: 353742
 				MaxColor: 444548
-				ZOffset: -15
-				ZRamp: 0
 			6: Rough
 				Height: 4
 				MinColor: 505251
@@ -7752,18 +7638,12 @@ Templates:
 			7: Cliff
 				MinColor: 353742
 				MaxColor: 464649
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 6A6D71
 				MaxColor: 696A6A
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3A3D4C
 				MaxColor: 373B4E
-				ZOffset: -15
-				ZRamp: 0
 	Template@287:
 		Categories: Bridges
 		Id: 287
@@ -7773,13 +7653,9 @@ Templates:
 			0: Cliff
 				MinColor: 777571
 				MaxColor: 505056
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				MinColor: 373A4E
 				MaxColor: 383B52
-				ZOffset: -15
-				ZRamp: 0
 			2: Cliff
 				Height: 1
 				MinColor: 797774
@@ -7789,8 +7665,6 @@ Templates:
 			3: Cliff
 				MinColor: 343640
 				MaxColor: 3F414C
-				ZOffset: -15
-				ZRamp: 0
 			4: Cliff
 				Height: 1
 				MinColor: 7D7B77
@@ -7800,8 +7674,6 @@ Templates:
 			5: Cliff
 				MinColor: 353742
 				MaxColor: 42444D
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				Height: 1
 				MinColor: 817E7B
@@ -7811,18 +7683,12 @@ Templates:
 			7: Cliff
 				MinColor: 353742
 				MaxColor: 3A3C45
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 61636A
 				MaxColor: 696A6A
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3A3D4C
 				MaxColor: 373B4E
-				ZOffset: -15
-				ZRamp: 0
 	Template@288:
 		Categories: Bridges
 		Id: 288
@@ -7832,8 +7698,6 @@ Templates:
 			0: Cliff
 				MinColor: 686B72
 				MaxColor: 787978
-				ZOffset: -15
-				ZRamp: 0
 			1: Road
 				Height: 4
 				MinColor: 5C5C5B
@@ -7855,33 +7719,21 @@ Templates:
 			4: Cliff
 				MinColor: 4B4C4F
 				MaxColor: 636364
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				MinColor: 383B52
 				MaxColor: 393D52
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				MinColor: 3E4154
 				MaxColor: 5C5F63
-				ZOffset: -15
-				ZRamp: 0
 			7: Cliff
 				MinColor: 3E4153
 				MaxColor: 6A6B6C
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 3D3F53
 				MaxColor: 6C6D6D
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3C3F53
 				MaxColor: 3E4252
-				ZOffset: -15
-				ZRamp: 0
 	Template@289:
 		Categories: Bridges
 		Id: 289
@@ -7891,8 +7743,6 @@ Templates:
 			0: Cliff
 				MinColor: 676A71
 				MaxColor: 767776
-				ZOffset: -15
-				ZRamp: 0
 			1: Road
 				Height: 4
 				MinColor: 5A5A59
@@ -7914,33 +7764,21 @@ Templates:
 			4: Cliff
 				MinColor: 4B4C4F
 				MaxColor: 5C5D5E
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				MinColor: 373C52
 				MaxColor: 393D52
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				MinColor: 3E4154
 				MaxColor: 5B5E62
-				ZOffset: -15
-				ZRamp: 0
 			7: Cliff
 				MinColor: 3E4153
 				MaxColor: 696A6B
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 3D3F53
 				MaxColor: 696B6C
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3C3F53
 				MaxColor: 3E4252
-				ZOffset: -15
-				ZRamp: 0
 	Template@290:
 		Categories: Bridges
 		Id: 290
@@ -7950,8 +7788,6 @@ Templates:
 			0: Cliff
 				MinColor: 62656C
 				MaxColor: 5D5E5D
-				ZOffset: -15
-				ZRamp: 0
 			1: Road
 				Height: 4
 				MinColor: 474848
@@ -7973,33 +7809,21 @@ Templates:
 			4: Cliff
 				MinColor: 494A4D
 				MaxColor: 595A5B
-				ZOffset: -15
-				ZRamp: 0
 			5: Clear
 				MinColor: 383B52
 				MaxColor: 393D52
-				ZOffset: -15
-				ZRamp: 0
 			6: Clear
 				MinColor: 3E4154
 				MaxColor: 56585C
-				ZOffset: -15
-				ZRamp: 0
 			7: Clear
 				MinColor: 3E4153
 				MaxColor: 565758
-				ZOffset: -15
-				ZRamp: 0
 			8: Clear
 				MinColor: 3D3F53
 				MaxColor: 5B5C5C
-				ZOffset: -15
-				ZRamp: 0
 			9: Clear
 				MinColor: 3C3F53
 				MaxColor: 3E4252
-				ZOffset: -15
-				ZRamp: 0
 	Template@291:
 		Categories: Bridges
 		Id: 291
@@ -8009,8 +7833,6 @@ Templates:
 			0: Cliff
 				MinColor: 63666D
 				MaxColor: 626463
-				ZOffset: -15
-				ZRamp: 0
 			1: Rough
 				Height: 4
 				MinColor: 464747
@@ -8032,33 +7854,21 @@ Templates:
 			4: Cliff
 				MinColor: 4D4E51
 				MaxColor: 545657
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				MinColor: 383B52
 				MaxColor: 393D52
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				MinColor: 3E4154
 				MaxColor: 5A5C60
-				ZOffset: -15
-				ZRamp: 0
 			7: Cliff
 				MinColor: 3E4153
 				MaxColor: 5B5C5D
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 3D3F53
 				MaxColor: 5F6061
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3C3F53
 				MaxColor: 3E4252
-				ZOffset: -15
-				ZRamp: 0
 	Template@292:
 		Categories: Bridges
 		Id: 292
@@ -8068,8 +7878,6 @@ Templates:
 			0: Cliff
 				MinColor: 575B61
 				MaxColor: 82807D
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				Height: 1
 				MinColor: 94928D
@@ -8091,33 +7899,21 @@ Templates:
 			4: Cliff
 				MinColor: 494B4E
 				MaxColor: 5C5E61
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				MinColor: 353D51
 				MaxColor: 393D51
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				MinColor: 383B4E
 				MaxColor: 4B4E52
-				ZOffset: -15
-				ZRamp: 0
 			7: Cliff
 				MinColor: 373A4C
 				MaxColor: 505256
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 373A4D
 				MaxColor: 47494E
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 373B4E
 				MaxColor: 3B3D4D
-				ZOffset: -15
-				ZRamp: 0
 	Template@293:
 		Categories: Paved Roads
 		Id: 293
@@ -16664,13 +16460,9 @@ Templates:
 			1: Cliff
 				MinColor: 3F2E22
 				MaxColor: 45392D
-				ZOffset: -15
-				ZRamp: 0
 			2: Cliff
 				MinColor: 797369
 				MaxColor: A49D8F
-				ZOffset: -15
-				ZRamp: 0
 			3: Road
 				Height: 4
 				MinColor: 3E2A1C
@@ -16686,8 +16478,6 @@ Templates:
 			5: Cliff
 				MinColor: 716D64
 				MaxColor: 7B766D
-				ZOffset: -15
-				ZRamp: 0
 			6: Road
 				Height: 4
 				MinColor: 453020
@@ -16703,8 +16493,6 @@ Templates:
 			8: Cliff
 				MinColor: 6F6B65
 				MaxColor: 564E44
-				ZOffset: -15
-				ZRamp: 0
 			9: Road
 				Height: 4
 				MinColor: 553F2B
@@ -16720,8 +16508,6 @@ Templates:
 			11: Cliff
 				MinColor: A29A8B
 				MaxColor: 554C41
-				ZOffset: -15
-				ZRamp: 0
 			12: Cliff
 				Height: 4
 				MinColor: 787064
@@ -16731,13 +16517,9 @@ Templates:
 			13: Cliff
 				MinColor: A5998D
 				MaxColor: 554635
-				ZOffset: -15
-				ZRamp: 0
 			14: Cliff
 				MinColor: BFB6A8
 				MaxColor: BDB5A6
-				ZOffset: -15
-				ZRamp: 0
 	Template@911:
 		Categories: Wood Bridges
 		Id: 911
@@ -16747,8 +16529,6 @@ Templates:
 			0: Cliff
 				MinColor: 000000
 				MaxColor: 000000
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				Height: 4
 				MinColor: 5A4536
@@ -16794,8 +16574,6 @@ Templates:
 			8: Cliff
 				MinColor: 867562
 				MaxColor: 68503D
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				Height: 4
 				MinColor: 6B655F
@@ -16841,8 +16619,6 @@ Templates:
 			5: Cliff
 				MinColor: 3F4157
 				MaxColor: 3D3021
-				ZOffset: -15
-				ZRamp: 0
 			6: Road
 				Height: 4
 				MinColor: 533D2B
@@ -16864,33 +16640,21 @@ Templates:
 			9: Cliff
 				MinColor: 201F20
 				MaxColor: 3B3327
-				ZOffset: -15
-				ZRamp: 0
 			10: Cliff
 				MinColor: 404358
 				MaxColor: 404358
-				ZOffset: -15
-				ZRamp: 0
 			11: Cliff
 				MinColor: 404358
 				MaxColor: 303340
-				ZOffset: -15
-				ZRamp: 0
 			12: Cliff
 				MinColor: 404358
 				MaxColor: 2D2A29
-				ZOffset: -15
-				ZRamp: 0
 			13: Cliff
 				MinColor: 404257
 				MaxColor: 2F2C2A
-				ZOffset: -15
-				ZRamp: 0
 			14: Cliff
 				MinColor: 3F4257
 				MaxColor: 3F4255
-				ZOffset: -15
-				ZRamp: 0
 	Template@913:
 		Categories: Wood Bridges
 		Id: 913
@@ -16900,13 +16664,9 @@ Templates:
 			0: Cliff
 				MinColor: 311E13
 				MaxColor: 3C2B1F
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				MinColor: 2C2F3A
 				MaxColor: 383B4D
-				ZOffset: -15
-				ZRamp: 0
 			2: Road
 				Height: 4
 				MinColor: 4E3C2C
@@ -16916,8 +16676,6 @@ Templates:
 			3: Cliff
 				MinColor: 262830
 				MaxColor: 312D32
-				ZOffset: -15
-				ZRamp: 0
 			4: Road
 				Height: 4
 				MinColor: 4A3828
@@ -16927,8 +16685,6 @@ Templates:
 			5: Cliff
 				MinColor: 292A32
 				MaxColor: 362823
-				ZOffset: -15
-				ZRamp: 0
 			6: Road
 				Height: 4
 				MinColor: 614A34
@@ -16938,18 +16694,12 @@ Templates:
 			7: Cliff
 				MinColor: 30313C
 				MaxColor: 372822
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 473B39
 				MaxColor: 432E22
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3F3F51
 				MaxColor: 404256
-				ZOffset: -15
-				ZRamp: 0
 	Template@914:
 		Categories: Wood Bridges
 		Id: 914
@@ -16959,13 +16709,9 @@ Templates:
 			0: Cliff
 				MinColor: 2E1C11
 				MaxColor: 2E2017
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				MinColor: 2C2F3A
 				MaxColor: 383B4D
-				ZOffset: -15
-				ZRamp: 0
 			2: Road
 				Height: 4
 				MinColor: 443426
@@ -16975,8 +16721,6 @@ Templates:
 			3: Cliff
 				MinColor: 262830
 				MaxColor: 302C31
-				ZOffset: -15
-				ZRamp: 0
 			4: Road
 				Height: 4
 				MinColor: 463425
@@ -16986,8 +16730,6 @@ Templates:
 			5: Cliff
 				MinColor: 292A32
 				MaxColor: 2F231F
-				ZOffset: -15
-				ZRamp: 0
 			6: Road
 				Height: 4
 				MinColor: 5F4732
@@ -16997,18 +16739,12 @@ Templates:
 			7: Cliff
 				MinColor: 30313C
 				MaxColor: 30231E
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 473B39
 				MaxColor: 3E2B1F
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3F3F51
 				MaxColor: 404256
-				ZOffset: -15
-				ZRamp: 0
 	Template@915:
 		Categories: Wood Bridges
 		Id: 915
@@ -17018,8 +16754,6 @@ Templates:
 			0: Cliff
 				MinColor: 000000
 				MaxColor: 000000
-				ZOffset: -15
-				ZRamp: 0
 			1: Road
 				Height: 4
 				MinColor: 543C29
@@ -17041,8 +16775,6 @@ Templates:
 			4: Cliff
 				MinColor: 6C5F53
 				MaxColor: 5E4E40
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				Height: 4
 				MinColor: 837A6F
@@ -17082,8 +16814,6 @@ Templates:
 			0: Cliff
 				MinColor: 3D3437
 				MaxColor: 392619
-				ZOffset: -15
-				ZRamp: 0
 			1: Road
 				Height: 4
 				MinColor: 4B3626
@@ -17105,33 +16835,21 @@ Templates:
 			4: Cliff
 				MinColor: 272222
 				MaxColor: 37281E
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				MinColor: 3F4258
 				MaxColor: 404154
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				MinColor: 3F4256
 				MaxColor: 3D3539
-				ZOffset: -15
-				ZRamp: 0
 			7: Cliff
 				MinColor: 404357
 				MaxColor: 3C2D26
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 404357
 				MaxColor: 3A2E29
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3F4157
 				MaxColor: 3F4053
-				ZOffset: -15
-				ZRamp: 0
 	Template@917:
 		Categories: Wood Bridges
 		Id: 917
@@ -17141,8 +16859,6 @@ Templates:
 			0: Cliff
 				MinColor: 3B3236
 				MaxColor: 2B1C12
-				ZOffset: -15
-				ZRamp: 0
 			1: Road
 				Height: 4
 				MinColor: 402C1E
@@ -17164,33 +16880,21 @@ Templates:
 			4: Cliff
 				MinColor: 272222
 				MaxColor: 35261D
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				MinColor: 3F4258
 				MaxColor: 404154
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				MinColor: 3F4256
 				MaxColor: 3C3539
-				ZOffset: -15
-				ZRamp: 0
 			7: Cliff
 				MinColor: 404357
 				MaxColor: 342722
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 404357
 				MaxColor: 322724
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3F4157
 				MaxColor: 3F4053
-				ZOffset: -15
-				ZRamp: 0
 	Template@918:
 		Categories: Wood Bridges
 		Id: 918
@@ -17200,8 +16904,6 @@ Templates:
 			0: Cliff
 				MinColor: 3B3236
 				MaxColor: 2B1C12
-				ZOffset: -15
-				ZRamp: 0
 			1: Road
 				Height: 4
 				MinColor: 3F2B1D
@@ -17223,33 +16925,21 @@ Templates:
 			4: Cliff
 				MinColor: 272222
 				MaxColor: 36261D
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				MinColor: 3F4258
 				MaxColor: 404154
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				MinColor: 3F4256
 				MaxColor: 3C3539
-				ZOffset: -15
-				ZRamp: 0
 			7: Cliff
 				MinColor: 404357
 				MaxColor: 342722
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 404357
 				MaxColor: 322724
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3F4157
 				MaxColor: 3F4053
-				ZOffset: -15
-				ZRamp: 0
 	Template@919:
 		Categories: Wood Bridges
 		Id: 919
@@ -17259,13 +16949,9 @@ Templates:
 			0: Cliff
 				MinColor: 2E1C11
 				MaxColor: 2E2017
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				MinColor: 2D303B
 				MaxColor: 393C4E
-				ZOffset: -15
-				ZRamp: 0
 			2: Road
 				Height: 4
 				MinColor: 2B1E15
@@ -17275,8 +16961,6 @@ Templates:
 			3: Cliff
 				MinColor: 252831
 				MaxColor: 302C32
-				ZOffset: -15
-				ZRamp: 0
 			4: Road
 				Height: 4
 				MinColor: 3C2A1D
@@ -17286,8 +16970,6 @@ Templates:
 			5: Cliff
 				MinColor: 292A32
 				MaxColor: 2F231F
-				ZOffset: -15
-				ZRamp: 0
 			6: Road
 				Height: 4
 				MinColor: 563F2B
@@ -17297,18 +16979,12 @@ Templates:
 			7: Cliff
 				MinColor: 30313C
 				MaxColor: 30231E
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 423736
 				MaxColor: 3E2B1F
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3F4051
 				MaxColor: 404256
-				ZOffset: -15
-				ZRamp: 0
 	Template@920:
 		Categories: Wood Bridges
 		Id: 920
@@ -17318,13 +16994,9 @@ Templates:
 			0: Cliff
 				MinColor: 84837F
 				MaxColor: 6D7061
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				MinColor: 969C53
 				MaxColor: 979F4F
-				ZOffset: -15
-				ZRamp: 0
 			2: Cliff
 				Height: 1
 				MinColor: 83827C
@@ -17334,8 +17006,6 @@ Templates:
 			3: Cliff
 				MinColor: 999F56
 				MaxColor: 7E825C
-				ZOffset: -15
-				ZRamp: 0
 			4: Cliff
 				Height: 1
 				MinColor: 878782
@@ -17345,8 +17015,6 @@ Templates:
 			5: Cliff
 				MinColor: 93A066
 				MaxColor: 80926B
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				Height: 1
 				MinColor: 8B8A85
@@ -17356,18 +17024,12 @@ Templates:
 			7: Cliff
 				MinColor: 989B62
 				MaxColor: 767B56
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 979A73
 				MaxColor: 85857A
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 9EA455
 				MaxColor: 9EA54D
-				ZOffset: -15
-				ZRamp: 0
 	Template@921:
 		Categories: Wood Bridges
 		Id: 921
@@ -17377,8 +17039,6 @@ Templates:
 			0: Cliff
 				MinColor: 3D3437
 				MaxColor: 392619
-				ZOffset: -15
-				ZRamp: 0
 			1: Road
 				Height: 4
 				MinColor: 4F3A29
@@ -17400,33 +17060,21 @@ Templates:
 			4: Cliff
 				MinColor: 272222
 				MaxColor: 36271E
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				MinColor: 3F4258
 				MaxColor: 404154
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				MinColor: 3F4256
 				MaxColor: 3D3539
-				ZOffset: -15
-				ZRamp: 0
 			7: Cliff
 				MinColor: 404357
 				MaxColor: 3C2D26
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 404357
 				MaxColor: 3A2E29
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3F4157
 				MaxColor: 3F4053
-				ZOffset: -15
-				ZRamp: 0
 	Template@922:
 		Categories: Wood Bridges
 		Id: 922
@@ -17436,8 +17084,6 @@ Templates:
 			0: Cliff
 				MinColor: 3D3437
 				MaxColor: 392619
-				ZOffset: -15
-				ZRamp: 0
 			1: Road
 				Height: 4
 				MinColor: 4B3626
@@ -17459,33 +17105,21 @@ Templates:
 			4: Cliff
 				MinColor: 272222
 				MaxColor: 37281E
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				MinColor: 3F4258
 				MaxColor: 404154
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				MinColor: 3F4256
 				MaxColor: 3D3539
-				ZOffset: -15
-				ZRamp: 0
 			7: Cliff
 				MinColor: 404357
 				MaxColor: 3C2D26
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 404357
 				MaxColor: 3A2E29
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3F4157
 				MaxColor: 3F4053
-				ZOffset: -15
-				ZRamp: 0
 	Template@923:
 		Categories: Wood Bridges
 		Id: 923
@@ -17495,8 +17129,6 @@ Templates:
 			0: Cliff
 				MinColor: 3B3236
 				MaxColor: 2B1C12
-				ZOffset: -15
-				ZRamp: 0
 			1: Road
 				Height: 4
 				MinColor: 402C1E
@@ -17518,33 +17150,21 @@ Templates:
 			4: Cliff
 				MinColor: 272222
 				MaxColor: 35261D
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				MinColor: 3F4258
 				MaxColor: 404154
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				MinColor: 3F4256
 				MaxColor: 3C3539
-				ZOffset: -15
-				ZRamp: 0
 			7: Cliff
 				MinColor: 404357
 				MaxColor: 342722
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 404357
 				MaxColor: 322724
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3F4157
 				MaxColor: 3F4053
-				ZOffset: -15
-				ZRamp: 0
 	Template@924:
 		Categories: Wood Bridges
 		Id: 924
@@ -17554,8 +17174,6 @@ Templates:
 			0: Cliff
 				MinColor: 3B3236
 				MaxColor: 2B1C12
-				ZOffset: -15
-				ZRamp: 0
 			1: Road
 				Height: 4
 				MinColor: 3F2B1D
@@ -17577,33 +17195,21 @@ Templates:
 			4: Cliff
 				MinColor: 272222
 				MaxColor: 36261D
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				MinColor: 3F4258
 				MaxColor: 404154
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				MinColor: 3F4256
 				MaxColor: 3C3539
-				ZOffset: -15
-				ZRamp: 0
 			7: Cliff
 				MinColor: 404357
 				MaxColor: 342722
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 404357
 				MaxColor: 322724
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 3F4157
 				MaxColor: 3F4053
-				ZOffset: -15
-				ZRamp: 0
 	Template@925:
 		Categories: Wood Bridges
 		Id: 925
@@ -17613,8 +17219,6 @@ Templates:
 			0: Cliff
 				MinColor: 808371
 				MaxColor: 908F8A
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				Height: 1
 				MinColor: A09F9A
@@ -17636,33 +17240,21 @@ Templates:
 			4: Cliff
 				MinColor: 767561
 				MaxColor: 82846C
-				ZOffset: -15
-				ZRamp: 0
 			5: Cliff
 				MinColor: 979F4F
 				MaxColor: 999E56
-				ZOffset: -15
-				ZRamp: 0
 			6: Cliff
 				MinColor: 8C9255
 				MaxColor: 9B9D71
-				ZOffset: -15
-				ZRamp: 0
 			7: Cliff
 				MinColor: 929C57
 				MaxColor: 989B74
-				ZOffset: -15
-				ZRamp: 0
 			8: Cliff
 				MinColor: 8F9355
 				MaxColor: 868864
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				MinColor: 9EA54D
 				MaxColor: 9EA455
-				ZOffset: -15
-				ZRamp: 0
 	Template@926:
 		Categories: pave fix C
 		Id: 926
@@ -22908,8 +22500,6 @@ Templates:
 			0: Cliff
 				MinColor: 000000
 				MaxColor: 000000
-				ZOffset: -15
-				ZRamp: 0
 			1: Cliff
 				Height: 4
 				MinColor: 7C7368
@@ -22955,8 +22545,6 @@ Templates:
 			8: Cliff
 				MinColor: 6F513A
 				MaxColor: 613A22
-				ZOffset: -15
-				ZRamp: 0
 			9: Cliff
 				Height: 4
 				MinColor: 7F7C77

@@ -25,10 +25,14 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 {
 	public class RA2IngameMenuLogic : IngameMenuLogic
 	{
+		static readonly Func<Color> GetYellowColor = () => Color.Yellow;
 		readonly Widget menuWidget;
 		readonly World world;
 		readonly LabelWidget statusLabel;
 		readonly bool isSinglePlayer;
+		readonly Color disabledColor;
+		readonly Func<Color> getDisabledColor;
+		string lastStatusText;
 
 		[ObjectCreator.UseCtor]
 		public RA2IngameMenuLogic(Widget widget, ModData modData, World world, Action onExit,
@@ -38,6 +42,8 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			menuWidget = widget;
 			this.world = world;
 			isSinglePlayer = !world.LobbyInfo.GlobalSettings.Dedicated && world.LobbyInfo.NonBotClients.Count() == 1;
+			disabledColor = RA2IngameMenuStyle.DisabledColor(world);
+			getDisabledColor = () => disabledColor;
 			var content = widget.Get("INGAME_MENU");
 			statusLabel = content.GetOrNull<LabelWidget>("STATUS_LABEL");
 			var buttons = widget.Get("MENU_BUTTONS");
@@ -249,11 +255,10 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 		public override void Tick()
 		{
 			UpdateStatusText();
-			var disabledColor = RA2IngameMenuStyle.DisabledColor(world);
-			SetMenuTextColors(menuWidget, disabledColor);
+			SetMenuTextColors(menuWidget, disabledColor, getDisabledColor);
 			foreach (var child in Ui.Root.Children)
 				if (child.Id != "INGAME_ROOT" && child.Id != "RA2_CAMPAIGN_SCORE" && child.Id != "RA2_CAMPAIGN_VIDEO" && child.Id != "RA2_MATCH_SCORE")
-					SetMenuTextColors(child, disabledColor);
+					SetMenuTextColors(child, disabledColor, getDisabledColor);
 		}
 
 		void UpdateStatusText()
@@ -283,16 +288,19 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				_ => ""
 			};
 
+			if (text == lastStatusText)
+				return;
+
+			lastStatusText = text;
 			statusLabel.Text = text;
-			statusLabel.GetText = () => text;
 		}
 
-		static void SetMenuTextColors(Widget widget, Color disabledColor)
+		static void SetMenuTextColors(Widget widget, Color disabledColor, Func<Color> getDisabledColor)
 		{
 			if (widget is LabelWidget label)
 			{
 				label.TextColor = Color.Yellow;
-				label.GetColor = () => Color.Yellow;
+				label.GetColor = GetYellowColor;
 			}
 
 			if (widget is LabelWithHighlightWidget highlight)
@@ -302,8 +310,8 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			{
 				button.TextColor = Color.Yellow;
 				button.TextColorDisabled = disabledColor;
-				button.GetColor = () => Color.Yellow;
-				button.GetColorDisabled = () => disabledColor;
+				button.GetColor = GetYellowColor;
+				button.GetColorDisabled = getDisabledColor;
 			}
 
 			if (widget is TextFieldWidget field)
@@ -315,7 +323,7 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			}
 
 			foreach (var child in widget.Children)
-				SetMenuTextColors(child, disabledColor);
+				SetMenuTextColors(child, disabledColor, getDisabledColor);
 		}
 	}
 
