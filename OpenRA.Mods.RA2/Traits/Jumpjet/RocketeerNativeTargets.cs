@@ -74,15 +74,21 @@ namespace OpenRA.Mods.RA2.Traits
 			foreach (var (list, kind) in new[] { ("VehicleTypes", 1), ("AircraftTypes", 2), ("BuildingTypes", 6), ("InfantryTypes", 15) })
 				foreach (var entry in Native.Section(list)) kinds[entry.Value] = kind;
 			var buildings = AdditionalBuildings(rules).ToDictionary(a => a.Name);
+			var isExternalMod = Mods.RA2ExternalModManager.ActiveMod != null;
 			foreach (var name in NativeBuildingTargets)
 			{
 				if (kinds.ContainsKey(name))
 					continue;
 				if (!buildings.TryGetValue(name, out var actor))
+				{
+					if (isExternalMod)
+						continue;
 					throw new YamlException("Native custom building must be an additional unarmed building: " + name);
+				}
 				var section = Native.Section(name);
-				if (RocketeerTargetRules.GetInt(section, "Strength") != actor.TraitInfo<HealthInfo>().HP
-					|| !string.Equals(section.GetValue("Armor", null), actor.TraitInfo<ArmorInfo>().Type, StringComparison.OrdinalIgnoreCase))
+				if (!isExternalMod
+					&& (RocketeerTargetRules.GetInt(section, "Strength") != actor.TraitInfo<HealthInfo>().HP
+						|| !string.Equals(section.GetValue("Armor", null), actor.TraitInfo<ArmorInfo>().Type, StringComparison.OrdinalIgnoreCase)))
 					throw new YamlException("Native custom building Health/Armor differs from mod data: " + name);
 				kinds.Add(name, 6);
 			}

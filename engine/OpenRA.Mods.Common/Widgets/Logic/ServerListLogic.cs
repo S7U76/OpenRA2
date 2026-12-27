@@ -659,7 +659,8 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 						var flag = item.Get<ImageWidget>("FLAG");
 						flag.IsVisible = () => true;
 						flag.GetImageCollection = () => "flags";
-						flag.GetImageName = () => (factionInfo != null && factionInfo.Any(f => f.InternalName == o.Faction)) ? o.Faction : "Random";
+						flag.GetImageName = () => (factionInfo != null && factionInfo.Any(f => f.InternalName == o.Faction)
+							&& OpenRA.Graphics.ChromeProvider.TryGetImage("flags", o.Faction) != null) ? o.Faction : "Random";
 					}
 					else
 					{

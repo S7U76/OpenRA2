@@ -91,6 +91,36 @@ namespace OpenRA.Mods.RA2.Traits
 			return map;
 		}
 
+		public static int ResolveArmorIndex(string armorName)
+		{
+			if (string.IsNullOrWhiteSpace(armorName))
+				return 0;
+
+			var trimmed = armorName.Trim();
+			if (ArmorIndices.TryGetValue(trimmed, out var exact))
+				return exact;
+
+			// Map OpenRA2 / external-mod custom armor names onto the closest native RA2 armor slot.
+			var lower = trimmed.ToLowerInvariant();
+			if (lower.Contains("concrete") || lower.Contains("wall"))
+				return 8;
+			if (lower.Contains("steel") || lower.Contains("defense") || lower.Contains("turret"))
+				return 7;
+			if (lower.Contains("wood") || lower.Contains("struct") || lower.Contains("build"))
+				return 6;
+			if (lower.Contains("heavy") || lower.Contains("tank") || lower.Contains("super"))
+				return 5;
+			if (lower.Contains("medium") || lower.Contains("harv"))
+				return 4;
+			if (lower.Contains("light") || lower.Contains("drone") || lower.Contains("air"))
+				return 3;
+			if (lower.Contains("plate"))
+				return 2;
+			if (lower.Contains("flak"))
+				return 1;
+			return 0;
+		}
+
 		internal sealed class NativeActorData
 		{
 			internal IniSection Type;
@@ -165,7 +195,7 @@ namespace OpenRA.Mods.RA2.Traits
 			var armor = type != null
 				? type.GetValue("Armor", "none")
 				: info.TraitInfoOrDefault<ArmorInfo>()?.Type?.ToLowerInvariant() ?? "none";
-			var armorIdx = ArmorIndices.TryGetValue(armor, out var idx) ? idx : -1;
+			var armorIdx = ResolveArmorIndex(armor);
 
 			var data = new NativeActorData
 			{
@@ -611,13 +641,13 @@ namespace OpenRA.Mods.RA2.Traits
 		public double ArmorVs(string weapon, string armor) { return ArmorVs(Section(weapon), armor); }
 		public double ArmorVs(IniSection weapon, string armor)
 		{
-			var index = ArmorIndices.TryGetValue(armor, out var i) ? i : -1;
-			return ArmorVsIndex(weapon, index, armor);
+			return ArmorVsIndex(weapon, ResolveArmorIndex(armor), armor);
 		}
 
 		double ArmorVsIndex(IniSection weapon, int index, string armorName)
 		{
-			if (index < 0) throw new InvalidDataException("Unknown native armor " + armorName);
+			if (index < 0)
+				index = ResolveArmorIndex(armorName);
 			if (!weaponVersus.TryGetValue(weapon, out var values))
 			{
 				var warhead = Section(Required(weapon, "Warhead"));
@@ -635,7 +665,7 @@ namespace OpenRA.Mods.RA2.Traits
 				weaponVersus[weapon] = values;
 			}
 
-			return values[index];
+			return values[Math.Clamp(index, 0, values.Length - 1)];
 		}
 
 		public static bool InAir(Actor actor)

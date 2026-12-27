@@ -104,6 +104,10 @@ namespace OpenRA.Mods.RA2.Widgets
 				return fallbackSuffix;
 			if (HasFlag("random-" + fallbackSuffix))
 				return "random-" + fallbackSuffix;
+			if (fallbackSuffix.Equals("allies", StringComparison.OrdinalIgnoreCase) && HasFlag("america"))
+				return "america";
+			if (fallbackSuffix.Equals("soviets", StringComparison.OrdinalIgnoreCase) && HasFlag("russia"))
+				return "russia";
 
 			return "Random";
 		}

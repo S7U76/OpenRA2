@@ -118,22 +118,19 @@ namespace OpenRA.Mods.RA2.Warheads
 		{
 			if (!ReferenceEquals(weapon, rules.Weapons["20mm"]) && !ReferenceEquals(weapon, rules.Weapons["20mme"])) throw new YamlException("RocketeerSSA is restricted to20mm/20mmE.");
 			var native = RocketeerTargetRules.For(Game.ModData);
-			var armors = new[] { "none", "flak", "plate", "light", "medium", "heavy", "wood", "steel", "concrete", "special_1", "special_2" };
 			foreach (var (list, kind) in new[] { ("VehicleTypes", 1), ("AircraftTypes", 2), ("BuildingTypes", 6), ("InfantryTypes", 15) })
 				foreach (var entry in native.Section(list))
 				{
 					if (!rules.Actors.TryGetValue(entry.Value.ToLowerInvariant(), out var actor) || !actor.HasTraitInfo<IHealthInfo>()) continue;
 					var type = native.Section(entry.Value);
-					var armor = Array.FindIndex(armors, a => string.Equals(a, type.GetValue("Armor", "none"), StringComparison.OrdinalIgnoreCase));
+					var armor = RocketeerTargetRules.ResolveArmorIndex(type.GetValue("Armor", "none"));
 					bool Strong(string key) { return type.GetValue(key, "").Split(',').Any(a => string.Equals(a.Trim(), "STRONGER", StringComparison.OrdinalIgnoreCase)); }
-					if (armor < 0) throw new YamlException("Unknown native Rocketeer victim armor: " + actor.Name);
 					profiles[actor] = new Profile(kind, armor, Strong("VeteranAbilities"), Strong("EliteAbilities"));
 				}
 			foreach (var source in rules.Actors.Values.Where(a => a.HasTraitInfo<RocketeerNativeTargetsInfo>()))
 				foreach (var actor in source.TraitInfo<RocketeerNativeTargetsInfo>().AdditionalBuildings(rules))
 				{
-					var armor = Array.FindIndex(armors, a => string.Equals(a, actor.TraitInfo<ArmorInfo>().Type, StringComparison.OrdinalIgnoreCase));
-					if (armor < 0) throw new YamlException("Unknown mapped Rocketeer victim armor: " + actor.Name);
+					var armor = RocketeerTargetRules.ResolveArmorIndex(actor.TraitInfo<ArmorInfo>().Type);
 					profiles[actor] = new Profile(6, armor, false, false);
 					mapped.Add(actor);
 				}

@@ -752,7 +752,8 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 						var flag = item.Get<ImageWidget>("FLAG");
 						flag.GetImageCollection = () => "flags";
 						var factionInfo = modData.DefaultRules.Actors[SystemActors.World].TraitInfos<FactionInfo>();
-						flag.GetImageName = () => (factionInfo != null && factionInfo.Any(f => f.InternalName == o.FactionId)) ? o.FactionId : "Random";
+						flag.GetImageName = () => (factionInfo != null && factionInfo.Any(f => f.InternalName == o.FactionId)
+							&& OpenRA.Graphics.ChromeProvider.TryGetImage("flags", o.FactionId) != null) ? o.FactionId : "Random";
 
 						playerList.AddChild(item);
 					}

@@ -705,8 +705,15 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 
 		static string ResolveFlagName(string factionInternalName)
 		{
-			if (!string.IsNullOrEmpty(factionInternalName) && ChromeProvider.GetImage("flags", factionInternalName) != null)
-				return factionInternalName;
+			if (!string.IsNullOrEmpty(factionInternalName))
+			{
+				if (ChromeProvider.TryGetImage("flags", factionInternalName) != null)
+					return factionInternalName;
+
+				var mapped = RA2IngameFrameWidget.ResolveFlagImageName(factionInternalName);
+				if (!string.IsNullOrEmpty(mapped) && ChromeProvider.TryGetImage("flags", mapped) != null)
+					return mapped;
+			}
 
 			return "Random";
 		}
