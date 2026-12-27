@@ -157,7 +157,7 @@ caeast02:
 		Start: 2
 caegyp01:
 	Defaults:
-		Filename: caegyp01.shp
+		Filename: cgegyp01.shp
 		Offset: 0, -60, 60
 		DepthSprite: isodepth.shp
 	idle:
@@ -366,6 +366,7 @@ calond04:
 		Filename: calond04.shp
 		Offset: -30, -75, 75
 		DepthSprite: isodepth.shp
+		DepthSpriteOffset: -60, 0
 	idle:
 		Start: 0
 		ShadowStart: 4
@@ -376,7 +377,7 @@ calond04:
 		Start: 2
 calond05:
 	Defaults:
-		Filename: calond05.shp
+		Filename: cnlond05.shp
 		Offset: 0, -15, 15
 		DepthSprite: isodepth.shp
 	idle:
@@ -518,7 +519,7 @@ caml:
 		Filename: giicon.shp
 camorr01:
 	Defaults:
-		Filename: camorr01.shp
+		Filename: cgmorr01.shp
 		Offset: 0, -45, 45
 		DepthSprite: isodepth.shp
 	idle:
@@ -531,7 +532,7 @@ camorr01:
 		Start: 2
 camorr02:
 	Defaults:
-		Filename: camorr02.shp
+		Filename: cgmorr02.shp
 		Offset: 0, -45, 45
 		DepthSprite: isodepth.shp
 	idle:
@@ -835,15 +836,15 @@ casanf15:
 		Start: 2
 casanf16:
 	Defaults:
-		Filename: casanf16.shp
+		Filename: cnsanf16.shp
 		Offset: 0, -15, 15
 		DepthSprite: isodepth.shp
 	idle:
 		Start: 0
-		ShadowStart: 8
+		ShadowStart: 4
 	damaged-idle:
 		Start: 1
-		ShadowStart: 9
+		ShadowStart: 5
 	dead:
 		Start: 2
 casanf17:
@@ -939,7 +940,7 @@ caslab:
 		Start: 2
 casydn02:
 	Defaults:
-		Filename: casydn02.shp
+		Filename: cgsydn02.shp
 		Offset: 0, -45, 45
 		DepthSprite: isodepth.shp
 	idle:
@@ -1449,7 +1450,7 @@ lunr:
 		Length: *
 		Tick: 80
 	icon:
-		Filename: giicon.shp
+		Filename: lunricon.shp
 stln:
 	Inherits@MC: ^MindControllable
 	Defaults:

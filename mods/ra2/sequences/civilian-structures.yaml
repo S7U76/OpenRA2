@@ -67,6 +67,7 @@ cawash03:
 			SNOW: cawash03.shp
 			URBAN: cuwash03.shp
 		Offset: -15, -52, 52
+		DepthSpriteOffset: -30, 0
 
 cawash04:
 	Inherits: ^CivStructure
@@ -85,6 +86,7 @@ cawash05:
 			SNOW: cawash05.shp
 			URBAN: cuwash05.shp
 		Offset: -30, -45, 45
+		DepthSpriteOffset: -60, 0
 
 cawash06:
 	Inherits: ^CivStructure
@@ -115,6 +117,7 @@ cawash08:
 			SNOW: cawash08.shp
 			URBAN: cuwash08.shp
 		Offset: 15, -52, 52
+		DepthSpriteOffset: 30, 0
 
 cawash09:
 	Inherits: ^CivStructure
@@ -157,6 +160,7 @@ cawash13:
 			SNOW: cawash13.shp
 			URBAN: cuwash13.shp
 		Offset: 15, -52, 52
+		DepthSpriteOffset: 30, 0
 
 cawash14:
 	Inherits: ^CivStructure
@@ -169,6 +173,7 @@ cawash15:
 	Defaults:
 		Filename: cgwash15.shp
 		Offset: 15, -52, 52
+		DepthSpriteOffset: 30, 0
 
 cawash16:
 	Inherits: ^CivStructure
@@ -178,6 +183,7 @@ cawash16:
 			SNOW: cawash16.shp
 			URBAN: cuwash16.shp
 		Offset: -30, -60, 60
+		DepthSpriteOffset: -60, 0
 
 cawash17:
 	Inherits: ^CivStructure
@@ -187,6 +193,7 @@ cawash17:
 			SNOW: cawash17.shp
 			URBAN: cuwash17.shp
 		Offset: -30, -75, 75
+		DepthSpriteOffset: -60, 0
 
 cawash18:
 	Defaults:
@@ -293,6 +300,7 @@ canewy10:
 			SNOW: canewy10.shp
 			URBAN: cunewy10.shp
 		Offset: -15, -37, 37
+		DepthSpriteOffset: -30, 0
 
 canewy11:
 	Inherits: ^CivStructure
@@ -302,6 +310,7 @@ canewy11:
 			SNOW: canewy11.shp
 			URBAN: cunewy11.shp
 		Offset: -15, -37, 37
+		DepthSpriteOffset: -30, 0
 
 canewy12:
 	Inherits: ^CivStructure
@@ -311,6 +320,7 @@ canewy12:
 			SNOW: canewy12.shp
 			URBAN: cunewy12.shp
 		Offset: 15, -37, 37
+		DepthSpriteOffset: 30, 0
 
 canewy13:
 	Inherits: ^CivStructure
@@ -374,6 +384,7 @@ canewy20:
 			SNOW: canewy20.shp
 			URBAN: cunewy20.shp
 		Offset: 30, -60, 60
+		DepthSpriteOffset: 60, 0
 
 canewy21:
 	Inherits: ^CivStructure
@@ -383,6 +394,7 @@ canewy21:
 			SNOW: canewy21.shp
 			URBAN: cunewy21.shp
 		Offset: -30, -60, 60
+		DepthSpriteOffset: -60, 0
 
 caarmy01:
 	Inherits: ^CivStructureNoRubble
@@ -392,6 +404,7 @@ caarmy01:
 			SNOW: caarmy01.shp
 			URBAN: cuarmy01.shp
 		Offset: -15, -37, 37
+		DepthSpriteOffset: -30, 0
 
 caarmy02:
 	Inherits: ^CivStructureNoRubble
@@ -736,6 +749,7 @@ camiam01:
 			SNOW: camiam01.shp
 			URBAN: cumiam01.shp
 		Offset: -30, -45, 45
+		DepthSpriteOffset: -60, 0
 
 camiam02:
 	Inherits: ^CivStructure
@@ -745,6 +759,7 @@ camiam02:
 			SNOW: camiam02.shp
 			URBAN: cumiam02.shp
 		Offset: -30, -45, 45
+		DepthSpriteOffset: -60, 0
 
 camiam03:
 	Inherits: ^CivStructure
@@ -754,6 +769,7 @@ camiam03:
 			SNOW: camiam03.shp
 			URBAN: cumiam03.shp
 		Offset: 15, -37, 37
+		DepthSpriteOffset: 30, 0
 
 camiam04:
 	Inherits: ^CivStructureNoRubble
@@ -772,6 +788,7 @@ camiam05:
 			SNOW: camiam05.shp
 			URBAN: cumiam05.shp
 		Offset: 15, -52, 52
+		DepthSpriteOffset: 30, 0
 
 camiam06:
 	Inherits: ^CivStructure
@@ -799,6 +816,7 @@ camiam08:
 			SNOW: camiam08.shp
 			URBAN: cumiam08.shp
 		Offset: -30, -30, 30
+		DepthSpriteOffset: -60, 0
 
 castrt01:
 	Defaults:
@@ -849,6 +867,7 @@ camex01:
 			SNOW: camex01.shp
 			URBAN: cumex01.shp
 		Offset: -15, -37, 37
+		DepthSpriteOffset: -30, 0
 
 camex02:
 	Inherits: ^CivStructure
@@ -858,6 +877,7 @@ camex02:
 			SNOW: camex02.shp
 			URBAN: cumex02.shp
 		Offset: -30, -75, 75
+		DepthSpriteOffset: -60, 0
 
 camex03:
 	Inherits: ^CivStructure
@@ -917,6 +937,7 @@ castl04:
 	Defaults:
 		Filename: cgstl04.shp
 		Offset: 60, -60, 60
+		DepthSpriteOffset: 120, 0
 
 castl05a:
 	Inherits: ^CivStructure
@@ -998,6 +1019,7 @@ cacolo01:
 			SNOW: cacolo01.shp
 			URBAN: cucolo01.shp
 		Offset: -30, -60, 60
+		DepthSpriteOffset: -60, 0
 
 caind01:
 	Inherits: ^CivStructure
@@ -1016,6 +1038,7 @@ calab:
 			SNOW: calab.shp
 			URBAN: culab.shp
 		Offset: 15, -52, 52
+		DepthSpriteOffset: 30, 0
 
 cagas01:
 	Inherits: ^CivStructure
@@ -1034,6 +1057,7 @@ cahse01:
 			SNOW: cahse01.shp
 			URBAN: cuhse01.shp
 		Offset: -15, -37, 37
+		DepthSpriteOffset: -30, 0
 
 cahse02:
 	Inherits: ^CivStructure
@@ -1043,6 +1067,7 @@ cahse02:
 			SNOW: cahse02.shp
 			URBAN: cuhse02.shp
 		Offset: -15, -37, 37
+		DepthSpriteOffset: -30, 0
 
 cahse03:
 	Inherits: ^CivStructure
@@ -1052,6 +1077,7 @@ cahse03:
 			SNOW: cahse03.shp
 			URBAN: cuhse03.shp
 		Offset: 15, -52, 52
+		DepthSpriteOffset: 30, 0
 
 cahse04:
 	Inherits: ^CivStructure
@@ -1061,6 +1087,7 @@ cahse04:
 			SNOW: cahse04.shp
 			URBAN: cuhse04.shp
 		Offset: -15, -37, 37
+		DepthSpriteOffset: -30, 0
 
 cahse05:
 	Inherits: ^CivStructure
@@ -1070,6 +1097,7 @@ cahse05:
 			SNOW: cahse05.shp
 			URBAN: cuhse05.shp
 		Offset: 15, -22, 22
+		DepthSpriteOffset: 30, 0
 
 cahse06:
 	Inherits: ^CivStructure
@@ -1079,6 +1107,7 @@ cahse06:
 			SNOW: cahse06.shp
 			URBAN: cuhse06.shp
 		Offset: -15, -22, 22
+		DepthSpriteOffset: -30, 0
 
 cahse07:
 	Inherits: ^CivStructure
@@ -1088,6 +1117,7 @@ cahse07:
 			SNOW: cahse07.shp
 			URBAN: cuhse07.shp
 		Offset: 15, -37, 37
+		DepthSpriteOffset: 30, 0
 
 cawt01:
 	Defaults:
@@ -1196,6 +1226,7 @@ carus03:
 			SNOW: carus03.shp
 			URBAN: curus03.shp
 		Offset: 45, -52, 52
+		DepthSpriteOffset: 90, 0
 
 carus04:
 	Inherits: ^CivStructure
@@ -1250,6 +1281,7 @@ carus09:
 			SNOW: carus09.shp
 			URBAN: curus09.shp
 		Offset: -15, -22, 22
+		DepthSpriteOffset: -30, 0
 
 carus10:
 	Inherits: ^CivStructure
@@ -1259,6 +1291,7 @@ carus10:
 			SNOW: carus10.shp
 			URBAN: curus10.shp
 		Offset: -15, -22, 22
+		DepthSpriteOffset: -30, 0
 
 carus11:
 	Inherits: ^CivStructure
@@ -1268,6 +1301,7 @@ carus11:
 			SNOW: carus11.shp
 			URBAN: curus11.shp
 		Offset: -15, -22, 22
+		DepthSpriteOffset: -30, 0
 
 cachig01:
 	Inherits: ^CivStructure
@@ -1277,6 +1311,7 @@ cachig01:
 			SNOW: cachig01.shp
 			URBAN: cuchig01.shp
 		Offset: -15, -37, 37
+		DepthSpriteOffset: -30, 0
 
 cachig02:
 	Inherits: ^CivStructure
@@ -1286,6 +1321,7 @@ cachig02:
 			SNOW: cachig02.shp
 			URBAN: cuchig02.shp
 		Offset: 15, -37, 37
+		DepthSpriteOffset: 30, 0
 
 cachig03:
 	Inherits: ^CivStructure
@@ -1295,6 +1331,7 @@ cachig03:
 			SNOW: cachig03.shp
 			URBAN: cuchig03.shp
 		Offset: -15, -37, 37
+		DepthSpriteOffset: -30, 0
 
 cachig04:
 	Inherits: ^CivStructure
@@ -1397,6 +1434,7 @@ catexs08:
 			SNOW: catexs08.shp
 			URBAN: cutexs08.shp
 		Offset: 15, -37, 37
+		DepthSpriteOffset: 30, 0
 
 canwy05:
 	Inherits: ^CivStructure
@@ -1415,6 +1453,7 @@ canwy09:
 			SNOW: canwy09.shp
 			URBAN: cunwy09.shp
 		Offset: 15, -37, 37
+		DepthSpriteOffset: 30, 0
 
 canwy22:
 	Inherits: ^CivStructure
@@ -1433,6 +1472,7 @@ canwy23:
 			SNOW: canwy23.shp
 			URBAN: cunwy23.shp
 		Offset: -15, -37, 37
+		DepthSpriteOffset: -30, 0
 
 canwy24:
 	Inherits: ^CivStructure
@@ -1460,6 +1500,7 @@ canwy26:
 			SNOW: canwy26.shp
 			URBAN: cunwy26.shp
 		Offset: -30, -60, 60
+		DepthSpriteOffset: -60, 0
 
 camov01:
 	Inherits: ^CivStructureNoRubble
@@ -1469,6 +1510,7 @@ camov01:
 			SNOW: camov01.shp
 			URBAN: cumov01.shp
 		Offset: 45, -37, 37
+		DepthSpriteOffset: 90, 0
 	idle-overlay:
 		TilesetFilenames:
 			TEMPERATE: ctmov01_a.shp
@@ -1523,6 +1565,7 @@ capars02:
 			SNOW: capars02.shp
 			URBAN: cupars02.shp
 		Offset: -30, -75, 75
+		DepthSpriteOffset: -60, 0
 
 capars04:
 	Inherits: ^CivStructure
@@ -1568,6 +1611,7 @@ capars08:
 			SNOW: capars08.shp
 			URBAN: cupars08.shp
 		Offset: -30, -75, 75
+		DepthSpriteOffset: -60, 0
 
 capars09:
 	Inherits: ^CivStructure
@@ -1577,6 +1621,7 @@ capars09:
 			SNOW: capars09.shp
 			URBAN: cupars09.shp
 		Offset: -30, -75, 75
+		DepthSpriteOffset: -60, 0
 
 capars10:
 	Inherits: ^CivStructure
@@ -1586,12 +1631,14 @@ capars10:
 			SNOW: capars10.shp
 			URBAN: cupars10.shp
 		Offset: -15, -52, 75
+		DepthSpriteOffset: -30, 0
 
 capars11:
 	Inherits: ^CivStructure
 	Defaults:
 		Filename: cgpars11.shp
 		Offset: 15, -52, 75
+		DepthSpriteOffset: 30, 0
 
 capars12:
 	Inherits: ^CivStructure
@@ -1601,6 +1648,7 @@ capars12:
 			SNOW: capars12.shp
 			URBAN: cupars12.shp
 		Offset: 30, -60, 75
+		DepthSpriteOffset: 60, 0
 
 capars13:
 	Inherits: ^CivStructure
@@ -1610,6 +1658,7 @@ capars13:
 			SNOW: capars13.shp
 			URBAN: cupars13.shp
 		Offset: 15, -52, 52
+		DepthSpriteOffset: 30, 0
 
 capars14:
 	Inherits: ^CivStructure
@@ -1619,6 +1668,7 @@ capars14:
 			SNOW: capars14.shp
 			URBAN: cupars14.shp
 		Offset: -15, -52, 52
+		DepthSpriteOffset: -30, 0
 
 cats01:
 	Inherits: ^CivStructureNoRubble
@@ -1672,6 +1722,7 @@ caeur04:
 			SNOW: caeur04.shp
 			URBAN: cueur04.shp
 		Offset: -15, -52, 52
+		DepthSpriteOffset: -30, 0
 
 caprs03:
 	Inherits: ^CivStructure
@@ -1681,6 +1732,7 @@ caprs03:
 			SNOW: caprs03.shp
 			URBAN: cuprs03.shp
 		Offset: -30, -75, 75
+		DepthSpriteOffset: -60, 0
 
 caswst01:
 	Inherits: ^CivStructure
@@ -1690,6 +1742,7 @@ caswst01:
 			SNOW: caswst01.shp
 			URBAN: cuswst01.shp
 		Offset: 15, -37, 37
+		DepthSpriteOffset: 30, 0
 
 galite:
 	Defaults:
@@ -1715,6 +1768,7 @@ cacity02:
 	Defaults:
 		Filename: cacity02.shp
 		Offset: -15, -67, 67
+		DepthSpriteOffset: -30, 0
 	idle:
 		ShadowStart: 3
 

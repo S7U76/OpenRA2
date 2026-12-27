@@ -68,6 +68,12 @@ namespace OpenRA.Mods.Common.Traits
 		[Desc("Cursor to display when unable to unload the passengers.")]
 		public readonly string UnloadBlockedCursor = "deploy-blocked";
 
+		[Desc("Allow players to garrison this building while it is owned by a non-combatant neutral player, transferring ownership while occupied.")]
+		public readonly bool AllowNeutralGarrison = false;
+
+		[Desc("Actor types forbidden from entering this transport/garrison.")]
+		public readonly HashSet<string> DisallowedPassengers = new();
+
 		[GrantedConditionReference]
 		[Desc("The condition to grant to self while waiting for cargo to load.")]
 		public readonly string LoadingCondition = null;
@@ -106,6 +112,7 @@ namespace OpenRA.Mods.Common.Traits
 		int totalWeight = 0;
 		int reservedWeight = 0;
 		Aircraft aircraft;
+		Player originalNeutralOwner;
 		int loadingToken = Actor.InvalidConditionToken;
 		readonly Stack<int> loadedTokens = new();
 		bool takeOffAfterLoad;
@@ -254,6 +261,12 @@ namespace OpenRA.Mods.Common.Traits
 			if (a == null || a.IsDead)
 				return true;
 
+			if (Info.DisallowedPassengers.Count > 0 && Info.DisallowedPassengers.Contains(a.Info.Name))
+				return true;
+
+			if (Info.AllowNeutralGarrison && !self.Owner.IsAlliedWith(a.Owner) && (!self.Owner.NonCombatant || !IsEmpty()))
+				return true;
+
 			if (a.IsConditionActive("invulnerability") || self.IsConditionActive("invulnerability"))
 				return true;
 
@@ -386,6 +399,13 @@ namespace OpenRA.Mods.Common.Traits
 			if (loadedTokens.Count > 0)
 				self.RevokeCondition(loadedTokens.Pop());
 
+			if (Info.AllowNeutralGarrison && cargo.Count == 0 && originalNeutralOwner != null && !self.IsDead)
+			{
+				var neutralOwner = originalNeutralOwner;
+				originalNeutralOwner = null;
+				self.ChangeOwner(neutralOwner);
+			}
+
 			return passenger;
 		}
 
@@ -403,6 +423,12 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			if (IsBlockedFromLoading(a))
 				return;
+
+			if (Info.AllowNeutralGarrison && cargo.Count == 0 && self.Owner != a.Owner && self.Owner.NonCombatant)
+			{
+				originalNeutralOwner = self.Owner;
+				self.ChangeOwner(a.Owner);
+			}
 
 			cargo.Add(a);
 			var w = GetWeight(a);

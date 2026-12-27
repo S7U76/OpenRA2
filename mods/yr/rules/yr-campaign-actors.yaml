@@ -72,6 +72,9 @@ cabarr02:
 
 cabunk03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 8
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Bunker
@@ -87,6 +90,9 @@ cabunk03:
 
 cabunk04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 8
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Bunker
@@ -153,6 +159,7 @@ caegyp01:
 
 caegyp02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Tooltip:
 		Name: Pyramid
@@ -228,6 +235,7 @@ caegyp06:
 
 cala01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Building
@@ -258,6 +266,7 @@ cala03:
 
 cala04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Tooltip:
 		Name: Hollywood Bowl
@@ -273,6 +282,7 @@ cala04:
 
 cala05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Tooltip:
 		Name: LAX
@@ -288,6 +298,7 @@ cala05:
 
 cala06:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x3Shape
 	Tooltip:
 		Name: LAX Control Tower
@@ -303,6 +314,7 @@ cala06:
 
 cala07:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Movie Theater
@@ -318,6 +330,7 @@ cala07:
 
 cala08:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x2Shape
 	Tooltip:
 		Name: Car Dealership
@@ -333,6 +346,7 @@ cala08:
 
 cala09:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Convenience Store
@@ -408,6 +422,7 @@ cala13:
 
 cala14:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Mini Mall
@@ -423,6 +438,7 @@ cala14:
 
 cala15:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Mini Mall
@@ -452,6 +468,7 @@ calit01e:
 
 calond01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x3Shape
 	Tooltip:
 		Name: Building
@@ -467,6 +484,7 @@ calond01:
 
 calond03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x3Shape
 	Tooltip:
 		Name: Building
@@ -482,6 +500,7 @@ calond03:
 
 calond04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^6x4Shape
 	Tooltip:
 		Name: British Parliament
@@ -497,6 +516,7 @@ calond04:
 
 calond05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Tooltip:
 		Name: Big Ben
 	Building:
@@ -511,6 +531,7 @@ calond05:
 
 calond06:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Tooltip:
 		Name: Tower of London
@@ -583,6 +604,7 @@ caml:
 
 camorr01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Building
@@ -598,6 +620,7 @@ camorr01:
 
 camorr02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Building
@@ -613,6 +636,7 @@ camorr02:
 
 camorr03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Building
@@ -628,6 +652,7 @@ camorr03:
 
 camorr04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Building
@@ -643,6 +668,7 @@ camorr04:
 
 camorr05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Building
@@ -658,6 +684,7 @@ camorr05:
 
 camorr06:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Rick's Place
@@ -673,6 +700,7 @@ camorr06:
 
 camorr07:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Building
@@ -688,6 +716,7 @@ camorr07:
 
 camorr08:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Building
@@ -703,6 +732,7 @@ camorr08:
 
 camorr09:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Building
@@ -718,6 +748,7 @@ camorr09:
 
 camorr10:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Building
@@ -803,6 +834,7 @@ capol01s:
 
 casanf01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x3Shape
 	Tooltip:
 		Name: Building
@@ -818,6 +850,7 @@ casanf01:
 
 casanf02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Building
@@ -833,6 +866,7 @@ casanf02:
 
 casanf03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x3Shape
 	Tooltip:
 		Name: Building
@@ -863,6 +897,7 @@ casanf04:
 
 casanf05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^6x4Shape
 	Tooltip:
 		Name: Alcatraz
@@ -878,6 +913,7 @@ casanf05:
 
 casanf06:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x2Shape
 	Tooltip:
 		Name: Building
@@ -893,6 +929,7 @@ casanf06:
 
 casanf07:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x2Shape
 	Tooltip:
 		Name: Building
@@ -908,6 +945,7 @@ casanf07:
 
 casanf08:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Building
@@ -1041,6 +1079,7 @@ casanf16:
 
 casanf17:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Building
@@ -1056,6 +1095,7 @@ casanf17:
 
 casanf18:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x5Shape
 	Tooltip:
 		Name: Building
@@ -1071,6 +1111,7 @@ casanf18:
 
 caseat01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Seattle Space Needle
@@ -1086,6 +1127,7 @@ caseat01:
 
 caseat02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Tooltip:
 		Name: MassiveSoft Campus
@@ -1146,6 +1188,7 @@ caslab:
 
 casydn02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: McRoo Burger
@@ -1161,6 +1204,7 @@ casydn02:
 
 casydn03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^6x4Shape
 	Tooltip:
 		Name: Sydney Opera House
@@ -1206,6 +1250,7 @@ catime02:
 
 catran01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Crypt
@@ -1221,6 +1266,7 @@ catran01:
 
 catran02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Crypt
@@ -1450,12 +1496,27 @@ jeep:
 
 lunr:
 	Inherits: jumpjet
-	-Buildable:
 	-RocketeerNativeTargets:
+	Buildable:
+		Queue: Infantry
+		BuildPaletteOrder: 50
+		Prerequisites: ~nahand, ~disabled
+		TechLevel: 11
+		Description: Lunar Soviet cosmonaut armed with a laser.\n  Strong vs Infantry, Aircraft
+	Valued:
+		Cost: 600
 	Tooltip:
 		Name: Cosmonaut
 	Health:
 		HP: 125
+	RocketeerArmament@primary:
+		Weapon: LunarLaser
+		RequiresCondition: !rank-elite
+	RocketeerArmament@elite:
+		Weapon: LunarLaserE
+		RequiresCondition: rank-elite
+	Voiced:
+		VoiceSet: CosmonautVoice
 	RenderSprites:
 		Image: lunr
 

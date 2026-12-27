@@ -23,6 +23,9 @@ cafncp:
 
 cahse01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Inherits@shape: ^3x2Shape
 	RevealsShroud:
 		Range: 6c0
@@ -50,6 +53,9 @@ cahse01.rubble:
 
 cahse02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Inherits@shape: ^3x2Shape
 	RevealsShroud:
 		Range: 6c0
@@ -74,6 +80,9 @@ cahse02.rubble:
 
 cahse03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Inherits@shape: ^3x4Shape
 	RevealsShroud:
 		Range: 6c0
@@ -98,6 +107,9 @@ cahse03.rubble:
 
 cahse04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Inherits@shape: ^3x2Shape
 	RevealsShroud:
 		Range: 6c0
@@ -122,6 +134,9 @@ cahse04.rubble:
 
 cahse05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Inherits@shape: ^1x2Shape
 	RevealsShroud:
 		Range: 6c0
@@ -149,6 +164,9 @@ cahse05.rubble:
 
 cahse06:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Inherits@shape: ^2x1Shape
 	RevealsShroud:
 		Range: 6c0
@@ -176,6 +194,9 @@ cahse06.rubble:
 
 cahse07:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Inherits@shape: ^2x3Shape
 	RevealsShroud:
 		Range: 6c0
@@ -241,6 +262,9 @@ cats01:
 
 cabarn02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Barn
@@ -292,6 +316,7 @@ cawash01.rubble:
 
 cawash03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x3Shape
 	Building:
 		Footprint: xxxx xxxx xxxx
@@ -323,6 +348,7 @@ cawash03.rubble:
 
 cawash04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Building:
 		Footprint: xxxx xxxx xxxx xxxx
@@ -354,6 +380,7 @@ cawash04.rubble:
 
 cawash05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x2Shape
 	Building:
 		Footprint: xxxx xxxx
@@ -385,6 +412,7 @@ cawash05.rubble:
 
 cawash06:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Armor:
 		Type: Steel
@@ -413,6 +441,7 @@ cawash06.rubble:
 
 cawash07:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Building:
 		Footprint: xxx xxx xxx
@@ -442,6 +471,7 @@ cawash07.rubble:
 
 cawash08:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x4Shape
 	Armor:
 		Type: Steel
@@ -471,6 +501,7 @@ cawash08.rubble:
 
 cawash09:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Building:
 		Footprint: xxx xxx xxx
@@ -502,6 +533,7 @@ cawash09.rubble:
 
 cawash10:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Building:
 		Footprint: xxxx xxxx xxxx xxxx
@@ -533,6 +565,7 @@ cawash10.rubble:
 
 cawash11:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Building:
 		Footprint: xxxx xxxx xxxx xxxx
@@ -564,6 +597,7 @@ cawash11.rubble:
 
 cawsh12:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Building:
 		Footprint: xxx xxx xxx
@@ -576,34 +610,14 @@ cawsh12:
 		Type: Concrete
 	RevealsShroud:
 		Range: 6c0
-	Turreted:
-		TurnSpeed: 1023
-	BodyOrientation:
-		QuantizedFacings: 8
 	Cargo:
-		Types: Infantry
 		MaxWeight: 5
-	AttackGarrisoned:
-		Voice: Attack
-		Armaments: M1Carbine
-		PortOffsets: 384,0,128, 224,-341,128, -224,-341,128, -384,0,128, -224,341,128, 224,341,128
-		PortYaws: 0, 176, 341, 512, 682, 853
-		PortCones: 86, 86, 86, 86, 86, 86
 	IsometricSelectable:
 		Height: 165
 	SpawnActorOnDeath:
 		Actor: cawsh12.rubble
 	MapEditorData:
 		ExcludeTilesets: SNOW
-	WithCargoPipsDecoration:
-		Position: BottomLeft
-		RequiresSelection: true
-		Palette: pips
-		CustomPipSequences:
-			blue: pip-blue
-			yellow: pip-yellow
-			green: pip-green
-			red: pip-red
 	RA2DeathDebris:
 		Weapons: DeathDebrisDBRI-WM1, DeathDebrisDBRI-WM2, DeathDebrisDBRI-WM3, DeathDebrisDBRI-WM4, DeathDebrisDBRI-WM5, DeathDebrisDBRI-WM6
 		Pieces: 5, 15
@@ -619,6 +633,7 @@ cawsh12.rubble:
 
 cawash13:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x4Shape
 	Armor:
 		Type: Steel
@@ -739,6 +754,7 @@ cawash16.rubble:
 
 cawash17:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^6x4Shape
 	Tooltip:
 		Name: Smithsonian Natural History Museum
@@ -831,6 +847,7 @@ cawash19.rubble:
 
 canewy01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Building:
 		Footprint: xxxx xxxx xxxx xxxx
@@ -891,6 +908,7 @@ canewy04.rubble:
 
 canewy05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: World Trade Center
@@ -910,6 +928,7 @@ canewy05:
 
 canewy06:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -941,6 +960,7 @@ canewy06.rubble:
 
 canewy07:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -972,6 +992,7 @@ canewy07.rubble:
 
 canewy08:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -1003,6 +1024,7 @@ canewy08.rubble:
 
 canewy10:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x2Shape
 	Armor:
 		Type: Steel
@@ -1034,6 +1056,7 @@ canewy10.rubble:
 
 canewy11:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x2Shape
 	Armor:
 		Type: Steel
@@ -1065,6 +1088,7 @@ canewy11.rubble:
 
 canewy12:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x3Shape
 	Armor:
 		Type: Steel
@@ -1096,6 +1120,7 @@ canewy12.rubble:
 
 canewy13:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -1127,6 +1152,7 @@ canewy13.rubble:
 
 canewy14:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -1158,6 +1184,7 @@ canewy14.rubble:
 
 canewy15:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -1189,6 +1216,7 @@ canewy15.rubble:
 
 canewy16:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x2Shape
 	Armor:
 		Type: Steel
@@ -1220,6 +1248,7 @@ canewy16.rubble:
 
 canewy17:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x2Shape
 	Armor:
 		Type: Steel
@@ -1251,6 +1280,7 @@ canewy17.rubble:
 
 canewy18:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x2Shape
 	Armor:
 		Type: Steel
@@ -1282,6 +1312,7 @@ canewy18.rubble:
 
 canewy20:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x5Shape
 	Tooltip:
 		Name: Warehouse
@@ -1313,6 +1344,7 @@ canewy20.rubble:
 
 canewy21:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^5x3Shape
 	Tooltip:
 		Name: Warehouse
@@ -1344,6 +1376,7 @@ canewy21.rubble:
 
 caswst01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x3Shape
 	Tooltip:
 		Name: Southwest Building
@@ -1377,6 +1410,9 @@ caswst01.rubble:
 
 caarmy01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 8
 	Inherits@shape: ^3x2Shape
 	Building:
 		Footprint: xxx xxx
@@ -1390,6 +1426,9 @@ caarmy01:
 
 caarmy02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 4
 	Tooltip:
 		Name: Army Tent
 	RevealsShroud:
@@ -1399,6 +1438,9 @@ caarmy02:
 
 caarmy03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 4
 	Tooltip:
 		Name: Army Tent
 	RevealsShroud:
@@ -1408,6 +1450,9 @@ caarmy03:
 
 caarmy04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 4
 	Tooltip:
 		Name: Army Tent
 	RevealsShroud:
@@ -1417,6 +1462,7 @@ caarmy04:
 
 cawa2a:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Valued:
 		Cost: 2000
@@ -1448,6 +1494,7 @@ cawa2a.rubble:
 
 cawa2b:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Valued:
 		Cost: 2000
@@ -1479,6 +1526,7 @@ cawa2b.rubble:
 
 cawa2c:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Valued:
 		Cost: 2000
@@ -1510,6 +1558,7 @@ cawa2c.rubble:
 
 cawa2d:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Valued:
 		Cost: 2000
@@ -1541,6 +1590,9 @@ cawa2d.rubble:
 
 cafarm01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 6
 	Inherits@shape: ^2x2Shape
 	Building:
 		Footprint: xx xx
@@ -1581,6 +1633,9 @@ cafarm02.rubble:
 
 cafarm06:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Lighthouse
@@ -1693,6 +1748,7 @@ cacolo01.rubble:
 
 caind01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Building:
 		Footprint: xxxx xxxx xxxx xxxx
@@ -1724,6 +1780,7 @@ caind01.rubble:
 
 calab:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x4Shape
 	Building:
 		Footprint: xxx xxx xxx xxx
@@ -1752,6 +1809,7 @@ calab.rubble:
 
 cagas01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Building:
 		Footprint: xxx xxx xxx
@@ -1806,6 +1864,7 @@ galite:
 
 cacity01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Armor:
 		Type: Steel
@@ -1826,6 +1885,7 @@ cacity01:
 
 cacity02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^5x4Shape
 	Armor:
 		Type: Steel
@@ -1846,6 +1906,7 @@ cacity02:
 
 cacity03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -1866,6 +1927,7 @@ cacity03:
 
 cacity04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Armor:
 		Type: Steel
@@ -1911,6 +1973,7 @@ city05:
 
 catech01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
 		Name: Communications Center
@@ -1944,6 +2007,7 @@ catech01.rubble:
 
 catexs01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x2Shape
 	Armor:
 		Type: Steel
@@ -1975,6 +2039,7 @@ catexs01.rubble:
 
 catexs02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Tooltip:
 		Name: Alamo
@@ -2008,6 +2073,7 @@ catexs02.rubble:
 
 catexs03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -2039,6 +2105,7 @@ catexs03.rubble:
 
 catexs04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -2070,6 +2137,7 @@ catexs04.rubble:
 
 catexs05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -2101,6 +2169,7 @@ catexs05.rubble:
 
 catexs06:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -2132,6 +2201,7 @@ catexs06.rubble:
 
 catexs07:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -2163,6 +2233,7 @@ catexs07.rubble:
 
 catexs08:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x3Shape
 	Armor:
 		Type: Steel
@@ -2225,6 +2296,7 @@ capars01.rubble:
 
 capars02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^6x4Shape
 	Armor:
 		Type: Steel
@@ -2256,6 +2328,9 @@ capars02.rubble:
 
 capars04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 6
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -2287,6 +2362,9 @@ capars04.rubble:
 
 capars05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 6
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -2318,6 +2396,9 @@ capars05.rubble:
 
 capars06:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 6
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -2360,6 +2441,7 @@ capars07:
 
 capars08:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^6x4Shape
 	Armor:
 		Type: Steel
@@ -2391,6 +2473,7 @@ capars08.rubble:
 
 capars09:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^6x4Shape
 	Armor:
 		Type: Steel
@@ -2422,6 +2505,7 @@ capars09.rubble:
 
 capars10:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x3Shape
 	Tooltip:
 		Name: Bistro
@@ -2486,6 +2570,7 @@ capars11.rubble:
 
 capars12:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x5Shape
 	Tooltip:
 		Name: Notre Dame
@@ -2519,6 +2604,7 @@ capars12.rubble:
 
 capars13:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x4Shape
 	Tooltip:
 		Name: Bistro
@@ -2552,6 +2638,7 @@ capars13.rubble:
 
 capars14:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x3Shape
 	Tooltip:
 		Name: Bistro
@@ -2585,6 +2672,7 @@ capars14.rubble:
 
 cafrma:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Farmhouse
@@ -2603,6 +2691,9 @@ cafrma:
 
 cafrmb:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 1
 	Tooltip:
 		Name: Outhouse
 	RevealsShroud:
@@ -2617,6 +2708,7 @@ cafrmb:
 
 caprs03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^6x4Shape
 	Tooltip:
 		Name: Louvre
@@ -2670,6 +2762,7 @@ cagard01:
 
 carus01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Tooltip:
 		Name: St. Basil's Cathedral
@@ -2749,6 +2842,7 @@ carus02b.rubble:
 
 carus02g:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Tooltip:
 		Name: Kremlin Wall Clock Tower
 	Armor:
@@ -2771,6 +2865,7 @@ carus02g.rubble:
 
 carus03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x5Shape
 	Tooltip:
 		Name: Kremlin Palace
@@ -2802,6 +2897,9 @@ carus03.rubble:
 
 carus04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 8
 	Inherits@shape: ^4x4Shape
 	Armor:
 		Type: Steel
@@ -2831,6 +2929,9 @@ carus04.rubble:
 
 carus05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 8
 	Inherits@shape: ^4x4Shape
 	Armor:
 		Type: Steel
@@ -2860,6 +2961,9 @@ carus05.rubble:
 
 carus06:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 8
 	Inherits@shape: ^4x4Shape
 	Armor:
 		Type: Steel
@@ -2889,6 +2993,9 @@ carus06.rubble:
 
 carus08:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Armor:
 		Type: Steel
 	RevealsShroud:
@@ -2910,6 +3017,9 @@ carus08.rubble:
 
 carus09:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Inherits@shape: ^2x1Shape
 	Armor:
 		Type: Steel
@@ -2939,6 +3049,9 @@ carus09.rubble:
 
 carus10:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Inherits@shape: ^1x2Shape
 	Armor:
 		Type: Steel
@@ -2968,6 +3081,9 @@ carus10.rubble:
 
 carus11:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 5
 	Inherits@shape: ^2x1Shape
 	Armor:
 		Type: Steel
@@ -2997,6 +3113,7 @@ carus11.rubble:
 
 camiam01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x2Shape
 	Armor:
 		Type: Steel
@@ -3028,6 +3145,7 @@ camiam01.rubble:
 
 camiam02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x2Shape
 	Armor:
 		Type: Steel
@@ -3059,6 +3177,7 @@ camiam02.rubble:
 
 camiam03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x3Shape
 	Armor:
 		Type: Steel
@@ -3090,6 +3209,9 @@ camiam03.rubble:
 
 camiam04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 3
 	Tooltip:
 		Name: Lifeguard Hut
 	RevealsShroud:
@@ -3105,6 +3227,7 @@ camiam04:
 
 camiam05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x4Shape
 	Armor:
 		Type: Steel
@@ -3136,6 +3259,7 @@ camiam05.rubble:
 
 camiam06:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Armor:
 		Type: Steel
@@ -3167,6 +3291,7 @@ camiam06.rubble:
 
 camiam07:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Armor:
 		Type: Steel
@@ -3228,6 +3353,7 @@ camiam08.rubble:
 
 canwy05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Armor:
 		Type: Steel
@@ -3259,6 +3385,7 @@ canwy05.rubble:
 
 canwy09:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x3Shape
 	Armor:
 		Type: Steel
@@ -3290,6 +3417,7 @@ canwy09.rubble:
 
 canwy22:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -3321,6 +3449,7 @@ canwy22.rubble:
 
 canwy23:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x2Shape
 	Armor:
 		Type: Steel
@@ -3352,6 +3481,7 @@ canwy23.rubble:
 
 canwy24:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -3383,6 +3513,7 @@ canwy24.rubble:
 
 canwy25:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x3Shape
 	Armor:
 		Type: Steel
@@ -3414,6 +3545,7 @@ canwy25.rubble:
 
 canwy26:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^5x3Shape
 	Armor:
 		Type: Steel
@@ -3478,6 +3610,7 @@ camex01.rubble:
 
 camex02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^6x4Shape
 	Tooltip:
 		Name: Mayan Castillo
@@ -3605,6 +3738,9 @@ camex05.rubble:
 
 caeur1:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 3
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Cottage
@@ -3634,6 +3770,9 @@ caeur1.rubble:
 
 caeur2:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 3
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Cottage
@@ -3663,6 +3802,7 @@ caeur2.rubble:
 
 caeur04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x3Shape
 	Armor:
 		Type: Steel
@@ -3692,6 +3832,7 @@ caeur04.rubble:
 
 cachig01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x2Shape
 	Armor:
 		Type: Steel
@@ -3723,6 +3864,7 @@ cachig01.rubble:
 
 cachig02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x3Shape
 	Armor:
 		Type: Steel
@@ -3754,6 +3896,7 @@ cachig02.rubble:
 
 cachig03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^3x2Shape
 	Armor:
 		Type: Steel
@@ -3785,6 +3928,7 @@ cachig03.rubble:
 
 cachig04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Associates Center
@@ -3818,6 +3962,7 @@ cachig04.rubble:
 
 cachig05:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Tooltip:
 		Name: Sears Tower
@@ -3879,6 +4024,7 @@ cachig06.rubble:
 
 castl01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Armor:
 		Type: Steel
@@ -3910,6 +4056,7 @@ castl01.rubble:
 
 castl02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Armor:
 		Type: Steel
@@ -3941,6 +4088,7 @@ castl02.rubble:
 
 castl03:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^4x4Shape
 	Armor:
 		Type: Steel
@@ -3972,6 +4120,7 @@ castl03.rubble:
 
 castl04:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
 	Inherits@shape: ^2x6Shape
 	Armor:
 		Type: Steel
@@ -4267,6 +4416,9 @@ castl05h.rubble:
 
 camsc07:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 6
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Hut
@@ -4289,6 +4441,9 @@ camsc07:
 
 camsc08:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 6
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Hut
@@ -4306,6 +4461,9 @@ camsc08:
 
 camsc09:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 6
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Hut
@@ -4326,6 +4484,9 @@ camsc10:
 		Weapon: BurgerExplode
 		EmptyWeapon: BurgerExplode
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 8
 	Inherits@shape: ^4x4Shape
 	Tooltip:
 		Name: McBurger Kong
@@ -4355,6 +4516,9 @@ camsc10.rubble:
 
 cabunk01:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 8
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Concrete Bunker
@@ -4386,6 +4550,9 @@ cabunk01.rubble:
 
 cabunk02:
 	Inherits: ^CivBuilding
+	Inherits@garrison: ^CivGarrisonBuilding
+	Cargo:
+		MaxWeight: 8
 	Inherits@shape: ^2x2Shape
 	Tooltip:
 		Name: Concrete Bunker

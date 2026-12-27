@@ -115,6 +115,53 @@ namespace OpenRA.Mods.Common.Traits
 					Info.EnterBlockedCursor,
 					IsCorrectCargoType,
 					CanEnter);
+
+				yield return new EnterNeutralGarrisonTargeter(
+					"EnterTransport",
+					7,
+					Info.EnterCursor,
+					Info.EnterBlockedCursor,
+					IsCorrectCargoType,
+					CanEnter);
+			}
+		}
+
+		sealed class EnterNeutralGarrisonTargeter : UnitOrderTargeter
+		{
+			readonly string enterCursor;
+			readonly string enterBlockedCursor;
+			readonly Func<Actor, TargetModifiers, bool> canTarget;
+			readonly Func<Actor, bool> useEnterCursor;
+
+			public EnterNeutralGarrisonTargeter(string order, int priority, string enterCursor, string enterBlockedCursor,
+				Func<Actor, TargetModifiers, bool> canTarget, Func<Actor, bool> useEnterCursor)
+				: base(order, priority, enterCursor, false, true)
+			{
+				this.enterCursor = enterCursor;
+				this.enterBlockedCursor = enterBlockedCursor;
+				this.canTarget = canTarget;
+				this.useEnterCursor = useEnterCursor;
+			}
+
+			public override bool CanTargetActor(Actor self, Actor target, TargetModifiers modifiers, ref string cursor)
+			{
+				if (self.Owner.IsAlliedWith(target.Owner) || !target.Owner.NonCombatant)
+					return false;
+
+				var cargoInfo = target.Info.TraitInfoOrDefault<CargoInfo>();
+				if (cargoInfo == null || !cargoInfo.AllowNeutralGarrison)
+					return false;
+
+				if (!canTarget(target, modifiers))
+					return false;
+
+				cursor = useEnterCursor(target) ? enterCursor : enterBlockedCursor;
+				return true;
+			}
+
+			public override bool CanTargetFrozenActor(Actor self, FrozenActor target, TargetModifiers modifiers, ref string cursor)
+			{
+				return false;
 			}
 		}
 
@@ -148,6 +195,9 @@ namespace OpenRA.Mods.Common.Traits
 		bool IsCorrectCargoType(Actor target)
 		{
 			var ci = target.Info.TraitInfo<CargoInfo>();
+			if (ci.DisallowedPassengers.Count > 0 && ci.DisallowedPassengers.Contains(self.Info.Name))
+				return false;
+
 			return ci.Types.Contains(Info.CargoType);
 		}
 

@@ -458,6 +458,37 @@
 	MapEditorData:
 		Categories: Civilian building
 
+^CivGarrisonBuilding:
+	Turreted:
+		TurnSpeed: 1023
+	BodyOrientation:
+		QuantizedFacings: 8
+	AutoTarget:
+	AutoTargetPriority@DEFAULT:
+		ValidTargets: Infantry, Vehicle, Water, Defense
+		InvalidTargets: NoAutoTarget
+	Cargo:
+		Types: Infantry
+		MaxWeight: 10
+		AllowNeutralGarrison: true
+		UnloadTerrainTypes: Clear, Rough, Rail, Road, DirtRoad, Beach, Ore, Gems
+		DisallowedPassengers: engineer, sengineer, yeng, ivan, civan, dog, adog, spy, terror, dron
+	AttackGarrisoned:
+		Voice: Attack
+		Armaments: M1Carbine
+		PortOffsets: 384,0,128, 224,-341,128, -224,-341,128, -384,0,128, -224,341,128, 224,341,128
+		PortYaws: 0, 176, 341, 512, 682, 853
+		PortCones: 86, 86, 86, 86, 86, 86
+	WithCargoPipsDecoration:
+		Position: BottomLeft
+		RequiresSelection: true
+		Palette: pips
+		CustomPipSequences:
+			blue: pip-blue
+			yellow: pip-yellow
+			green: pip-green
+			red: pip-red
+
 ^Rubble:
 	Inherits@1: ^SpriteActor
 	Inherits@shape: ^1x1Shape

@@ -207,8 +207,8 @@ fv:
 	WithRa2VoxelUnit@hitech:
 		RequiresCondition: ifv-tesla || ifv-deso || ifv-demo || ifv-ivan || ifv-yuri || ifv-chrono || ifv-initiate || ifv-virus || ifv-yuriprime || ifv-ggi
 
-# --- Civilian Garrison Building using YR OccupyWeapon + Occupy Multipliers ---
-cawsh12:
+# --- Civilian Garrison Buildings using YR OccupyWeapon + Occupy Multipliers ---
+^CivGarrisonBuilding:
 	-AttackGarrisoned:
 	YrBattleFortress:
 		FireWhileMoving: false
