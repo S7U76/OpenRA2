@@ -221,6 +221,7 @@ namespace OpenRA.Mods.RA2.Mods
 				else if (key.Equals("SuperAnim", StringComparison.OrdinalIgnoreCase)) entry.SuperAnim = val;
 				else if (key.Equals("SuperAnimDamaged", StringComparison.OrdinalIgnoreCase)) entry.SuperAnimDamaged = val;
 				else if (key.Equals("SuperAnimZAdjust", StringComparison.OrdinalIgnoreCase) && int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out var suz)) entry.SuperAnimZAdjust = suz;
+				else if (key.Equals("AlphaImage", StringComparison.OrdinalIgnoreCase)) entry.AlphaImage = val;
 			}
 		}
 

@@ -22,21 +22,46 @@ using OpenRA.Traits;
 
 namespace OpenRA.Mods.RA2.Traits.AresPhobos
 {
+	[Flags]
+	public enum AttachEffectDiscardOn
+	{
+		None = 0,
+		Entry = 1 << 0,
+		Move = 1 << 1,
+		Stationary = 1 << 2,
+		Firing = 1 << 3,
+		Damaged = 1 << 4
+	}
+
+	public enum AttachEffectCumulativeMode
+	{
+		None = 0,
+		Yes = 1,
+		Attacker = 2
+	}
+
 	public sealed class RA2AttachEffectSpec
 	{
 		public string Id { get; init; } = "default";
 		public int Duration { get; init; } = 150;
 		public bool Cumulative { get; init; }
+		public AttachEffectCumulativeMode CumulativeMode { get; init; } = AttachEffectCumulativeMode.None;
+		public bool RefreshAll { get; init; }
 		public int MaxStack { get; init; } = 1;
+		public string[] Groups { get; init; } = Array.Empty<string>();
+		public AttachEffectDiscardOn DiscardOn { get; init; } = AttachEffectDiscardOn.None;
 		public int SpeedMultiplier { get; init; } = 100;
 		public int ArmorMultiplier { get; init; } = 100;
 		public int FirepowerMultiplier { get; init; } = 100;
 		public int ROFMultiplier { get; init; } = 100;
+		public int RangeMultiplier { get; init; } = 100;
 		public int HealPerStep { get; init; } = 0;
 		public int HealInterval { get; init; } = 15;
 		public bool ImmuneToEMP { get; init; }
 		public bool DisableWeapons { get; init; }
 		public bool DisableMove { get; init; }
+		public string Animation { get; init; } = null;
+		public string AnimationPalette { get; init; } = "effect";
 		public Color? TintColor { get; init; }
 	}
 
@@ -46,16 +71,24 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		public int RemainingTicks { get; set; }
 		public int HealCounter { get; set; }
 		public Actor SourceActor { get; set; }
+		public Animation ActiveAnimation { get; set; }
 
-		public RA2AttachEffectInstance(RA2AttachEffectSpec spec, Actor sourceActor)
+		public RA2AttachEffectInstance(RA2AttachEffectSpec spec, Actor sourceActor, World world = null)
 		{
 			Spec = spec;
 			RemainingTicks = Math.Max(1, spec.Duration);
 			SourceActor = sourceActor;
+			if (world != null && !string.IsNullOrEmpty(spec.Animation)
+				&& world.Map.Sequences.Images.Contains(spec.Animation)
+				&& world.Map.Sequences.HasSequence(spec.Animation, "idle"))
+			{
+				ActiveAnimation = new Animation(world, spec.Animation);
+				ActiveAnimation.PlayRepeating("idle");
+			}
 		}
 	}
 
-	[Desc("Stackable Ares/Phobos AttachEffect (AE.*) manager supporting speed, armor, firepower, ROF multipliers, periodic heal/DoT, EMP immunity, weapon/move disable, and visual tint.")]
+	[Desc("Stackable Ares/Phobos AttachEffect (AE.*) manager supporting speed, armor, firepower, ROF, weapon range multipliers, periodic heal/DoT, EMP immunity, weapon/move disable, DiscardOn, Groups, animations, and visual tint.")]
 	public class RA2AttachEffectManagerInfo : TraitInfo
 	{
 		[Desc("Optional passive AttachEffect ID granted automatically on creation.")]
@@ -65,18 +98,23 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		public readonly int InitialArmorMultiplier = 100;
 		public readonly int InitialFirepowerMultiplier = 100;
 		public readonly int InitialROFMultiplier = 100;
+		public readonly int InitialRangeMultiplier = 100;
 		public readonly int InitialHealPerStep = 0;
 		public readonly int InitialHealInterval = 15;
 		public readonly bool InitialImmuneToEMP = false;
+		public readonly string InitialAnimation = null;
+		public readonly string InitialAnimationPalette = "effect";
 
 		public override object Create(ActorInitializer init) => new RA2AttachEffectManager(init.Self, this);
 	}
 
-	public class RA2AttachEffectManager : ITick, ISpeedModifier, IDamageModifier, IFirepowerModifier, IReloadModifier, IRenderAnnotations, ISync
+	public class RA2AttachEffectManager : ITick, ISpeedModifier, IDamageModifier, IFirepowerModifier, IReloadModifier, IRangeModifier, IWeaponDisableModifier, INotifyAttack, INotifyDamage, INotifyEnteredCargo, IRender, IRenderAnnotations, ISync
 	{
 		readonly Actor self;
 		readonly RA2AttachEffectManagerInfo info;
 		readonly List<RA2AttachEffectInstance> activeEffects = new();
+		Animation initialAnim;
+		CPos? lastLocation;
 
 		[Sync]
 		public int ActiveEffectCount => activeEffects.Count;
@@ -91,6 +129,13 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		{
 			this.self = self;
 			this.info = info;
+			if (self != null && !string.IsNullOrEmpty(info.InitialAnimation)
+				&& self.World.Map.Sequences.Images.Contains(info.InitialAnimation)
+				&& self.World.Map.Sequences.HasSequence(info.InitialAnimation, "idle"))
+			{
+				initialAnim = new Animation(self.World, info.InitialAnimation);
+				initialAnim.PlayRepeating("idle");
+			}
 		}
 
 		public void Attach(RA2AttachEffectSpec spec, Actor sourceActor = null)
@@ -98,8 +143,12 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			if (spec == null || spec.Duration <= 0 || (self != null && self.IsDead))
 				return;
 
+			var mode = spec.CumulativeMode != AttachEffectCumulativeMode.None
+				? spec.CumulativeMode
+				: (spec.Cumulative ? AttachEffectCumulativeMode.Yes : AttachEffectCumulativeMode.None);
+
 			var existing = activeEffects.Where(e => e.Spec.Id.Equals(spec.Id, StringComparison.OrdinalIgnoreCase)).ToList();
-			if (!spec.Cumulative)
+			if (mode == AttachEffectCumulativeMode.None)
 			{
 				if (existing.Count > 0)
 				{
@@ -108,12 +157,36 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 					return;
 				}
 			}
-			else
+			else if (mode == AttachEffectCumulativeMode.Attacker)
 			{
+				var sameAttacker = existing.FirstOrDefault(e => e.SourceActor == sourceActor);
+				if (sameAttacker != null)
+				{
+					sameAttacker.RemainingTicks = Math.Max(sameAttacker.RemainingTicks, spec.Duration);
+					if (spec.RefreshAll)
+						foreach (var inst in existing)
+							inst.RemainingTicks = Math.Max(inst.RemainingTicks, spec.Duration);
+					return;
+				}
+
 				var maxStack = Math.Max(1, spec.MaxStack);
 				if (existing.Count >= maxStack)
 				{
-					// Refresh the oldest stack
+					var oldest = existing.OrderBy(e => e.RemainingTicks).First();
+					oldest.RemainingTicks = Math.Max(oldest.RemainingTicks, spec.Duration);
+					oldest.SourceActor = sourceActor ?? oldest.SourceActor;
+					return;
+				}
+			}
+			else
+			{
+				if (spec.RefreshAll)
+					foreach (var inst in existing)
+						inst.RemainingTicks = Math.Max(inst.RemainingTicks, spec.Duration);
+
+				var maxStack = Math.Max(1, spec.MaxStack);
+				if (existing.Count >= maxStack)
+				{
 					var oldest = existing.OrderBy(e => e.RemainingTicks).First();
 					oldest.RemainingTicks = Math.Max(oldest.RemainingTicks, spec.Duration);
 					oldest.SourceActor = sourceActor ?? oldest.SourceActor;
@@ -121,7 +194,7 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 				}
 			}
 
-			activeEffects.Add(new RA2AttachEffectInstance(spec, sourceActor));
+			activeEffects.Add(new RA2AttachEffectInstance(spec, sourceActor, self?.World));
 		}
 
 		public void RemoveById(string effectId)
@@ -132,12 +205,53 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			activeEffects.RemoveAll(e => e.Spec.Id.Equals(effectId, StringComparison.OrdinalIgnoreCase));
 		}
 
+		public void RemoveByGroup(string groupName)
+		{
+			if (string.IsNullOrEmpty(groupName))
+				return;
+
+			activeEffects.RemoveAll(e => e.Spec.Groups != null
+				&& e.Spec.Groups.Any(g => g.Equals(groupName, StringComparison.OrdinalIgnoreCase)));
+		}
+
+		public void DiscardMatching(AttachEffectDiscardOn condition)
+		{
+			if (condition == AttachEffectDiscardOn.None || activeEffects.Count == 0)
+				return;
+
+			activeEffects.RemoveAll(e => (e.Spec.DiscardOn & condition) != 0);
+		}
+
 		public void ClearAll() => activeEffects.Clear();
+
+		void INotifyAttack.PreparingAttack(Actor self, in Target target, Armament a, Barrel barrel) { }
+		void INotifyAttack.Attacking(Actor self, in Target target, Armament a, Barrel barrel) => DiscardMatching(AttachEffectDiscardOn.Firing);
+		void INotifyDamage.Damaged(Actor self, AttackInfo e)
+		{
+			if (e.Damage.Value > 0)
+				DiscardMatching(AttachEffectDiscardOn.Damaged);
+		}
+		void INotifyEnteredCargo.OnEnteredCargo(Actor self, Actor cargo) => DiscardMatching(AttachEffectDiscardOn.Entry);
 
 		void ITick.Tick(Actor self)
 		{
 			if (self.IsDead)
 				return;
+
+			initialAnim?.Tick();
+			if (self.IsInWorld)
+			{
+				var cur = self.Location;
+				if (lastLocation.HasValue)
+				{
+					if (cur != lastLocation.Value)
+						DiscardMatching(AttachEffectDiscardOn.Move);
+					else
+						DiscardMatching(AttachEffectDiscardOn.Stationary);
+				}
+
+				lastLocation = cur;
+			}
 
 			var health = self.TraitOrDefault<IHealth>();
 
@@ -151,6 +265,7 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			for (var i = activeEffects.Count - 1; i >= 0; i--)
 			{
 				var inst = activeEffects[i];
+				inst.ActiveAnimation?.Tick();
 				if (inst.Spec.HealPerStep != 0 && inst.Spec.HealInterval > 0 && health != null)
 				{
 					if (++inst.HealCounter >= inst.Spec.HealInterval)
@@ -224,10 +339,46 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			return Math.Clamp((int)Math.Round(pct), 10, 10000);
 		}
 
+		public int ComputeRangeModifier()
+		{
+			var pct = (double)Math.Max(10, info.InitialRangeMultiplier);
+			foreach (var e in activeEffects)
+				pct *= Math.Clamp(e.Spec.RangeMultiplier, 10, 1000) / 100.0;
+
+			return Math.Clamp((int)Math.Round(pct), 10, 1000);
+		}
+
 		int ISpeedModifier.GetSpeedModifier() => ComputeSpeedModifier();
 		int IDamageModifier.GetDamageModifier(Actor attacker, Damage damage) => ComputeDamageModifier();
 		int IFirepowerModifier.GetFirepowerModifier() => ComputeFirepowerModifier();
 		int IReloadModifier.GetReloadModifier() => ComputeReloadModifier();
+		int IRangeModifier.GetRangeModifier() => ComputeRangeModifier();
+		bool IWeaponDisableModifier.IsWeaponDisabled() => WeaponsDisabled;
+
+		IEnumerable<IRenderable> IRender.Render(Actor self, WorldRenderer wr)
+		{
+			if (!self.IsInWorld || self.IsDead || self.World.FogObscures(self))
+				yield break;
+
+			if (initialAnim != null)
+			{
+				var pal = wr.Palette(info.InitialAnimationPalette);
+				foreach (var r in initialAnim.Render(self.CenterPosition, WVec.Zero, 1024, pal))
+					yield return r;
+			}
+
+			foreach (var e in activeEffects)
+			{
+				if (e.ActiveAnimation == null)
+					continue;
+
+				var pal = wr.Palette(string.IsNullOrEmpty(e.Spec.AnimationPalette) ? "effect" : e.Spec.AnimationPalette);
+				foreach (var r in e.ActiveAnimation.Render(self.CenterPosition, WVec.Zero, 1024, pal))
+					yield return r;
+			}
+		}
+
+		IEnumerable<Rectangle> IRender.ScreenBounds(Actor self, WorldRenderer wr) => Array.Empty<Rectangle>();
 
 		bool IRenderAnnotations.SpatiallyPartitionable => true;
 
@@ -300,16 +451,25 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		public readonly string EffectId = "ae-default";
 		public readonly int Duration = 150;
 		public readonly bool Cumulative = false;
+		public readonly AttachEffectCumulativeMode CumulativeMode = AttachEffectCumulativeMode.None;
+		public readonly bool RefreshAll = false;
 		public readonly int MaxStack = 1;
+		public readonly string[] Groups = Array.Empty<string>();
+		public readonly AttachEffectDiscardOn DiscardOn = AttachEffectDiscardOn.None;
 		public readonly int SpeedMultiplier = 100;
 		public readonly int ArmorMultiplier = 100;
 		public readonly int FirepowerMultiplier = 100;
 		public readonly int ROFMultiplier = 100;
+		public readonly int RangeMultiplier = 100;
 		public readonly int HealPerStep = 0;
 		public readonly int HealInterval = 15;
 		public readonly bool ImmuneToEMP = false;
 		public readonly bool DisableWeapons = false;
 		public readonly bool DisableMove = false;
+		public readonly string Animation = null;
+		public readonly string AnimationPalette = "effect";
+		public readonly string[] RemoveEffectIds = Array.Empty<string>();
+		public readonly string[] RemoveGroups = Array.Empty<string>();
 		public readonly Color? TintColor = null;
 		public readonly WDist Range = new(512);
 
@@ -318,26 +478,37 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			Id = EffectId,
 			Duration = Duration,
 			Cumulative = Cumulative,
+			CumulativeMode = CumulativeMode,
+			RefreshAll = RefreshAll,
 			MaxStack = MaxStack,
+			Groups = Groups,
+			DiscardOn = DiscardOn,
 			SpeedMultiplier = SpeedMultiplier,
 			ArmorMultiplier = ArmorMultiplier,
 			FirepowerMultiplier = FirepowerMultiplier,
 			ROFMultiplier = ROFMultiplier,
+			RangeMultiplier = RangeMultiplier,
 			HealPerStep = HealPerStep,
 			HealInterval = HealInterval,
 			ImmuneToEMP = ImmuneToEMP,
 			DisableWeapons = DisableWeapons,
 			DisableMove = DisableMove,
+			Animation = Animation,
+			AnimationPalette = AnimationPalette,
 			TintColor = TintColor
 		};
 
 		public override void DoImpact(in Target target, WarheadArgs args)
 		{
 			var firedBy = args.SourceActor;
-			if (firedBy == null || Duration <= 0)
+			if (firedBy == null)
 				return;
 
-			var spec = BuildSpec();
+			var hasRemove = RemoveEffectIds.Length > 0 || RemoveGroups.Length > 0;
+			if (Duration <= 0 && !hasRemove)
+				return;
+
+			var spec = Duration > 0 ? BuildSpec() : null;
 			var pos = target.CenterPosition;
 			var actors = Range.Length > 0
 				? firedBy.World.FindActorsOnCircle(pos, Range)
@@ -351,7 +522,17 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 				if (!IsValidAgainst(victim, firedBy))
 					continue;
 
-				victim.TraitOrDefault<RA2AttachEffectManager>()?.Attach(spec, firedBy);
+				var mgr = victim.TraitOrDefault<RA2AttachEffectManager>();
+				if (mgr == null)
+					continue;
+
+				foreach (var rid in RemoveEffectIds)
+					mgr.RemoveById(rid);
+				foreach (var grp in RemoveGroups)
+					mgr.RemoveByGroup(grp);
+
+				if (spec != null)
+					mgr.Attach(spec, firedBy);
 			}
 		}
 	}

@@ -44,6 +44,8 @@ namespace OpenRA.Mods.RA2.Mods
 			public Dictionary<string, int> ActorAIBasePlanningSide { get; } = new(StringComparer.OrdinalIgnoreCase);
 			public Dictionary<string, List<(string ActorId, int TechLevel)>> FallbackStartingTanks { get; } = new(StringComparer.OrdinalIgnoreCase);
 			public Dictionary<string, List<(string ActorId, int TechLevel)>> FallbackStartingInfantry { get; } = new(StringComparer.OrdinalIgnoreCase);
+			public Dictionary<string, string> GenericPrerequisites { get; } = new(StringComparer.OrdinalIgnoreCase);
+			public Dictionary<string, List<string>> GenericPrerequisiteProviders { get; } = new(StringComparer.OrdinalIgnoreCase);
 			public bool HasExplicitSidesOrCountries { get; set; }
 
 			public bool TryGetSideByConstructionYard(string actorId, out RA2SideDefinition side)
@@ -768,12 +770,16 @@ namespace OpenRA.Mods.RA2.Mods
 			var rawForbidHouses = sec.GetValueOrDefault("ForbiddenHouses");
 			var rawNegPrereq = sec.GetValueOrDefault("Prerequisite.Negative");
 			var rawBuildLimit = sec.GetValueOrDefault("BuildLimit");
+			var rawBuildLimitGroup = sec.GetValueOrDefault("BuildLimitGroup.Types");
+			var rawPrereqList = sec.GetValueOrDefault("Prerequisite.List") ?? sec.GetValueOrDefault("Prerequisite.List1");
 
 			var hasDisableTech = hasTechOverride && (techLevel < 0 || techLevel >= 11);
 			var hasRestrictions = !string.IsNullOrWhiteSpace(rawReqHouses)
 				|| !string.IsNullOrWhiteSpace(rawForbidHouses)
 				|| !string.IsNullOrWhiteSpace(rawNegPrereq)
-				|| !string.IsNullOrWhiteSpace(rawBuildLimit);
+				|| !string.IsNullOrWhiteSpace(rawBuildLimit)
+				|| !string.IsNullOrWhiteSpace(rawBuildLimitGroup)
+				|| !string.IsNullOrWhiteSpace(rawPrereqList);
 
 			if (!hasDisableTech && !hasRestrictions)
 				return;
@@ -798,7 +804,8 @@ namespace OpenRA.Mods.RA2.Mods
 			AppendHouseAndNegativePrerequisites(actorId, sec, factionCtx, playerTraitNodes, extraPrereqs, seen);
 
 			var buildLimit = ParseInt(rawBuildLimit, 0);
-			if (extraPrereqs.Count == 0 && buildLimit <= 0)
+			var hasBlg = !string.IsNullOrWhiteSpace(rawBuildLimitGroup);
+			if (extraPrereqs.Count == 0 && buildLimit <= 0 && !hasBlg)
 				return;
 
 			var buildableNode = targetNode.Value.Nodes.FirstOrDefault(n => n.Key.Equals("Buildable", StringComparison.OrdinalIgnoreCase));
@@ -813,6 +820,8 @@ namespace OpenRA.Mods.RA2.Mods
 				buildableNode.Value.Nodes.RemoveAll(n => n.Key.Equals("BuildLimit", StringComparison.OrdinalIgnoreCase));
 				buildableNode.Value.Nodes.Add(new MiniYamlNode("BuildLimit", buildLimit.ToString(CultureInfo.InvariantCulture)));
 			}
+
+			RA2AresPhobosCompiler.AppendBuildLimitGroupAndExplicitFactories(sec, buildableNode.Value.Nodes, null);
 
 			if (extraPrereqs.Count > 0)
 			{
@@ -976,6 +985,40 @@ namespace OpenRA.Mods.RA2.Mods
 					}
 				}
 			}
+
+			// Ares Prerequisite.List / Prerequisite.List1..9 (multi-OR alternative prerequisite branches)
+			var altBranches = new List<string>();
+			foreach (var listKey in new[] { "Prerequisite.List", "Prerequisite.List1", "Prerequisite.List2", "Prerequisite.List3", "Prerequisite.List4", "Prerequisite.List5", "Prerequisite.List6", "Prerequisite.List7", "Prerequisite.List8", "Prerequisite.List9" })
+			{
+				var rawList = sec.GetValueOrDefault(listKey)?.Trim();
+				if (string.IsNullOrWhiteSpace(rawList))
+					continue;
+
+				var mappedTerms = rawList.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+					.Select(t => MapPrerequisiteToken(t, factionCtx))
+					.Where(t => !string.IsNullOrEmpty(t))
+					.Distinct(StringComparer.OrdinalIgnoreCase)
+					.ToList();
+				if (mappedTerms.Count > 0)
+					altBranches.Add(string.Join(", ", mappedTerms));
+			}
+
+			if (altBranches.Count > 0)
+			{
+				var altPrereqName = $"altprereq.{actorId.ToLowerInvariant()}";
+				var traitKey = $"AresAlternativePrerequisites@alt_{actorId.ToLowerInvariant()}";
+				if (!playerTraitNodes.Any(n => n.Key.Equals(traitKey, StringComparison.OrdinalIgnoreCase)))
+				{
+					playerTraitNodes.Add(new MiniYamlNode(traitKey, new MiniYaml("", new List<MiniYamlNode>
+					{
+						new("Prerequisite", altPrereqName),
+						new("Branches", string.Join("; ", altBranches))
+					})));
+				}
+
+				if (seen.Add($"~{altPrereqName}"))
+					result.Add($"~{altPrereqName}");
+			}
 		}
 
 		static string MapPrerequisiteToken(string tok, FactionCompileContext factionCtx)
@@ -984,11 +1027,14 @@ namespace OpenRA.Mods.RA2.Mods
 				return null;
 
 			var trimmed = tok.Trim();
+			if (factionCtx != null && factionCtx.GenericPrerequisites.TryGetValue(trimmed, out var genMapped))
+				return genMapped;
+
 			if (PrerequisiteMap.TryGetValue(trimmed, out var mapped))
 				return mapped;
 
 			var lower = MprMapMapper.NormalizeActorAlias(trimmed).ToLowerInvariant();
-			if (factionCtx.TryGetSideByConstructionYard(lower, out var cySide))
+			if (factionCtx != null && factionCtx.TryGetSideByConstructionYard(lower, out var cySide))
 				return $"structures.{cySide.Id.ToLowerInvariant()}";
 
 			return lower;
@@ -1072,6 +1118,11 @@ namespace OpenRA.Mods.RA2.Mods
 
 		static string InferLocomotor(MprIniSection sec, RA2ActorCategory category)
 		{
+			var rawLoco = (sec.GetValueOrDefault("Locomotor") ?? "").Trim();
+			if (IsYes(sec.GetValueOrDefault("Subterranean"))
+				|| rawLoco.Equals("{4A582743-9839-11d1-B709-00A024DDAFD1}", StringComparison.OrdinalIgnoreCase))
+				return "subterranean";
+
 			if (category == RA2ActorCategory.Infantry)
 				return "foot";
 			if (category == RA2ActorCategory.Ship)

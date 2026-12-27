@@ -88,10 +88,11 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		public override object Create(ActorInitializer init) => new PhobosShield(init.Self, this);
 	}
 
-	public class PhobosShield : ConditionalTrait<PhobosShieldInfo>, IDamageModifier, ITick, ISelectionBar, IRenderAnnotations, ISync
+	public class PhobosShield : ConditionalTrait<PhobosShieldInfo>, IDamageModifier, ITick, IRender, ISelectionBar, IRenderAnnotations, ISync
 	{
 		readonly Actor self;
 		readonly BitSet<DamageType> penetrateDamageTypes;
+		Animation idleAnim;
 
 		[Sync]
 		public int CurrentStrength { get; private set; }
@@ -114,6 +115,14 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			penetrateDamageTypes = !string.IsNullOrEmpty(info.PenetrateDamageType)
 				? new BitSet<DamageType>(info.PenetrateDamageType)
 				: default;
+
+			if (!string.IsNullOrEmpty(info.IdleAnim) && self != null
+				&& self.World.Map.Sequences.Images.Contains(info.IdleAnim)
+				&& self.World.Map.Sequences.HasSequence(info.IdleAnim, "idle"))
+			{
+				idleAnim = new Animation(self.World, info.IdleAnim);
+				idleAnim.PlayRepeating("idle");
+			}
 		}
 
 		public void BreakShield(Actor attacker = null, int? customRespawnDuration = null)
@@ -225,12 +234,14 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 					if (--respawnTimer <= 0)
 					{
 						CurrentStrength = Math.Min(MaxStrength, Info.Respawn);
-						selfHealTimer = Math.Max(1, Info.SelfHealingRate);
+						selfHealTimer = 0;
 					}
 				}
 
 				return;
 			}
+
+			idleAnim?.Tick();
 
 			if (Info.SelfHealing != 0 && Info.SelfHealingRate > 0)
 			{
@@ -245,6 +256,18 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		float ISelectionBar.GetValue() => IsTraitDisabled ? 0f : (float)CurrentStrength / MaxStrength;
 		Color ISelectionBar.GetColor() => Info.BarColor;
 		bool ISelectionBar.DisplayWhenEmpty => false;
+
+		IEnumerable<IRenderable> IRender.Render(Actor self, WorldRenderer wr)
+		{
+			if (idleAnim == null || IsTraitDisabled || CurrentStrength <= 0 || !self.IsInWorld || self.IsDead || self.World.FogObscures(self))
+				yield break;
+
+			var pal = wr.Palette(Info.EffectPalette);
+			foreach (var r in idleAnim.Render(self.CenterPosition, WVec.Zero, 1024, pal))
+				yield return r;
+		}
+
+		IEnumerable<Rectangle> IRender.ScreenBounds(Actor self, WorldRenderer wr) => Array.Empty<Rectangle>();
 
 		bool IRenderAnnotations.SpatiallyPartitionable => true;
 

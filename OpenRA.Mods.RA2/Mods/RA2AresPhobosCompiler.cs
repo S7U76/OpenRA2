@@ -25,7 +25,7 @@ namespace OpenRA.Mods.RA2.Mods
 	/// Crit.*, KillDriver, Abductor, Hijacker, ReverseEngineersVictims, ConvertsTo, FactoryPlant,
 	/// RadarJamRadius, InhibitorRange, DigitalDisplay, LaserTrail) into native OpenRA2 MiniYaml traits &amp; warheads.
 	/// </summary>
-	public static class RA2AresPhobosCompiler
+	public static partial class RA2AresPhobosCompiler
 	{
 		static readonly string[] ReceiverTemplates =
 		{
@@ -67,7 +67,8 @@ namespace OpenRA.Mods.RA2.Mods
 			List<MiniYamlNode> extraSequenceNodes = null,
 			HashSet<string> emittedSwIconKeys = null,
 			RA2ArtIniIndex artIndex = null,
-			RA2SoundIniIndex soundIndex = null)
+			RA2SoundIniIndex soundIndex = null,
+			HashSet<string> spawnedChildActors = null)
 		{
 			var count = 0;
 
@@ -90,7 +91,7 @@ namespace OpenRA.Mods.RA2.Mods
 				count++;
 			}
 
-			var passiveAe = TryBuildPassiveAttachEffectNode(sec);
+			var passiveAe = TryBuildPassiveAttachEffectNode(sec, mergedRules);
 			if (passiveAe != null)
 			{
 				ReplaceOrAddTrait(targetTraitNodes, passiveAe);
@@ -162,19 +163,38 @@ namespace OpenRA.Mods.RA2.Mods
 			var convWater = sec.GetValueOrDefault("Convert.Water")?.Trim();
 			var convLand = sec.GetValueOrDefault("Convert.Land")?.Trim();
 			var convDmg = (sec.GetValueOrDefault("Convert.Damage") ?? sec.GetValueOrDefault("ConvertsTo"))?.Trim();
-			if (!string.IsNullOrEmpty(convWater) || !string.IsNullOrEmpty(convLand) || !string.IsNullOrEmpty(convDmg))
+			var convDeploy = sec.GetValueOrDefault("Convert.Deploy")?.Trim();
+			var convScript = sec.GetValueOrDefault("Convert.Script")?.Trim();
+			if (string.IsNullOrEmpty(convDeploy) && IsYes(sec.GetValueOrDefault("DeployToConvert")))
+				convDeploy = sec.GetValueOrDefault("DeploysInto")?.Trim();
+
+			if (!string.IsNullOrEmpty(convWater) || !string.IsNullOrEmpty(convLand)
+				|| !string.IsNullOrEmpty(convDmg) || !string.IsNullOrEmpty(convDeploy)
+				|| !string.IsNullOrEmpty(convScript))
 			{
 				var convChildren = new List<MiniYamlNode>();
 				if (!string.IsNullOrEmpty(convWater))
-					convChildren.Add(new MiniYamlNode("ConvertWater", convWater.ToLowerInvariant()));
+					convChildren.Add(new MiniYamlNode("ConvertWater", MprMapMapper.NormalizeActorAlias(convWater).ToLowerInvariant()));
 				if (!string.IsNullOrEmpty(convLand))
-					convChildren.Add(new MiniYamlNode("ConvertLand", convLand.ToLowerInvariant()));
+					convChildren.Add(new MiniYamlNode("ConvertLand", MprMapMapper.NormalizeActorAlias(convLand).ToLowerInvariant()));
 				if (!string.IsNullOrEmpty(convDmg))
 				{
-					convChildren.Add(new MiniYamlNode("ConvertOnDamage", convDmg.ToLowerInvariant()));
+					convChildren.Add(new MiniYamlNode("ConvertOnDamage", MprMapMapper.NormalizeActorAlias(convDmg).ToLowerInvariant()));
 					var thresh = Math.Clamp(ParseInt(sec.GetValueOrDefault("Convert.DamageThreshold"), 50), 1, 99);
 					convChildren.Add(new MiniYamlNode("DamageThresholdPercent", thresh.ToString(CultureInfo.InvariantCulture)));
 				}
+
+				if (!string.IsNullOrEmpty(convDeploy))
+					convChildren.Add(new MiniYamlNode("ConvertOnDeploy", MprMapMapper.NormalizeActorAlias(convDeploy).ToLowerInvariant()));
+				if (!string.IsNullOrEmpty(convScript))
+					convChildren.Add(new MiniYamlNode("ConvertOnScript", MprMapMapper.NormalizeActorAlias(convScript).ToLowerInvariant()));
+				if (soundIndex != null)
+				{
+					var deploySnd = soundIndex.ResolveFirstExistingWav(fs, sec.GetValueOrDefault("Convert.Deploy.Sound"), sec.GetValueOrDefault("DeploySound"));
+					if (!string.IsNullOrEmpty(deploySnd))
+						convChildren.Add(new MiniYamlNode("DeploySound", deploySnd));
+				}
+
 				ReplaceOrAddTrait(targetTraitNodes, new MiniYamlNode("AresConvertsTo", new MiniYaml("", convChildren)));
 				count++;
 			}
@@ -207,6 +227,8 @@ namespace OpenRA.Mods.RA2.Mods
 				}
 			}
 
+			count += AppendExtendedActorAresPhobosTraits(actorId, sec, mergedRules, targetTraitNodes, fs, artIndex, spawnedChildActors);
+
 			return count;
 		}
 
@@ -224,7 +246,9 @@ namespace OpenRA.Mods.RA2.Mods
 			int spreadWDist,
 			IReadOnlyFileSystem fs = null,
 			RA2ArtIniIndex artIndex = null,
-			RA2SoundIniIndex soundIndex = null)
+			RA2SoundIniIndex soundIndex = null,
+			List<MiniYamlNode> extraWeaponNodes = null,
+			HashSet<string> emittedWeaponKeys = null)
 		{
 			if (whSec == null)
 				return;
@@ -268,7 +292,7 @@ namespace OpenRA.Mods.RA2.Mods
 				SetOrReplaceChild(primaryDamageWarheadNode.Value.Nodes, "ValidRelationships", validRelationships);
 
 			if (IsYes(whSec.GetValueOrDefault("Shield.Penetrate")) && primaryDamageWarheadNode != null)
-				SetOrReplaceChild(primaryDamageWarheadNode.Value.Nodes, "DamageTypes", "ShieldPenetrate");
+				AppendCommaSeparatedChild(primaryDamageWarheadNode.Value.Nodes, "DamageTypes", "ShieldPenetrate");
 
 			var critChance = ParsePercentOrFraction(whSec.GetValueOrDefault("Crit.Chance"), 0);
 			if (critChance > 0 && primaryDamageWarheadNode != null)
@@ -280,7 +304,30 @@ namespace OpenRA.Mods.RA2.Mods
 					SetOrReplaceChild(primaryDamageWarheadNode.Value.Nodes, "CritExtraDamage", critExtra.ToString(CultureInfo.InvariantCulture));
 				var critWh = whSec.GetValueOrDefault("Crit.Warhead")?.Trim();
 				if (!string.IsNullOrEmpty(critWh) && !critWh.Equals("none", StringComparison.OrdinalIgnoreCase))
-					SetOrReplaceChild(primaryDamageWarheadNode.Value.Nodes, "CritWeapon", critWh);
+				{
+					var critWeaponId = $"PhobosCrit_{SanitizeKey(critWh)}_Weapon";
+					SetOrReplaceChild(primaryDamageWarheadNode.Value.Nodes, "CritWeapon", critWeaponId);
+					if (extraWeaponNodes != null && emittedWeaponKeys != null && emittedWeaponKeys.Add(critWeaponId))
+					{
+						var critWhSec = mergedRules?.GetSectionOrNull(critWh);
+						var cwDmgChildren = new List<MiniYamlNode>
+						{
+							new("Spread", Math.Max(128, spreadWDist).ToString(CultureInfo.InvariantCulture)),
+							new("Damage", Math.Max(1, critExtra > 0 ? critExtra : 50).ToString(CultureInfo.InvariantCulture))
+						};
+						AppendVersusFromWarhead(critWhSec, cwDmgChildren);
+						var cwDmgNode = new MiniYamlNode("Warhead@1Dam", new MiniYaml("SpreadDamage", cwDmgChildren));
+						var cwChildren = new List<MiniYamlNode>
+						{
+							new("Range", "10c0"),
+							new("Projectile", new MiniYaml("InstantHit", new List<MiniYamlNode> { new("Blockable", "false") })),
+							cwDmgNode
+						};
+						if (critWhSec != null && !critWh.Equals(whSec.Name, StringComparison.OrdinalIgnoreCase))
+							AppendWarheadAresPhobosEffects(critWeaponId, null, critWhSec, mergedRules, cwChildren, cwDmgNode, Math.Max(128, spreadWDist), fs, artIndex, soundIndex, extraWeaponNodes, emittedWeaponKeys);
+						extraWeaponNodes.Add(new MiniYamlNode(critWeaponId, new MiniYaml("", cwChildren)));
+					}
+				}
 			}
 
 			var shieldBreak = IsYes(whSec.GetValueOrDefault("Shield.Break"));
@@ -321,9 +368,9 @@ namespace OpenRA.Mods.RA2.Mods
 				weaponChildNodes.Add(new MiniYamlNode("Warhead@ares_emp", new MiniYaml("AresEmp", empChildren)));
 			}
 
-			var aeWarheadNode = TryBuildAttachEffectWarheadNode(weaponId, whSec, mergedRules, spreadWDist, validRelationships);
-			if (aeWarheadNode != null)
-				weaponChildNodes.Add(aeWarheadNode);
+			var aeWarheadNodes = BuildAttachEffectWarheadNodes(weaponId, whSec, mergedRules, spreadWDist, validRelationships);
+			foreach (var aeNode in aeWarheadNodes)
+				weaponChildNodes.Add(aeNode);
 
 			if (IsYes(whSec.GetValueOrDefault("KillDriver")))
 			{
@@ -357,6 +404,8 @@ namespace OpenRA.Mods.RA2.Mods
 					hjChildren.Add(new MiniYamlNode("ValidRelationships", validRelationships));
 				weaponChildNodes.Add(new MiniYamlNode("Warhead@ares_hijacker", new MiniYaml("AresHijacker", hjChildren)));
 			}
+
+			AppendExtendedWarheadAresPhobosEffects(weaponId, weaponSec, whSec, mergedRules, weaponChildNodes, spreadWDist, validRelationships, extraWeaponNodes, emittedWeaponKeys);
 		}
 
 		static MiniYamlNode TryBuildPhobosShieldNode(MprIniSection actorSec, MprIniDocument mergedRules)
@@ -428,6 +477,10 @@ namespace OpenRA.Mods.RA2.Mods
 			if (pips > 0)
 				children.Add(new MiniYamlNode("Pips", Math.Clamp(pips, 1, 20).ToString(CultureInfo.InvariantCulture)));
 
+			var idleAnim = Get("Shield.IdleAnim", "IdleAnim");
+			if (!string.IsNullOrEmpty(idleAnim) && !idleAnim.Equals("none", StringComparison.OrdinalIgnoreCase))
+				children.Add(new MiniYamlNode("IdleAnim", idleAnim.ToLowerInvariant()));
+
 			var breakAnim = Get("Shield.BreakAnim", "BreakAnim");
 			if (!string.IsNullOrEmpty(breakAnim))
 				children.Add(new MiniYamlNode("BreakAnim", breakAnim.ToLowerInvariant()));
@@ -439,16 +492,33 @@ namespace OpenRA.Mods.RA2.Mods
 			return new MiniYamlNode("PhobosShield", new MiniYaml("", children));
 		}
 
-		static MiniYamlNode TryBuildPassiveAttachEffectNode(MprIniSection sec)
+		static MiniYamlNode TryBuildPassiveAttachEffectNode(MprIniSection sec, MprIniDocument mergedRules)
 		{
-			var spd = sec.GetValueOrDefault("AttachEffect.SpeedMultiplier") ?? sec.GetValueOrDefault("AE.SpeedMultiplier");
-			var arm = sec.GetValueOrDefault("AttachEffect.ArmorMultiplier") ?? sec.GetValueOrDefault("AE.ArmorMultiplier");
-			var fp = sec.GetValueOrDefault("AttachEffect.FirepowerMultiplier") ?? sec.GetValueOrDefault("AE.FirepowerMultiplier");
-			var rof = sec.GetValueOrDefault("AttachEffect.ROFMultiplier") ?? sec.GetValueOrDefault("AE.ROFMultiplier");
-			var imm = sec.GetValueOrDefault("AttachEffect.ImmuneToEMP") ?? sec.GetValueOrDefault("AE.ImmuneToEMP");
+			var attachTypesRaw = sec.GetValueOrDefault("AttachEffect.AttachTypes") ?? sec.GetValueOrDefault("AttachEffects");
+			MprIniSection firstAeSec = null;
+			if (!string.IsNullOrWhiteSpace(attachTypesRaw))
+			{
+				var firstType = attachTypesRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+				if (!string.IsNullOrEmpty(firstType))
+					firstAeSec = mergedRules?.GetSectionOrNull(firstType);
+			}
+
+			string Get(string key) => sec.GetValueOrDefault("AttachEffect." + key)
+				?? sec.GetValueOrDefault("AE." + key)
+				?? firstAeSec?.GetValueOrDefault(key)
+				?? firstAeSec?.GetValueOrDefault("AttachEffect." + key);
+
+			var spd = Get("SpeedMultiplier");
+			var arm = Get("ArmorMultiplier");
+			var fp = Get("FirepowerMultiplier");
+			var rof = Get("ROFMultiplier");
+			var rng = Get("WeaponRangeMultiplier") ?? Get("RangeMultiplier");
+			var imm = Get("ImmuneToEMP");
+			var anim = Get("Animation");
 
 			if (string.IsNullOrWhiteSpace(spd) && string.IsNullOrWhiteSpace(arm)
 				&& string.IsNullOrWhiteSpace(fp) && string.IsNullOrWhiteSpace(rof)
+				&& string.IsNullOrWhiteSpace(rng) && string.IsNullOrWhiteSpace(anim)
 				&& !IsYes(imm))
 				return null;
 
@@ -461,76 +531,131 @@ namespace OpenRA.Mods.RA2.Mods
 				children.Add(new MiniYamlNode("InitialFirepowerMultiplier", ParseMultiplierToPercent(fp, 100)));
 			if (!string.IsNullOrWhiteSpace(rof))
 				children.Add(new MiniYamlNode("InitialROFMultiplier", ParseMultiplierToPercent(rof, 100)));
+			if (!string.IsNullOrWhiteSpace(rng))
+				children.Add(new MiniYamlNode("InitialRangeMultiplier", ParseMultiplierToPercent(rng, 100)));
 			if (IsYes(imm))
 				children.Add(new MiniYamlNode("InitialImmuneToEMP", "true"));
+			if (!string.IsNullOrWhiteSpace(anim) && !anim.Equals("none", StringComparison.OrdinalIgnoreCase))
+				children.Add(new MiniYamlNode("InitialAnimation", anim.ToLowerInvariant()));
 
 			return new MiniYamlNode("RA2AttachEffectManager", new MiniYaml("", children));
 		}
 
-		static MiniYamlNode TryBuildAttachEffectWarheadNode(
+		static List<MiniYamlNode> BuildAttachEffectWarheadNodes(
 			string weaponId,
 			MprIniSection whSec,
 			MprIniDocument mergedRules,
 			int spreadWDist,
 			string validRelationships)
 		{
-			// Support either Phobos AttachEffects=<TypeName> OR inline AttachEffect.* / AE.* keys on warhead
-			var aeTypeRef = (whSec.GetValueOrDefault("AttachEffects") ?? whSec.GetValueOrDefault("AttachEffect.Type"))?.Split(',')[0].Trim();
-			var aeSec = !string.IsNullOrEmpty(aeTypeRef) ? mergedRules?.GetSectionOrNull(aeTypeRef) : null;
+			var results = new List<MiniYamlNode>();
 
-			string Get(string key)
+			var removeTypesRaw = whSec.GetValueOrDefault("AttachEffect.RemoveTypes")?.Trim();
+			var removeGroupsRaw = whSec.GetValueOrDefault("AttachEffect.RemoveGroups")?.Trim();
+
+			var rawTypes = (whSec.GetValueOrDefault("AttachEffect.AttachTypes")
+				?? whSec.GetValueOrDefault("AttachEffects")
+				?? whSec.GetValueOrDefault("AttachEffect.Type"))?.Trim();
+			var typeRefs = !string.IsNullOrWhiteSpace(rawTypes)
+				? rawTypes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+				: new[] { "" };
+
+			for (var idx = 0; idx < typeRefs.Length; idx++)
 			{
-				return whSec.GetValueOrDefault("AttachEffect." + key)
-					?? whSec.GetValueOrDefault("AE." + key)
-					?? aeSec?.GetValueOrDefault(key)
-					?? aeSec?.GetValueOrDefault("AttachEffect." + key);
+				var aeTypeRef = typeRefs[idx];
+				var aeSec = !string.IsNullOrEmpty(aeTypeRef) ? mergedRules?.GetSectionOrNull(aeTypeRef) : null;
+
+				string Get(string key)
+				{
+					return whSec.GetValueOrDefault("AttachEffect." + key)
+						?? whSec.GetValueOrDefault("AE." + key)
+						?? aeSec?.GetValueOrDefault(key)
+						?? aeSec?.GetValueOrDefault("AttachEffect." + key);
+				}
+
+				var duration = ParseInt(Get("Duration"), 0);
+				var includeRemoveHere = idx == 0 && (!string.IsNullOrWhiteSpace(removeTypesRaw) || !string.IsNullOrWhiteSpace(removeGroupsRaw));
+				if (duration <= 0 && !includeRemoveHere)
+					continue;
+
+				var effectId = !string.IsNullOrEmpty(aeTypeRef) ? aeTypeRef.ToLowerInvariant() : $"ae_{weaponId.ToLowerInvariant()}";
+				var speedPct = ParseMultiplierToPercent(Get("SpeedMultiplier"), 100);
+				var rangePct = ParseMultiplierToPercent(Get("WeaponRangeMultiplier") ?? Get("RangeMultiplier"), 100);
+				var children = new List<MiniYamlNode>
+				{
+					new("EffectId", effectId),
+					new("Duration", Math.Max(0, duration).ToString(CultureInfo.InvariantCulture)),
+					new("Range", Math.Max(512, spreadWDist).ToString(CultureInfo.InvariantCulture)),
+					new("SpeedMultiplier", speedPct),
+					new("ArmorMultiplier", ParseMultiplierToPercent(Get("ArmorMultiplier"), 100)),
+					new("FirepowerMultiplier", ParseMultiplierToPercent(Get("FirepowerMultiplier"), 100)),
+					new("ROFMultiplier", ParseMultiplierToPercent(Get("ROFMultiplier"), 100)),
+					new("RangeMultiplier", rangePct)
+				};
+
+				var cumRaw = Get("Cumulative")?.Trim();
+				if (!string.IsNullOrEmpty(cumRaw) && !IsNo(cumRaw))
+				{
+					var cumMode = cumRaw.Equals("attacker", StringComparison.OrdinalIgnoreCase)
+						? nameof(AttachEffectCumulativeMode.Attacker)
+						: nameof(AttachEffectCumulativeMode.Yes);
+					children.Add(new MiniYamlNode("Cumulative", "true"));
+					children.Add(new MiniYamlNode("CumulativeMode", cumMode));
+					var maxStack = Math.Clamp(ParseInt(Get("Cumulative.MaxCount") ?? Get("MaxStack"), 5), 1, 20);
+					children.Add(new MiniYamlNode("MaxStack", maxStack.ToString(CultureInfo.InvariantCulture)));
+					if (IsYes(Get("Cumulative.RefreshAll")) || IsYes(whSec.GetValueOrDefault("AttachEffect.CumulativeRefreshAll")))
+						children.Add(new MiniYamlNode("RefreshAll", "true"));
+				}
+
+				var groupsRaw = Get("Groups")?.Trim();
+				if (!string.IsNullOrWhiteSpace(groupsRaw))
+					children.Add(new MiniYamlNode("Groups", groupsRaw));
+
+				var discardFlags = ParseDiscardOnFlags(Get("DiscardOn"));
+				if (!string.IsNullOrEmpty(discardFlags))
+					children.Add(new MiniYamlNode("DiscardOn", discardFlags));
+
+				var healRaw = Get("HealPerStep");
+				var dmgRaw = Get("DamagePerStep");
+				var heal = !string.IsNullOrWhiteSpace(healRaw)
+					? ParseInt(healRaw, 0)
+					: (!string.IsNullOrWhiteSpace(dmgRaw) ? -Math.Abs(ParseInt(dmgRaw, 0)) : 0);
+				if (heal != 0)
+					children.Add(new MiniYamlNode("HealPerStep", heal.ToString(CultureInfo.InvariantCulture)));
+
+				if (IsYes(Get("ImmuneToEMP")))
+					children.Add(new MiniYamlNode("ImmuneToEMP", "true"));
+				if (IsYes(Get("DisableWeapons")))
+					children.Add(new MiniYamlNode("DisableWeapons", "true"));
+				if (IsYes(Get("DisableMove")) || speedPct == "0")
+					children.Add(new MiniYamlNode("DisableMove", "true"));
+
+				var anim = Get("Animation")?.Trim();
+				if (!string.IsNullOrWhiteSpace(anim) && !anim.Equals("none", StringComparison.OrdinalIgnoreCase))
+					children.Add(new MiniYamlNode("Animation", anim.ToLowerInvariant()));
+
+				var tint = Get("TintColor");
+				if (!string.IsNullOrWhiteSpace(tint))
+					children.Add(new MiniYamlNode("TintColor", NormalizeColorHex(tint)));
+				else if (speedPct == "0")
+					children.Add(new MiniYamlNode("TintColor", "70D8FF"));
+
+				if (includeRemoveHere)
+				{
+					if (!string.IsNullOrWhiteSpace(removeTypesRaw))
+						children.Add(new MiniYamlNode("RemoveEffectIds", string.Join(", ", removeTypesRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(s => s.ToLowerInvariant()))));
+					if (!string.IsNullOrWhiteSpace(removeGroupsRaw))
+						children.Add(new MiniYamlNode("RemoveGroups", removeGroupsRaw));
+				}
+
+				if (!string.IsNullOrEmpty(validRelationships))
+					children.Add(new MiniYamlNode("ValidRelationships", validRelationships));
+
+				var whKey = idx == 0 ? "Warhead@ares_ae" : $"Warhead@ares_ae_{idx}";
+				results.Add(new MiniYamlNode(whKey, new MiniYaml("RA2AttachEffect", children)));
 			}
 
-			var duration = ParseInt(Get("Duration"), 0);
-			if (duration <= 0)
-				return null;
-
-			var effectId = !string.IsNullOrEmpty(aeTypeRef) ? aeTypeRef.ToLowerInvariant() : $"ae_{weaponId.ToLowerInvariant()}";
-			var speedPct = ParseMultiplierToPercent(Get("SpeedMultiplier"), 100);
-			var children = new List<MiniYamlNode>
-			{
-				new("EffectId", effectId),
-				new("Duration", duration.ToString(CultureInfo.InvariantCulture)),
-				new("Range", Math.Max(512, spreadWDist).ToString(CultureInfo.InvariantCulture)),
-				new("SpeedMultiplier", speedPct),
-				new("ArmorMultiplier", ParseMultiplierToPercent(Get("ArmorMultiplier"), 100)),
-				new("FirepowerMultiplier", ParseMultiplierToPercent(Get("FirepowerMultiplier"), 100)),
-				new("ROFMultiplier", ParseMultiplierToPercent(Get("ROFMultiplier"), 100))
-			};
-
-			if (IsYes(Get("Cumulative")))
-			{
-				children.Add(new MiniYamlNode("Cumulative", "true"));
-				var maxStack = Math.Clamp(ParseInt(Get("MaxStack"), 5), 1, 20);
-				children.Add(new MiniYamlNode("MaxStack", maxStack.ToString(CultureInfo.InvariantCulture)));
-			}
-
-			var heal = ParseInt(Get("HealPerStep") ?? Get("DamagePerStep"), 0);
-			if (heal != 0)
-				children.Add(new MiniYamlNode("HealPerStep", heal.ToString(CultureInfo.InvariantCulture)));
-
-			if (IsYes(Get("ImmuneToEMP")))
-				children.Add(new MiniYamlNode("ImmuneToEMP", "true"));
-			if (IsYes(Get("DisableWeapons")))
-				children.Add(new MiniYamlNode("DisableWeapons", "true"));
-			if (IsYes(Get("DisableMove")) || speedPct == "0")
-				children.Add(new MiniYamlNode("DisableMove", "true"));
-
-			var tint = Get("TintColor");
-			if (!string.IsNullOrWhiteSpace(tint))
-				children.Add(new MiniYamlNode("TintColor", NormalizeColorHex(tint)));
-			else if (speedPct == "0")
-				children.Add(new MiniYamlNode("TintColor", "70D8FF"));
-
-			if (!string.IsNullOrEmpty(validRelationships))
-				children.Add(new MiniYamlNode("ValidRelationships", validRelationships));
-
-			return new MiniYamlNode("Warhead@ares_ae", new MiniYaml("RA2AttachEffect", children));
+			return results;
 		}
 
 		static MiniYamlNode TryBuildLaserTrailNode(MprIniSection actorSec, MprIniDocument mergedRules)
@@ -609,7 +734,11 @@ namespace OpenRA.Mods.RA2.Mods
 				?? swSec.GetValueOrDefault("Lightning.Damage")
 				?? swSec.GetValueOrDefault("Dominator.Damage"), 0);
 			var initialReady = IsYes(swSec.GetValueOrDefault("SW.InitialReady"));
-			var moneyAmount = ParseInt(swSec.GetValueOrDefault("Money.Amount") ?? swSec.GetValueOrDefault("SW.Cost"), 0);
+			var rawMoneyAmt = swSec.GetValueOrDefault("Money.Amount");
+			var rawSwCost = swSec.GetValueOrDefault("SW.Cost");
+			var moneyAmount = !string.IsNullOrWhiteSpace(rawMoneyAmt)
+				? ParseInt(rawMoneyAmt, 0)
+				: (!string.IsNullOrWhiteSpace(rawSwCost) ? -Math.Abs(ParseInt(rawSwCost, 0)) : 0);
 			var aiMode = MapAITargeting(swSec.GetValueOrDefault("SW.AITargeting"));
 			var dominatorCapture = !IsNo(swSec.GetValueOrDefault("Dominator.Capture"));
 
@@ -699,6 +828,28 @@ namespace OpenRA.Mods.RA2.Mods
 				children.Add(new MiniYamlNode("Damage", damage.ToString(CultureInfo.InvariantCulture)));
 			if (moneyAmount != 0)
 				children.Add(new MiniYamlNode("MoneyAmount", moneyAmount.ToString(CultureInfo.InvariantCulture)));
+
+			var auxBlds = swSec.GetValueOrDefault("SW.AuxBuildings")?.Trim();
+			if (!string.IsNullOrWhiteSpace(auxBlds))
+			{
+				var normAux = NormalizeActorCsv(auxBlds);
+				if (!string.IsNullOrEmpty(normAux))
+					children.Add(new MiniYamlNode("AuxBuildings", normAux));
+				if (IsYes(swSec.GetValueOrDefault("SW.AuxBuildings.RequireAll")))
+					children.Add(new MiniYamlNode("AuxBuildingsRequireAll", "true"));
+			}
+
+			var negBlds = swSec.GetValueOrDefault("SW.NegBuildings")?.Trim();
+			if (!string.IsNullOrWhiteSpace(negBlds))
+			{
+				var normNeg = NormalizeActorCsv(negBlds);
+				if (!string.IsNullOrEmpty(normNeg))
+					children.Add(new MiniYamlNode("NegBuildings", normNeg));
+			}
+
+			var auxPower = ParseInt(swSec.GetValueOrDefault("SW.AuxPower"), 0);
+			if (auxPower != 0)
+				children.Add(new MiniYamlNode("AuxPower", Math.Clamp(auxPower, -100000, 100000).ToString(CultureInfo.InvariantCulture)));
 
 			// DeliverTypes from SW.DeliverTypes / Deliver.Types / DropPod.Types / ParaDrop.Types (+Num) / SpyPlane.Type / HunterSeeker.Type
 			var deliveredList = new List<string>();
@@ -961,6 +1112,7 @@ namespace OpenRA.Mods.RA2.Mods
 						children.Add(new MiniYamlNode("AnimationPalette", npal));
 					animEmitted = true;
 				}
+
 				if (!string.IsNullOrEmpty(preImpact) && (fs == null || artIndex == null || artIndex.HasValidAnimSprite(fs, preImpact)))
 				{
 					children.Add(new MiniYamlNode(animEmitted ? "SecondaryAnimation" : "Animation", preImpact.ToLowerInvariant()));
@@ -998,6 +1150,8 @@ namespace OpenRA.Mods.RA2.Mods
 						new("Spread", spreadWDist.ToString(CultureInfo.InvariantCulture)),
 						new("Damage", Math.Max(0, damage).ToString(CultureInfo.InvariantCulture))
 					};
+					var whSec = mergedRules?.GetSectionOrNull(whRef);
+					AppendVersusFromWarhead(whSec, whChildren);
 					var dmgWhNode = new MiniYamlNode("Warhead@1Dam", new MiniYaml("SpreadDamage", whChildren));
 					var wChildren = new List<MiniYamlNode>
 					{
@@ -1006,9 +1160,8 @@ namespace OpenRA.Mods.RA2.Mods
 						dmgWhNode
 					};
 
-					var whSec = mergedRules?.GetSectionOrNull(whRef);
 					if (whSec != null)
-						AppendWarheadAresPhobosEffects(synthWeaponId, null, whSec, mergedRules, wChildren, dmgWhNode, spreadWDist, fs, artIndex, soundIndex);
+						AppendWarheadAresPhobosEffects(synthWeaponId, null, whSec, mergedRules, wChildren, dmgWhNode, spreadWDist, fs, artIndex, soundIndex, extraWeaponNodes, emittedWeaponKeys);
 
 					extraWeaponNodes.Add(new MiniYamlNode(synthWeaponId, new MiniYaml("", wChildren)));
 				}
@@ -1211,6 +1364,21 @@ namespace OpenRA.Mods.RA2.Mods
 		{
 			list.RemoveAll(n => n.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 			list.Add(new MiniYamlNode(key, value));
+		}
+
+		static void AppendCommaSeparatedChild(List<MiniYamlNode> list, string key, string token)
+		{
+			var existing = list.FirstOrDefault(n => n.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+			if (existing == null || string.IsNullOrWhiteSpace(existing.Value?.Value))
+			{
+				SetOrReplaceChild(list, key, token);
+				return;
+			}
+
+			var items = existing.Value.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+			if (!items.Contains(token, StringComparer.OrdinalIgnoreCase))
+				items.Add(token);
+			existing.Value.Value = string.Join(", ", items);
 		}
 
 		static string CellsToWDistString(double cells)

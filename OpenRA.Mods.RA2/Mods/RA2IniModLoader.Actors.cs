@@ -43,7 +43,7 @@ namespace OpenRA.Mods.RA2.Mods
 
 		static void CollectWeaponRefs(MprIniSection sec, HashSet<string> target)
 		{
-			foreach (var key in new[] { "Primary", "Secondary", "ElitePrimary", "EliteSecondary", "DeathWeapon" })
+			foreach (var key in new[] { "Primary", "Secondary", "ElitePrimary", "EliteSecondary", "DeathWeapon", "Weapon1", "Weapon2", "Weapon3", "Weapon4", "EliteWeapon1", "EliteWeapon2", "EliteWeapon3", "EliteWeapon4" })
 			{
 				var val = sec.GetValueOrDefault(key)?.Trim();
 				if (!string.IsNullOrEmpty(val)
@@ -102,7 +102,9 @@ namespace OpenRA.Mods.RA2.Mods
 			IReadOnlyFileSystem fs = null,
 			List<MiniYamlNode> extraSequenceNodes = null,
 			HashSet<string> emittedSwIconKeys = null,
-			RA2SoundIniIndex soundIndex = null)
+			RA2SoundIniIndex soundIndex = null,
+			HashSet<string> explicitOnlyFactories = null,
+			HashSet<string> spawnedChildActors = null)
 		{
 			var nodes = new List<MiniYamlNode>();
 
@@ -197,36 +199,59 @@ namespace OpenRA.Mods.RA2.Mods
 				var factory = sec.GetValueOrDefault("Factory")?.Trim();
 				if (!string.IsNullOrEmpty(factory))
 				{
+					var isNavalFactory = IsYes(sec.GetValueOrDefault("Naval"));
 					var produces = factory.ToLowerInvariant() switch
 					{
 						"infantrytype" => "Infantry",
-						"unittype" => "Vehicle",
+						"unittype" => isNavalFactory ? "Ship" : "Vehicle",
 						"aircrafttype" => "Aircraft",
 						"buildingtype" => "Building,Support",
 						_ => null
 					};
 					if (produces != null)
 					{
-						nodes.Add(new MiniYamlNode("Production", new MiniYaml("", new List<MiniYamlNode>
-						{
-							new("Produces", produces)
-						})));
+						var prodChildren = new List<MiniYamlNode> { new("Produces", produces) };
+						if (IsYes(sec.GetValueOrDefault("Factory.ExplicitOnly")))
+							prodChildren.Add(new MiniYamlNode("ExplicitOnly", "true"));
+						nodes.Add(new MiniYamlNode("Production", new MiniYaml("", prodChildren)));
 					}
 
 					if (factory.Equals("InfantryType", StringComparison.OrdinalIgnoreCase))
 						nodes.Add(new MiniYamlNode("ProvidesPrerequisite@barracks", new MiniYaml("", new List<MiniYamlNode> { new("Prerequisite", "barracks") })));
 					else if (factory.Equals("UnitType", StringComparison.OrdinalIgnoreCase))
-						nodes.Add(new MiniYamlNode("ProvidesPrerequisite@factory", new MiniYaml("", new List<MiniYamlNode> { new("Prerequisite", "factory") })));
+						nodes.Add(new MiniYamlNode(isNavalFactory ? "ProvidesPrerequisite@naval" : "ProvidesPrerequisite@factory", new MiniYaml("", new List<MiniYamlNode> { new("Prerequisite", isNavalFactory ? "gayard" : "factory") })));
 				}
 
 				if (power > 0)
 					nodes.Add(new MiniYamlNode("ProvidesPrerequisite@power", new MiniYaml("", new List<MiniYamlNode> { new("Prerequisite", "power") })));
 
 				if (IsYes(sec.GetValueOrDefault("Refinery")))
+				{
 					nodes.Add(new MiniYamlNode("ProvidesPrerequisite@refinery", new MiniYaml("", new List<MiniYamlNode> { new("Prerequisite", "refinery") })));
+					var useStorage = !IsNo(sec.GetValueOrDefault("Refinery.UseStorage"));
+					nodes.Add(new MiniYamlNode("Refinery", new MiniYaml("", new List<MiniYamlNode>
+					{
+						new("UseStorage", useStorage ? "true" : "false"),
+						new("DockOffset", "1,2")
+					})));
+				}
 
 				if (IsYes(sec.GetValueOrDefault("Radar")))
 					nodes.Add(new MiniYamlNode("ProvidesPrerequisite@radar", new MiniYaml("", new List<MiniYamlNode> { new("Prerequisite", "radar") })));
+
+				if (hasTurret && IsYes(sec.GetValueOrDefault("TurretAnimIsVoxel")))
+				{
+					var vxlTurStem = (sec.GetValueOrDefault("TurretAnim") ?? artIndex.ResolveArtImageStem(actorId, sec.GetValueOrDefault("Image")) + "tur").Trim().ToLowerInvariant();
+					var bldVxl = new List<MiniYamlNode>
+					{
+						new("SkipBody", "true"),
+						new("Turret", vxlTurStem),
+						new("Facings", "32")
+					};
+					if (fs != null && fs.Exists(vxlTurStem + "barl.vxl"))
+						bldVxl.Add(new MiniYamlNode("Barrel", vxlTurStem + "barl"));
+					nodes.Add(new MiniYamlNode("WithRa2VoxelUnit", new MiniYaml("", bldVxl)));
+				}
 
 				if (IsYes(sec.GetValueOrDefault("CanBeOccupied")))
 				{
@@ -293,6 +318,21 @@ namespace OpenRA.Mods.RA2.Mods
 				})));
 				nodes.Add(new MiniYamlNode("HitShape", ""));
 				nodes.Add(new MiniYamlNode("RenderSprites", ""));
+				var airVxlStem = artIndex.ResolveArtImageStem(actorId, sec.GetValueOrDefault("Image"));
+				var hasAirVxl = fs != null && fs.Exists(airVxlStem + ".vxl");
+				if ((art?.IsVoxel ?? hasAirVxl) && (hasAirVxl || fs == null))
+				{
+					nodes.Add(new MiniYamlNode("WithRa2VoxelUnit", new MiniYaml("", new List<MiniYamlNode>
+					{
+						new("Body", airVxlStem),
+						new("Facings", "32"),
+						new("UseActorPitchRoll", "true")
+					})));
+				}
+				else
+				{
+					nodes.Add(new MiniYamlNode("WithSpriteBody", ""));
+				}
 			}
 			else
 			{
@@ -308,6 +348,32 @@ namespace OpenRA.Mods.RA2.Mods
 					mobileChildren.Add(new MiniYamlNode("TurnSpeed", rot.ToString(CultureInfo.InvariantCulture)));
 
 				nodes.Add(new MiniYamlNode("Mobile", new MiniYaml("", mobileChildren)));
+
+				if (locomotor == "subterranean")
+				{
+					nodes.Add(new MiniYamlNode("GrantConditionOnSubterraneanLayer", new MiniYaml("", new List<MiniYamlNode>
+					{
+						new("Condition", "subterranean")
+					})));
+					nodes.Add(new MiniYamlNode("AresSubterraneanRipple", new MiniYaml("", new List<MiniYamlNode>
+					{
+						new("RequiresCondition", "subterranean")
+					})));
+				}
+
+				if (IsYes(sec.GetValueOrDefault("Harvester")))
+				{
+					var harvCounted = !IsNo(sec.GetValueOrDefault("Harvester.Counted"));
+					var harvChildren = new List<MiniYamlNode>
+					{
+						new("Resources", "Ore, Gems"),
+						new("Counted", harvCounted ? "true" : "false")
+					};
+					var storage = ParseInt(sec.GetValueOrDefault("Storage"), 0);
+					if (storage > 0)
+						harvChildren.Add(new MiniYamlNode("Capacity", Math.Clamp(storage, 1, 200).ToString(CultureInfo.InvariantCulture)));
+					nodes.Add(new MiniYamlNode("Harvester", new MiniYaml("", harvChildren)));
+				}
 
 				if (category is RA2ActorCategory.Vehicle or RA2ActorCategory.Ship)
 				{
@@ -408,23 +474,56 @@ namespace OpenRA.Mods.RA2.Mods
 				if (buildLimit > 0 && buildLimit <= 1000)
 					buildNodes.Add(new MiniYamlNode("BuildLimit", buildLimit.ToString(CultureInfo.InvariantCulture)));
 
+				RA2AresPhobosCompiler.AppendBuildLimitGroupAndExplicitFactories(sec, buildNodes, explicitOnlyFactories);
+
 				nodes.Add(new MiniYamlNode("Buildable", new MiniYaml("", buildNodes)));
 			}
 
-			// Armaments & Attack behavior
-			var primary = CleanWeaponRef(sec.GetValueOrDefault("Primary"));
-			var secondary = CleanWeaponRef(sec.GetValueOrDefault("Secondary"));
-			var elitePrimary = CleanWeaponRef(sec.GetValueOrDefault("ElitePrimary"));
+			// Armaments & Attack behavior (including Phobos TurretCount / Turret0..N & EliteSecondary)
+			var primary = CleanWeaponRef(sec.GetValueOrDefault("Primary")) ?? CleanWeaponRef(sec.GetValueOrDefault("Weapon1"));
+			var secondary = CleanWeaponRef(sec.GetValueOrDefault("Secondary")) ?? CleanWeaponRef(sec.GetValueOrDefault("Weapon2"));
+			var elitePrimary = CleanWeaponRef(sec.GetValueOrDefault("ElitePrimary")) ?? CleanWeaponRef(sec.GetValueOrDefault("EliteWeapon1"));
+			var eliteSecondary = CleanWeaponRef(sec.GetValueOrDefault("EliteSecondary")) ?? CleanWeaponRef(sec.GetValueOrDefault("EliteWeapon2"));
+			var turretCount = Math.Clamp(ParseInt(sec.GetValueOrDefault("TurretCount"), hasTurret ? 1 : 0), 0, 8);
+			var usesAmmo = ParseInt(sec.GetValueOrDefault("Ammo"), 0) > 0;
 
 			if (primary != null || secondary != null)
 			{
-				if (hasTurret)
+				if (hasTurret || turretCount > 0)
 				{
 					var rot = Math.Clamp(ParseInt(sec.GetValueOrDefault("ROT"), 5) * 4, 4, 1023);
 					nodes.Add(new MiniYamlNode("Turreted", new MiniYaml("", new List<MiniYamlNode>
 					{
 						new("TurnSpeed", rot.ToString(CultureInfo.InvariantCulture))
 					})));
+
+					// Phobos multi-turret support (TurretCount > 1 / Turret1..N)
+					var baseVxlStem = artIndex.ResolveArtImageStem(actorId, sec.GetValueOrDefault("Image"));
+					for (var ti = 1; ti < turretCount; ti++)
+					{
+						var tName = $"turret{ti}";
+						nodes.Add(new MiniYamlNode($"Turreted@{tName}", new MiniYaml("", new List<MiniYamlNode>
+						{
+							new("Turret", tName),
+							new("TurnSpeed", rot.ToString(CultureInfo.InvariantCulture))
+						})));
+
+						var extraTurVxl = $"{baseVxlStem}tur{ti}";
+						if (fs == null || fs.Exists(extraTurVxl + ".vxl"))
+						{
+							var extraVxlChildren = new List<MiniYamlNode>
+							{
+								new("SkipBody", "true"),
+								new("TurretName", tName),
+								new("Turret", extraTurVxl),
+								new("Facings", "32")
+							};
+							if (fs != null && fs.Exists($"{baseVxlStem}barl{ti}.vxl"))
+								extraVxlChildren.Add(new MiniYamlNode("Barrel", $"{baseVxlStem}barl{ti}"));
+							nodes.Add(new MiniYamlNode($"WithRa2VoxelUnit@{tName}", new MiniYaml("", extraVxlChildren)));
+						}
+					}
+
 					nodes.Add(new MiniYamlNode("AttackTurreted", ""));
 				}
 				else if (category == RA2ActorCategory.Aircraft)
@@ -447,8 +546,11 @@ namespace OpenRA.Mods.RA2.Mods
 					var armNodes = new List<MiniYamlNode> { new("Weapon", primary) };
 					if (art != null && RA2ArtIniIndex.TryConvertFlhToLocalOffset(art.PrimaryFireFLH, out var flh))
 						armNodes.Add(new MiniYamlNode("LocalOffset", flh));
-					if (elitePrimary != null)
-						armNodes.Add(new MiniYamlNode("RequiresCondition", "!rank-elite"));
+					var cond = elitePrimary != null
+						? (usesAmmo ? "!rank-elite && ammo" : "!rank-elite")
+						: (usesAmmo ? "ammo" : null);
+					if (cond != null)
+						armNodes.Add(new MiniYamlNode("RequiresCondition", cond));
 					nodes.Add(new MiniYamlNode("Armament@primary", new MiniYaml("", armNodes)));
 				}
 
@@ -457,7 +559,7 @@ namespace OpenRA.Mods.RA2.Mods
 					var armNodes = new List<MiniYamlNode>
 					{
 						new("Weapon", elitePrimary),
-						new("RequiresCondition", "rank-elite")
+						new("RequiresCondition", usesAmmo ? "rank-elite && ammo" : "rank-elite")
 					};
 					if (art != null && RA2ArtIniIndex.TryConvertFlhToLocalOffset(art.ElitePrimaryFireFLH ?? art.PrimaryFireFLH, out var flh))
 						armNodes.Add(new MiniYamlNode("LocalOffset", flh));
@@ -467,9 +569,30 @@ namespace OpenRA.Mods.RA2.Mods
 				if (secondary != null)
 				{
 					var armNodes = new List<MiniYamlNode> { new("Weapon", secondary) };
+					if (turretCount > 1)
+						armNodes.Add(new MiniYamlNode("Turret", "turret1"));
 					if (art != null && RA2ArtIniIndex.TryConvertFlhToLocalOffset(art.SecondaryFireFLH, out var flh))
 						armNodes.Add(new MiniYamlNode("LocalOffset", flh));
+					var cond = eliteSecondary != null
+						? (usesAmmo ? "!rank-elite && ammo" : "!rank-elite")
+						: (usesAmmo ? "ammo" : null);
+					if (cond != null)
+						armNodes.Add(new MiniYamlNode("RequiresCondition", cond));
 					nodes.Add(new MiniYamlNode("Armament@secondary", new MiniYaml("", armNodes)));
+				}
+
+				if (eliteSecondary != null)
+				{
+					var armNodes = new List<MiniYamlNode>
+					{
+						new("Weapon", eliteSecondary),
+						new("RequiresCondition", usesAmmo ? "rank-elite && ammo" : "rank-elite")
+					};
+					if (turretCount > 1)
+						armNodes.Add(new MiniYamlNode("Turret", "turret1"));
+					if (art != null && RA2ArtIniIndex.TryConvertFlhToLocalOffset(art.EliteSecondaryFireFLH ?? art.SecondaryFireFLH, out var flh))
+						armNodes.Add(new MiniYamlNode("LocalOffset", flh));
+					nodes.Add(new MiniYamlNode("Armament@elitesecondary", new MiniYaml("", armNodes)));
 				}
 			}
 
@@ -482,8 +605,8 @@ namespace OpenRA.Mods.RA2.Mods
 				})));
 			}
 
-			// Ares & Phobos actor traits (Shield, EMP, AttachEffect, Interceptor, FactoryPlant, Jammer, Inhibitor, SW.*, etc.)
-			RA2AresPhobosCompiler.AppendActorAresPhobosTraits(actorId, sec, mergedRules, strings, nodes, extraWeaponNodes, emittedWeaponKeys, fs, extraSequenceNodes, emittedSwIconKeys, artIndex, soundIndex);
+			// Ares & Phobos actor traits (Shield, EMP, AttachEffect, Interceptor, FactoryPlant, Jammer, Inhibitor, SW.*, Trench, AutoDeath, Ammo, Spawner, etc.)
+			RA2AresPhobosCompiler.AppendActorAresPhobosTraits(actorId, sec, mergedRules, strings, nodes, extraWeaponNodes, emittedWeaponKeys, fs, extraSequenceNodes, emittedSwIconKeys, artIndex, soundIndex, spawnedChildActors);
 
 			return new MiniYamlNode(actorId, new MiniYaml("", nodes));
 		}

@@ -513,6 +513,49 @@ namespace OpenRA.Mods.RA2.Mods
 
 			var factionCtx = ParseDynamicFactions(mergedRules, strings, options.BaseModId);
 
+			// Parse Ares [GenericPrerequisites] section (e.g. POWER=GAPOWR,NAPOWR,YAPOWR,FAPOWR)
+			var genPrereqSec = mergedRules.GetSectionOrNull("GenericPrerequisites");
+			if (genPrereqSec != null)
+			{
+				foreach (var entry in genPrereqSec.Entries)
+				{
+					var gpKey = entry.Key?.Trim();
+					if (string.IsNullOrWhiteSpace(gpKey) || string.IsNullOrWhiteSpace(entry.Value))
+						continue;
+
+					var prereqToken = $"genprereq.{gpKey.ToLowerInvariant()}";
+					factionCtx.GenericPrerequisites[gpKey] = prereqToken;
+					foreach (var bld in entry.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+					{
+						var normBld = MprMapMapper.NormalizeActorAlias(bld).ToLowerInvariant();
+						if (!factionCtx.GenericPrerequisiteProviders.TryGetValue(normBld, out var list))
+						{
+							list = new List<string>();
+							factionCtx.GenericPrerequisiteProviders[normBld] = list;
+						}
+						if (!list.Contains(prereqToken, StringComparer.OrdinalIgnoreCase))
+							list.Add(prereqToken);
+					}
+				}
+			}
+
+			// Pre-scan Factory.ExplicitOnly=yes buildings and Spawns=<child> targets across all actor types
+			var explicitOnlyFactories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			var spawnedChildActors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			foreach (var rawId in buildingTypes)
+			{
+				var bSec = mergedRules.GetSectionOrNull(rawId);
+				if (bSec != null && IsYes(bSec.GetValueOrDefault("Factory.ExplicitOnly")))
+					explicitOnlyFactories.Add(MprMapMapper.NormalizeActorAlias(rawId).ToLowerInvariant());
+			}
+			foreach (var rawId in infantryTypes.Concat(vehicleTypes).Concat(buildingTypes).Concat(aircraftTypes))
+			{
+				var aSec = mergedRules.GetSectionOrNull(rawId);
+				var sp = aSec?.GetValueOrDefault("Spawns")?.Trim();
+				if (!string.IsNullOrWhiteSpace(sp) && !sp.Equals("none", StringComparison.OrdinalIgnoreCase))
+					spawnedChildActors.Add(MprMapMapper.NormalizeActorAlias(sp).ToLowerInvariant());
+			}
+
 			var actorNodes = new List<MiniYamlNode>();
 			var weaponNodes = new List<MiniYamlNode>();
 			var baseWorldTraitNodes = new List<MiniYamlNode>();
@@ -631,12 +674,41 @@ namespace OpenRA.Mods.RA2.Mods
 					// Collect weapon references even for base actors so newly assigned custom weapons get synthesized!
 					CollectWeaponRefs(sec, referencedWeapons);
 
-					// In Overlay mode, skip full synthesis for known base actors, but still apply tech-tree and Ares/Phobos traits if present
+					// In Overlay mode, skip full synthesis for known base actors, but still apply tech-tree, custom weapons, and Ares/Phobos traits if present
 					if (options.Mode == RA2ExternalModMode.Overlay && isKnownBase)
 					{
 						ApplyOverlayTechTreeRestrictions(normalizedId, sec, category, factionCtx, baseActorsWithBuildable, actorNodes, playerTraitNodes);
 						var overlayTraits = new List<MiniYamlNode>();
-						if (RA2AresPhobosCompiler.AppendActorAresPhobosTraits(normalizedId, sec, mergedRules, strings, overlayTraits, weaponNodes, emittedWeaponKeys, fs, swIconSeqNodes, emittedSwIconKeys, artIndex, soundIndex) > 0)
+
+						// Apply Factory.ExplicitOnly on vanilla factories & custom Primary/Secondary weapon reassignments on vanilla actors
+						if (category == RA2ActorCategory.Building && IsYes(sec.GetValueOrDefault("Factory.ExplicitOnly")))
+						{
+							overlayTraits.Add(new MiniYamlNode("Production", new MiniYaml("", new List<MiniYamlNode> { new("ExplicitOnly", "true") })));
+						}
+						if (category == RA2ActorCategory.Building && IsNo(sec.GetValueOrDefault("Refinery.UseStorage")))
+						{
+							overlayTraits.Add(new MiniYamlNode("Refinery", new MiniYaml("", new List<MiniYamlNode> { new("UseStorage", "false") })));
+						}
+						if (IsNo(sec.GetValueOrDefault("Harvester.Counted")))
+						{
+							overlayTraits.Add(new MiniYamlNode("Harvester", new MiniYaml("", new List<MiniYamlNode> { new("Counted", "false") })));
+						}
+
+						var customPrimary = CleanWeaponRef(sec.GetValueOrDefault("Primary"));
+						if (customPrimary != null && !catalog.TryGetWeaponProfile(customPrimary, out _) && mergedRules.GetSectionOrNull(customPrimary) != null)
+						{
+							overlayTraits.Add(new MiniYamlNode("Armament@primary", new MiniYaml("", new List<MiniYamlNode> { new("Weapon", customPrimary) })));
+						}
+
+						var customSecondary = CleanWeaponRef(sec.GetValueOrDefault("Secondary"));
+						if (customSecondary != null && !catalog.TryGetWeaponProfile(customSecondary, out _) && mergedRules.GetSectionOrNull(customSecondary) != null)
+						{
+							overlayTraits.Add(new MiniYamlNode("Armament@secondary", new MiniYaml("", new List<MiniYamlNode> { new("Weapon", customSecondary) })));
+						}
+
+						RA2AresPhobosCompiler.AppendActorAresPhobosTraits(normalizedId, sec, mergedRules, strings, overlayTraits, weaponNodes, emittedWeaponKeys, fs, swIconSeqNodes, emittedSwIconKeys, artIndex, soundIndex, spawnedChildActors);
+
+						if (overlayTraits.Count > 0)
 						{
 							var targetNode = actorNodes.FirstOrDefault(n => n.Key.Equals(normalizedId, StringComparison.OrdinalIgnoreCase));
 							if (targetNode == null)
@@ -676,7 +748,9 @@ namespace OpenRA.Mods.RA2.Mods
 						fs,
 						swIconSeqNodes,
 						emittedSwIconKeys,
-						soundIndex);
+						soundIndex,
+						explicitOnlyFactories,
+						spawnedChildActors);
 
 					if (synthNode != null)
 					{
@@ -732,6 +806,26 @@ namespace OpenRA.Mods.RA2.Mods
 			}
 
 			RA2AresPhobosCompiler.EmitBaseReceiverTemplates(actorNodes);
+			RA2AresPhobosCompiler.EmitCustomRadiationWorldLayers(mergedRules, worldTraitNodes, weaponNodes, emittedWeaponKeys);
+			RA2AresPhobosCompiler.EmitBuildingUpgrades(mergedRules, actorNodes, buildingTypes);
+
+			// Emit ProvidesPrerequisite@gen_* on every actor listed under [GenericPrerequisites]
+			foreach (var (providerActor, genTokens) in factionCtx.GenericPrerequisiteProviders)
+			{
+				var an = actorNodes.FirstOrDefault(n => n.Key.Equals(providerActor, StringComparison.OrdinalIgnoreCase));
+				if (an == null)
+				{
+					an = new MiniYamlNode(providerActor, new MiniYaml("", new List<MiniYamlNode>()));
+					actorNodes.Add(an);
+				}
+
+				foreach (var gt in genTokens)
+				{
+					var traitKey = $"ProvidesPrerequisite@{gt.Replace('.', '_')}";
+					if (!an.Value.Nodes.Any(n => n.Key.Equals(traitKey, StringComparison.OrdinalIgnoreCase)))
+						an.Value.Nodes.Add(new MiniYamlNode(traitKey, new MiniYaml("", new List<MiniYamlNode> { new("Prerequisite", gt) })));
+				}
+			}
 
 			FinalizeAndEmitDynamicFactions(factionCtx, options, baseWorldTraitNodes, worldTraitNodes, playerTraitNodes);
 
@@ -785,13 +879,46 @@ namespace OpenRA.Mods.RA2.Mods
 				if (weaponSec == null || weaponSec.Entries.Count == 0)
 					continue;
 
-				if (options.Mode == RA2ExternalModMode.Overlay && catalog.TryGetWeaponProfile(rawWeapon, out _))
+				if (options.Mode == RA2ExternalModMode.Overlay && catalog.TryGetWeaponProfile(rawWeapon, out var existingProfile))
+				{
+					// Even for vanilla weapons in Overlay mode, append any Ares/Phobos warhead effects or firing overrides declared in INI!
+					var whIdOv = weaponSec.GetValueOrDefault("Warhead")?.Trim();
+					var whSecOv = !string.IsNullOrEmpty(whIdOv) ? mergedRules.GetSectionOrNull(whIdOv) : null;
+					var extraEffects = new List<MiniYamlNode>();
+					if (whSecOv != null)
+					{
+						var spreadOv = Math.Clamp((int)Math.Round(ParseDouble(whSecOv.GetValueOrDefault("CellSpread"), 0.5) * 1024), 64, 8192);
+						RA2AresPhobosCompiler.AppendWarheadAresPhobosEffects(rawWeapon, weaponSec, whSecOv, mergedRules, extraEffects, null, spreadOv, fs, artIndex, soundIndex, weaponNodes, emittedWeaponKeys);
+					}
+					if (IsYes(weaponSec.GetValueOrDefault("OmniFire")))
+						extraEffects.Add(new MiniYamlNode("OmniFire", "true"));
+
+					if (extraEffects.Count > 0)
+					{
+						var targetWNode = weaponNodes.FirstOrDefault(w => w.Key.Equals(existingProfile.YamlKey, StringComparison.OrdinalIgnoreCase));
+						if (targetWNode == null)
+						{
+							targetWNode = new MiniYamlNode(existingProfile.YamlKey, new MiniYaml("", extraEffects));
+							weaponNodes.Add(targetWNode);
+							emittedWeaponKeys.Add(existingProfile.YamlKey);
+						}
+						else
+						{
+							foreach (var ef in extraEffects)
+							{
+								targetWNode.Value.Nodes.RemoveAll(n => n.Key.Equals(ef.Key, StringComparison.OrdinalIgnoreCase));
+								targetWNode.Value.Nodes.Add(ef);
+							}
+						}
+					}
+
 					continue;
+				}
 
 				if (!emittedWeaponKeys.Add(rawWeapon))
 					continue;
 
-				var wNode = SynthesizeWeaponNode(rawWeapon, weaponSec, mergedRules, soundIndex, fs, artIndex);
+				var wNode = SynthesizeWeaponNode(rawWeapon, weaponSec, mergedRules, soundIndex, fs, artIndex, weaponNodes, emittedWeaponKeys);
 				if (wNode != null)
 				{
 					weaponNodes.Add(wNode);
@@ -820,7 +947,7 @@ namespace OpenRA.Mods.RA2.Mods
 				{
 					foreach (var sub in child.Value.Nodes)
 					{
-						if (sub.Key is "Animation" or "SecondaryAnimation" or "Explosion" or "MakeAnimation" && !string.IsNullOrWhiteSpace(sub.Value?.Value))
+						if (sub.Key is "Animation" or "SecondaryAnimation" or "Explosion" or "MakeAnimation" or "BreakAnim" or "IdleAnim" or "InitialAnimation" or "VanishAnimation" or "Image" && !string.IsNullOrWhiteSpace(sub.Value?.Value))
 							referencedAnims.Add(sub.Value.Value.Trim());
 					}
 				}
@@ -1328,6 +1455,13 @@ namespace OpenRA.Mods.RA2.Mods
 			return !string.IsNullOrEmpty(value) && (value.Equals("yes", StringComparison.OrdinalIgnoreCase)
 				|| value.Equals("true", StringComparison.OrdinalIgnoreCase)
 				|| value == "1");
+		}
+
+		static bool IsNo(string value)
+		{
+			return !string.IsNullOrEmpty(value) && (value.Equals("no", StringComparison.OrdinalIgnoreCase)
+				|| value.Equals("false", StringComparison.OrdinalIgnoreCase)
+				|| value == "0");
 		}
 
 		static int ParseInt(string raw, int fallback)

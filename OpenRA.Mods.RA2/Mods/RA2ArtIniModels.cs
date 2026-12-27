@@ -108,6 +108,7 @@ namespace OpenRA.Mods.RA2.Mods
 		public string SuperAnim { get; set; }
 		public string SuperAnimDamaged { get; set; }
 		public int SuperAnimZAdjust { get; set; }
+		public string AlphaImage { get; set; }
 
 		public string BuildOpenRaFootprint()
 		{
