@@ -345,7 +345,7 @@ namespace OpenRA.Mods.RA2.AI
 			Ai = ai ?? new RA2ModAiDocument();
 		}
 
-		public IEnumerable<RA2AiTrigger> GetEligibleTriggers(int sideIndex, RA2AiDifficulty difficulty)
+		public IEnumerable<RA2AiTrigger> GetEligibleTriggers(int sideIndex, RA2AiDifficulty difficulty, string countryIniName = null)
 		{
 			var diffIdx = difficulty.ToRulesIndex();
 			foreach (var trigger in Ai.AITriggers)
@@ -355,6 +355,11 @@ namespace OpenRA.Mods.RA2.AI
 				if (!trigger.IsEnabledFor(diffIdx))
 					continue;
 				if (trigger.Side != 0 && trigger.Side != sideIndex)
+					continue;
+				if (!string.IsNullOrEmpty(countryIniName)
+					&& !string.IsNullOrEmpty(trigger.OwnerHouse)
+					&& !trigger.OwnerHouse.Equals("<all>", StringComparison.OrdinalIgnoreCase)
+					&& !trigger.OwnerHouse.Equals(countryIniName, StringComparison.OrdinalIgnoreCase))
 					continue;
 
 				yield return trigger;
@@ -388,7 +393,8 @@ namespace OpenRA.Mods.RA2.AI
 
 			var modId = modData.Manifest?.Id ?? "ra2";
 			var externalAi = RA2ModAiCompiler.LastParsedAiDocument;
-			var key = $"{modId}|{(externalAi != null ? externalAi.AITriggers.Count : -1)}";
+			var extFp = RA2ExternalModManager.ActiveModFingerprint ?? "";
+			var key = $"{modId}|{extFp}|{(externalAi != null ? externalAi.AITriggers.Count : -1)}";
 
 			lock (CacheLock)
 			{
@@ -409,8 +415,12 @@ namespace OpenRA.Mods.RA2.AI
 		public static RA2SkirmishAiDataset LoadFromFileSystem(IReadOnlyFileSystem fs, string modId, RA2ModAiDocument externalAiOverride = null)
 		{
 			var isYr = string.Equals(modId, "yr", StringComparison.OrdinalIgnoreCase);
-			var rulesFile = isYr && fs != null && fs.Exists("rulesmd.ini") ? "rulesmd.ini" : "rules.ini";
-			var aiFile = isYr && fs != null && fs.Exists("aimd.ini") ? "aimd.ini" : "ai.ini";
+			var rulesFile = fs != null && fs.Exists("rulesmo.ini")
+				? "rulesmo.ini"
+				: (isYr && fs != null && fs.Exists("rulesmd.ini") ? "rulesmd.ini" : "rules.ini");
+			var aiFile = fs != null && fs.Exists("aimo.ini")
+				? "aimo.ini"
+				: (isYr && fs != null && fs.Exists("aimd.ini") ? "aimd.ini" : "ai.ini");
 
 			var rulesDoc = TryParseIni(fs, rulesFile);
 			var rulesConfig = RA2AiRulesConfig.Parse(rulesDoc);

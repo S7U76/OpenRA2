@@ -354,8 +354,11 @@ namespace OpenRA.Mods.RA2.AI
 				: null;
 			var vehicleQueueIdle = vehicleQueue != null && !vehicleQueue.AllQueued().Any();
 
+			var countryIni = player?.Faction?.InternalName != null && RA2SideRegistry.TryGetCountry(player.Faction.InternalName, out var cDef)
+				? cDef.IniName
+				: null;
 			var candidates = new List<(RA2AiTrigger Trigger, double Weight)>();
-			foreach (var trigger in dataset.GetEligibleTriggers(context.SideIndex, context.Difficulty))
+			foreach (var trigger in dataset.GetEligibleTriggers(context.SideIndex, context.Difficulty, countryIni))
 			{
 				if (!dataset.Ai.TeamTypes.TryGetValue(trigger.Team1Id, out var teamType))
 					continue;

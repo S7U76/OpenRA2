@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenRA.Mods.Common;
 using OpenRA.Mods.Common.Traits;
+using OpenRA.Mods.RA2.Traits.AresPhobos;
 using OpenRA.Traits;
 
 namespace OpenRA.Mods.RA2.AI
@@ -545,7 +546,8 @@ namespace OpenRA.Mods.RA2.AI
 				excessPower,
 				GetTotalMoney(),
 				context.Difficulty,
-				naval => CanPlaceNavalYard(naval, rules));
+				naval => CanPlaceNavalYard(naval, rules),
+				plug => FindPluggableHost(plug).HasValue);
 			if (next != null && queue.CanQueue(next, out _, out _))
 				bot.QueueOrder(Order.StartProduction(queue.Actor, next.Name, 1));
 		}
@@ -584,7 +586,15 @@ namespace OpenRA.Mods.RA2.AI
 			if (buildables.Count == 0)
 				return;
 
-			var next = ChooseNextSupportBuilding(rules, buildables, ownedBuildingInfos, GetExcessPower(), GetTotalMoney(), context.SideIndex, context.Difficulty);
+			var next = ChooseNextSupportBuilding(
+				rules,
+				buildables,
+				ownedBuildingInfos,
+				GetExcessPower(),
+				GetTotalMoney(),
+				context.SideIndex,
+				context.Difficulty,
+				plug => FindPluggableHost(plug).HasValue);
 			if (next != null && queue.CanQueue(next, out _, out _))
 				bot.QueueOrder(Order.StartProduction(queue.Actor, next.Name, 1));
 		}
@@ -599,7 +609,8 @@ namespace OpenRA.Mods.RA2.AI
 			int excessPower,
 			int totalMoney,
 			RA2AiDifficulty difficulty,
-			Func<ActorInfo, bool> canPlaceNavalYard = null)
+			Func<ActorInfo, bool> canPlaceNavalYard = null,
+			Func<ActorInfo, bool> canPlacePlug = null)
 		{
 			if (buildables == null || buildables.Count == 0)
 				return null;
@@ -690,11 +701,48 @@ namespace OpenRA.Mods.RA2.AI
 					return EnsurePowerFor(radInfo);
 			}
 
+			// Build unowned subfaction/mod Tier 2 tech structures (e.g. Mental Omega Allied GASCEA/GAMERC/GASCPF,
+			// Foehn FANANO/FACYBR/FACLDP) so Tier 3 tech centers & plugs unlock!
+			if (difficulty != RA2AiDifficulty.Easy || totalMoney >= 2000)
+			{
+				var unbuiltTechOrRadar = buildables.FirstOrDefault(a =>
+					!a.HasTraitInfo<PlugInfo>()
+					&& !IsSuperweaponStructure(a)
+					&& !IsPowerPlant(a, rules)
+					&& !IsRefinery(a, rules)
+					&& !IsBarracks(a, rules)
+					&& !IsWarFactory(a, rules)
+					&& !IsNavalYard(a, rules)
+					&& !IsBaseDefense(a, rules)
+					&& !IsExtraTechBuilding(a, rules)
+					&& (IsRadarOrAirfield(a, rules) || IsTechCenter(a, rules) || a.HasTraitInfo<AresSuperweaponPowerInfo>())
+					&& CountByName(a.Name) == 0);
+				if (unbuiltTechOrRadar != null)
+					return EnsurePowerFor(unbuiltTechOrRadar);
+			}
+
+			// Build Ares/Mental Omega tech Plug upgrades (e.g. Epsilon YAGVLT/YAPVLT/YACVLT, Foehn FACYBR_B/FACLDP_B/FANANO_B)
+			// onto ready Pluggable hosts so Tier 3 units and superweapons unlock!
+			if (canPlacePlug != null && (difficulty != RA2AiDifficulty.Easy || totalMoney >= 2500))
+			{
+				var plugCandidate = buildables.FirstOrDefault(a => a.HasTraitInfo<PlugInfo>() && canPlacePlug(a));
+				if (plugCandidate != null)
+					return EnsurePowerFor(plugCandidate);
+			}
+
 			if (techCount == 0 && (difficulty != RA2AiDifficulty.Easy || totalMoney >= 2500))
 			{
-				var techInfo = buildables.FirstOrDefault(a => IsTechCenter(a, rules));
+				var techInfo = buildables.FirstOrDefault(a => IsTechCenter(a, rules) && !a.HasTraitInfo<PlugInfo>());
 				if (techInfo != null)
 					return EnsurePowerFor(techInfo);
+			}
+
+			// Build Building-queue Superweapons (e.g. Foehn FAELEV Great Tempest, FABLST Blasticade) once Tier 3 is online
+			if (difficulty != RA2AiDifficulty.Easy || totalMoney >= 5000)
+			{
+				var primarySw = buildables.FirstOrDefault(a => IsSuperweaponStructure(a) && CountByName(a.Name) == 0);
+				if (primarySw != null)
+					return EnsurePowerFor(primarySw);
 			}
 
 			// Ultimate AI builds a 2nd War Factory immediately after Tech Center when rich, before extra tech/3rd-4th refineries.
@@ -778,7 +826,8 @@ namespace OpenRA.Mods.RA2.AI
 			int excessPower,
 			int totalMoney,
 			int sideIndex,
-			RA2AiDifficulty difficulty)
+			RA2AiDifficulty difficulty,
+			Func<ActorInfo, bool> canPlacePlug = null)
 		{
 			if (buildables == null || buildables.Count == 0)
 				return null;
@@ -794,13 +843,21 @@ namespace OpenRA.Mods.RA2.AI
 			{
 				foreach (var sw in buildables)
 				{
-					if (!IsSuperweaponStructure(sw))
+					if (!IsSuperweaponStructure(sw) || sw.HasTraitInfo<PlugInfo>())
 						continue;
 					if (CountByName(sw.Name) >= 1)
 						continue;
 					if (HasPowerFor(sw))
 						return sw;
 				}
+			}
+
+			// Build Support-queue Plug upgrades (e.g. GAAIRC_D, FABARR_B, GAPOWRUP) when a matching Pluggable host is ready
+			if (canPlacePlug != null && (difficulty != RA2AiDifficulty.Easy || totalMoney >= 2500))
+			{
+				var plugCandidate = buildables.FirstOrDefault(a => a.HasTraitInfo<PlugInfo>() && canPlacePlug(a) && HasPowerFor(a));
+				if (plugCandidate != null)
+					return plugCandidate;
 			}
 
 			if (difficulty != RA2AiDifficulty.Easy)
@@ -855,6 +912,27 @@ namespace OpenRA.Mods.RA2.AI
 		{
 			if (!world.Map.Rules.Actors.TryGetValue(item.Item, out var actorInfo))
 				return;
+
+			// Ares PowersUpBuilding / Plug upgrades must be placed via PlacePlug onto an accepting owned Pluggable host
+			if (actorInfo.HasTraitInfo<PlugInfo>())
+			{
+				var plugCell = FindPluggableHost(actorInfo);
+				if (!plugCell.HasValue)
+				{
+					placementCooldownUntilTick[item.Item] = world.WorldTick + Math.Max(200, rules.AIRestrictReplaceTime);
+					bot.QueueOrder(Order.CancelProduction(queue.Actor, item.Item, 1));
+					return;
+				}
+
+				placementFailures[item.Item] = 0;
+				bot.QueueOrder(new Order("PlacePlug", player.PlayerActor, Target.FromCell(world, plugCell.Value), false)
+				{
+					TargetString = item.Item,
+					ExtraData = queue.Actor.ActorID,
+					SuppressVisualFeedback = true
+				});
+				return;
+			}
 
 			var role = ClassifyPlacementRole(actorInfo, rules);
 			var (location, variant) = ChooseBuildLocation(actorInfo, role, rules);
@@ -1214,8 +1292,41 @@ namespace OpenRA.Mods.RA2.AI
 			KnownExtraTechTypes.Contains(a.Name)
 			|| rules.RepairBay.Contains(a.Name, StringComparer.OrdinalIgnoreCase);
 
-		public static bool IsSuperweaponStructure(ActorInfo a) =>
-			KnownSuperweaponTypes.Contains(a.Name);
+		CPos? FindPluggableHost(ActorInfo plugActorInfo)
+		{
+			var plugInfo = plugActorInfo?.TraitInfoOrDefault<PlugInfo>();
+			if (plugInfo == null)
+				return null;
+
+			foreach (var host in FindOwnedActors(a => a.IsInWorld && a.Info.HasTraitInfo<PluggableInfo>()))
+			{
+				var pluggable = host.TraitsImplementing<Pluggable>()
+					.FirstOrDefault(p => p.AcceptsPlug(plugInfo.Type));
+				if (pluggable != null)
+					return host.Location + pluggable.Info.Offset;
+			}
+
+			return null;
+		}
+
+		public static bool IsSuperweaponStructure(ActorInfo a)
+		{
+			if (KnownSuperweaponTypes.Contains(a.Name))
+				return true;
+
+			if (a.HasTraitInfo<PlugInfo>() || a.HasTraitInfo<ProductionInfo>() || a.HasTraitInfo<RefineryInfo>())
+				return false;
+
+			var sw = a.TraitInfoOrDefault<AresSuperweaponPowerInfo>();
+			if (sw == null)
+				return false;
+
+			var buildable = a.TraitInfoOrDefault<BuildableInfo>();
+			if (buildable != null && buildable.BuildLimit == 1 && (GetActorCost(a) >= 2500 || sw.SWType is AresSuperweaponType.Nuke or AresSuperweaponType.LightningStorm or AresSuperweaponType.ChronoSphere or AresSuperweaponType.PsychicDominator or AresSuperweaponType.Protect))
+				return true;
+
+			return false;
+		}
 
 		public static bool IsAntiAirDefense(ActorInfo a, RA2AiRulesConfig rules) =>
 			rules.BuildAA.Contains(a.Name, StringComparer.OrdinalIgnoreCase);

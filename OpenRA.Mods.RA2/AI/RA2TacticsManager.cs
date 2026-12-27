@@ -211,8 +211,14 @@ namespace OpenRA.Mods.RA2.AI
 					continue;
 				}
 
+				if (info is AresSuperweaponPowerInfo aresInfo)
+				{
+					TryUseAresSuperweapon(bot, orderName, instance, aresInfo, rules);
+					continue;
+				}
+
 				if (info is Ra2NukePowerInfo or NukePowerInfo or WeatherControlSupportPowerInfo
-					or YrPsychicDominatorPowerInfo or AresSuperweaponPowerInfo)
+					or YrPsychicDominatorPowerInfo)
 				{
 					var target = FindBestSuperweaponTarget(rules);
 					if (target.HasValue)
@@ -278,6 +284,101 @@ namespace OpenRA.Mods.RA2.AI
 							context.UltimateController?.TriggerImmediateWavePush();
 					}
 				}
+			}
+		}
+
+		void TryUseAresSuperweapon(IBot bot, string orderName, SupportPowerInstance instance, AresSuperweaponPowerInfo info, RA2AiRulesConfig rules)
+		{
+			var samplePower = instance.Instances.OfType<AresSuperweaponPower>()
+				.FirstOrDefault(p => !p.IsTraitDisabled && !p.IsTraitPaused);
+			if (samplePower == null || !samplePower.AreAuxConditionsMet(player) || !samplePower.CanAfford(player))
+				return;
+
+			if (info.TargetSelf)
+			{
+				FireSingleTargetPower(bot, orderName, samplePower.Self.Location);
+				return;
+			}
+
+			if (info.DeliverAtOwner)
+			{
+				if (info.AITargeting != AresAITargetingMode.None)
+					FireSingleTargetPower(bot, orderName, samplePower.Self.Location);
+				return;
+			}
+
+			if (info.AITargeting == AresAITargetingMode.None)
+				return;
+
+			if (info.SWType == AresSuperweaponType.ChronoSphere)
+			{
+				if (context.Difficulty == RA2AiDifficulty.Easy)
+					return;
+
+				var minTanks = context.Difficulty.IsUltimate() ? 2 : 3;
+				var sourceCell = FindIdleOrAttackingTankCluster(minCount: minTanks);
+				if (!sourceCell.HasValue)
+					return;
+
+				var destCell = context.Difficulty.IsUltimate()
+					? FindUltimateChronoBacklineCell(rules)
+						?? FindChronoDestinationNearCategory(9, rules)
+						?? FindChronoDestinationNearCategory(6, rules)
+					: FindChronoDestinationNearCategory(9, rules) ?? FindChronoDestinationNearCategory(6, rules);
+
+				if (destCell.HasValue && !samplePower.IsTargetInhibited(world, player, world.Map.CenterOfCell(destCell.Value)))
+				{
+					bot.QueueOrder(new Order(orderName, player.PlayerActor, Target.FromCell(world, destCell.Value), false)
+					{
+						ExtraLocation = sourceCell.Value,
+						SuppressVisualFeedback = true
+					});
+					if (context.Difficulty.IsUltimate())
+						context.UltimateController?.TriggerImmediateWavePush();
+				}
+
+				return;
+			}
+
+			if (info.SWType == AresSuperweaponType.Protect
+				|| info.AITargeting is AresAITargetingMode.IronCurtain or AresAITargetingMode.ForceShield or AresAITargetingMode.Self or AresAITargetingMode.Base)
+			{
+				if (info.PowerOutageDuration > 0 || info.AITargeting == AresAITargetingMode.ForceShield)
+				{
+					TryUseForceShield(bot, orderName, rules);
+					return;
+				}
+
+				var minArmor = context.Difficulty.IsUltimate() ? 2 : 3;
+				var friendlyCell = FindForwardArmoredCluster(minCount: minArmor) ?? (context.BaseBuilder?.HasBaseCenter == true ? context.BaseBuilder.BaseCenter : (CPos?)null);
+				if (friendlyCell.HasValue && !samplePower.IsTargetInhibited(world, player, world.Map.CenterOfCell(friendlyCell.Value)))
+					FireSingleTargetPower(bot, orderName, friendlyCell.Value);
+				return;
+			}
+
+			if (info.SWType is AresSuperweaponType.UnitDelivery or AresSuperweaponType.DropPod
+				|| info.AITargeting == AresAITargetingMode.ParaDrop)
+			{
+				var drop = FindParatrooperDropCell();
+				if (drop.HasValue && !samplePower.IsTargetInhibited(world, player, world.Map.CenterOfCell(drop.Value)))
+					FireSingleTargetPower(bot, orderName, drop.Value);
+				return;
+			}
+
+			if (info.SWType == AresSuperweaponType.GeneticMutator || info.AITargeting == AresAITargetingMode.GeneticMutator)
+			{
+				var infTarget = FindBestEnemyInfantryCluster() ?? FindBestSuperweaponTarget(rules);
+				if (infTarget.HasValue && !samplePower.IsTargetInhibited(world, player, world.Map.CenterOfCell(infTarget.Value)))
+					FireSingleTargetPower(bot, orderName, infTarget.Value);
+				return;
+			}
+
+			var target = FindBestSuperweaponTarget(rules);
+			if (target.HasValue && !samplePower.IsTargetInhibited(world, player, world.Map.CenterOfCell(target.Value)))
+			{
+				FireSingleTargetPower(bot, orderName, target.Value);
+				if (context.Difficulty.IsUltimate())
+					context.UltimateController?.TriggerImmediateWavePush();
 			}
 		}
 
