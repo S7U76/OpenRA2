@@ -708,7 +708,7 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			this.self = self;
 		}
 
-		bool IsActive => !IsTraitDisabled
+		public bool IsActive => !IsTraitDisabled
 			&& Info.Mode != AresSpotlightMode.None
 			&& self.IsInWorld && !self.IsDead
 			&& !(self.TraitOrDefault<AresEmpDisable>()?.IsEmpDisabled ?? false);

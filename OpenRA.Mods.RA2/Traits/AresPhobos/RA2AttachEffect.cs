@@ -348,6 +348,20 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			return Math.Clamp((int)Math.Round(pct), 10, 1000);
 		}
 
+		public bool HasActiveEffect(string id)
+		{
+			if (string.IsNullOrWhiteSpace(id))
+				return activeEffects.Count > 0;
+
+			foreach (var e in activeEffects)
+			{
+				if (e.Spec.Id.Equals(id, StringComparison.OrdinalIgnoreCase))
+					return true;
+			}
+
+			return false;
+		}
+
 		int ISpeedModifier.GetSpeedModifier() => ComputeSpeedModifier();
 		int IDamageModifier.GetDamageModifier(Actor attacker, Damage damage) => ComputeDamageModifier();
 		int IFirepowerModifier.GetFirepowerModifier() => ComputeFirepowerModifier();
