@@ -27,7 +27,9 @@ arnd:
 	Tooltip:
 		Name: Arnnie Frankenfurter
 	Health:
-		HP: 200
+		HP: 300
+	Armament@primary:
+		Weapon: MP5
 	RenderSprites:
 		Image: arnd
 
@@ -109,6 +111,7 @@ cabunk04:
 caeast01:
 	Inherits: ^CivBuilding
 	Inherits@shape: ^2x2Shape
+	Inherits@AUTOTARGET: ^AutoTargetGround
 	Tooltip:
 		Name: Moai
 	Building:
@@ -118,6 +121,14 @@ caeast01:
 		HP: 3000
 	Armor:
 		Type: Steel
+	MustBeDestroyed:
+	RevealsShroud:
+		Range: 10c0
+	Armament:
+		Weapon: PrismShot
+		LocalOffset: 0,0,1800
+	AttackOmni:
+		Voice: Attack
 	Capturable:
 		Types: building
 	Power:
@@ -137,6 +148,7 @@ caeast02:
 		HP: 3000
 	Armor:
 		Type: Steel
+	MustBeDestroyed:
 	Power:
 		Amount: -100
 	RenderSprites:
@@ -1292,6 +1304,7 @@ catran03:
 		HP: 1000
 	Armor:
 		Type: Wood
+	MustBeDestroyed:
 	RenderSprites:
 		Image: catran03
 
@@ -1400,7 +1413,9 @@ clnt:
 	Tooltip:
 		Name: Flint Westwood
 	Health:
-		HP: 200
+		HP: 300
+	Armament@primary:
+		Weapon: MP5
 	RenderSprites:
 		Image: clnt
 
@@ -1536,7 +1551,9 @@ stln:
 	Tooltip:
 		Name: Sammy Stallion
 	Health:
-		HP: 200
+		HP: 300
+	Armament@primary:
+		Weapon: M60
 	RenderSprites:
 		Image: stln
 
@@ -1564,7 +1581,7 @@ yacomd:
 	Inherits: ^CivBuilding
 	Inherits@shape: ^4x4Shape
 	Tooltip:
-		Name: Yuri´s Command Center
+		Name: Yuri's Command Center
 	Building:
 		Dimensions: 4,4
 		Footprint: xxxx xxxx xxxx xxxx
@@ -1572,6 +1589,7 @@ yacomd:
 		HP: 1000
 	Armor:
 		Type: Concrete
+	MustBeDestroyed:
 	Capturable:
 		Types: building
 	RenderSprites:
@@ -1589,6 +1607,7 @@ yapppt:
 		HP: 1000
 	Armor:
 		Type: Wood
+	MustBeDestroyed:
 	RenderSprites:
 		Image: yapppt
 
@@ -1596,7 +1615,7 @@ yarock:
 	Inherits: ^CivBuilding
 	Inherits@shape: ^3x3Shape
 	Tooltip:
-		Name: Unknown Building
+		Name: Yuri's Lunar Rocket
 	Building:
 		Dimensions: 3,3
 		Footprint: xxx xxx xxx
@@ -1604,6 +1623,7 @@ yarock:
 		HP: 700
 	Armor:
 		Type: Wood
+	MustBeDestroyed:
 	RenderSprites:
 		Image: yarock
 

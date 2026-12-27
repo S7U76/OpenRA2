@@ -43,6 +43,10 @@ namespace OpenRA.Mods.RA2.Campaign
 		public float[] DiffBuildTime = { 0.8f, 1.0f, 1.0f };
 		public float[] DiffArmor = { 1.2f, 1.0f, 0.8f };
 		public float[] DiffRof = { 0.8f, 1.0f, 1.2f };
+		public float[] DiffFirepower = { 1.0f, 1.0f, 1.0f };
+		public float[] DiffGroundSpeed = { 1.0f, 1.0f, 1.0f };
+		public float[] DiffAirSpeed = { 1.0f, 1.0f, 1.0f };
+		public float[] DiffCost = { 1.0f, 1.0f, 1.0f };
 
 		public readonly Dictionary<int, CampaignHouseData> HousesByIndex = new();
 		public readonly Dictionary<string, CampaignHouseData> HousesByName = new(StringComparer.OrdinalIgnoreCase);
@@ -66,9 +70,14 @@ namespace OpenRA.Mods.RA2.Campaign
 		public readonly Dictionary<int, string> InfantryTypeByIndex = new();
 		public readonly Dictionary<int, string> AircraftTypeByIndex = new();
 		public readonly Dictionary<int, string> AnimationByIndex = new();
+		public readonly Dictionary<int, string> ThemeByIndex = new();
+		public readonly Dictionary<int, string> WeaponByIndex = new();
+		public readonly Dictionary<int, string> SuperWeaponByIndex = new();
+		public readonly Dictionary<int, string> ParticleSystemByIndex = new();
 		public readonly Dictionary<string, string> CsfStrings = new(StringComparer.OrdinalIgnoreCase);
 		public readonly Dictionary<string, string> EvaAlliedWav = new(StringComparer.OrdinalIgnoreCase);
 		public readonly Dictionary<string, string> EvaSovietWav = new(StringComparer.OrdinalIgnoreCase);
+		public readonly Dictionary<string, string> EvaYuriWav = new(StringComparer.OrdinalIgnoreCase);
 		public readonly Dictionary<string, CampaignSoundEntry> Sounds = new(StringComparer.OrdinalIgnoreCase);
 		public readonly Dictionary<int, string> SoundKeyByIndex = new();
 		public readonly Dictionary<string, int> ObjectTechLevels = new(StringComparer.OrdinalIgnoreCase);
@@ -78,6 +87,9 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		// Maps OpenRA actor definition name -> initial mission / deployed state if any
 		public readonly Dictionary<string, string> PlacedActorMissions = new(StringComparer.OrdinalIgnoreCase);
+
+		// Maps OpenRA actor definition name -> initial veterancy levels (1=Veteran, 2=Elite)
+		public readonly Dictionary<string, int> PlacedActorVeterancy = new(StringComparer.OrdinalIgnoreCase);
 
 		public static readonly Dictionary<string, string> ActorAliases = new(StringComparer.OrdinalIgnoreCase)
 		{
@@ -297,6 +309,10 @@ namespace OpenRA.Mods.RA2.Campaign
 					data.DiffBuildTime[i] = GetFloat(diffSecs[i], "BuildTime", data.DiffBuildTime[i]);
 					data.DiffArmor[i] = GetFloat(diffSecs[i], "Armor", data.DiffArmor[i]);
 					data.DiffRof[i] = GetFloat(diffSecs[i], "ROF", data.DiffRof[i]);
+					data.DiffFirepower[i] = GetFloat(diffSecs[i], "Firepower", data.DiffFirepower[i]);
+					data.DiffGroundSpeed[i] = GetFloat(diffSecs[i], "Groundspeed", data.DiffGroundSpeed[i]);
+					data.DiffAirSpeed[i] = GetFloat(diffSecs[i], "Airspeed", data.DiffAirSpeed[i]);
+					data.DiffCost[i] = GetFloat(diffSecs[i], "Cost", data.DiffCost[i]);
 				}
 			}
 
@@ -688,6 +704,7 @@ namespace OpenRA.Mods.RA2.Campaign
 					float.TryParse(p[7].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var w);
 					float.TryParse(p[8].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var minW);
 					float.TryParse(p[9].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var maxW);
+					int.TryParse(p[13].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var aiSide);
 
 					var team2 = p[14].Trim();
 					if (team2.Equals("<none>", StringComparison.OrdinalIgnoreCase))
@@ -711,6 +728,7 @@ namespace OpenRA.Mods.RA2.Campaign
 						Weight = w,
 						MinWeight = minW,
 						MaxWeight = maxW,
+						Side = aiSide,
 						Team2Id = team2,
 						Easy = p[15].Trim() == "1",
 						Normal = p[16].Trim() == "1",
@@ -725,6 +743,10 @@ namespace OpenRA.Mods.RA2.Campaign
 			LoadDeduplicatedIndexedTable(sections, "InfantryTypesTable", data.InfantryTypeByIndex, normalize: true);
 			LoadDeduplicatedIndexedTable(sections, "AircraftTypesTable", data.AircraftTypeByIndex, normalize: true);
 			LoadDeduplicatedIndexedTable(sections, "AnimationsTable", data.AnimationByIndex, normalize: false);
+			LoadIndexedTable(sections, "ThemesTable", data.ThemeByIndex, normalize: false);
+			LoadDeduplicatedIndexedTable(sections, "WeaponsTable", data.WeaponByIndex, normalize: false);
+			LoadDeduplicatedIndexedTable(sections, "SuperWeaponTypesTable", data.SuperWeaponByIndex, normalize: false);
+			LoadDeduplicatedIndexedTable(sections, "ParticleSystemsTable", data.ParticleSystemByIndex, normalize: false);
 			LoadIndexedTable(sections, "SoundIndexTable", data.SoundKeyByIndex, normalize: false);
 
 			if (sections.TryGetValue("CsfStrings", out var csfList))
@@ -742,6 +764,8 @@ namespace OpenRA.Mods.RA2.Campaign
 						data.EvaAlliedWav[k] = p[0].Trim();
 					if (p.Length >= 2 && !string.IsNullOrWhiteSpace(p[1]))
 						data.EvaSovietWav[k] = p[1].Trim();
+					if (p.Length >= 3 && !string.IsNullOrWhiteSpace(p[2]))
+						data.EvaYuriWav[k] = p[2].Trim();
 				}
 			}
 
@@ -780,6 +804,15 @@ namespace OpenRA.Mods.RA2.Campaign
 			{
 				foreach (var (k, v) in pamList)
 					data.PlacedActorMissions[k] = v;
+			}
+
+			if (sections.TryGetValue("PlacedActorVeterancy", out var pavList))
+			{
+				foreach (var (k, v) in pavList)
+				{
+					if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var lv) && lv > 0)
+						data.PlacedActorVeterancy[k] = lv;
+				}
 			}
 
 			if (sections.TryGetValue("ObjectTechLevels", out var otlList))

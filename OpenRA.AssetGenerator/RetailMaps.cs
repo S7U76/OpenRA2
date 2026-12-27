@@ -360,27 +360,31 @@ static class RetailMaps
         MprIniDocument rules;
         MprIniDocument sound;
         MprIniDocument eva;
+        MprIniDocument? theme = null;
         IReadOnlyDictionary<string, string> csf;
 
         if (isYr)
         {
             using var ra2md = new MixLoader.MixFile(AssetPathHelper.OpenReadCaseInsensitive(gameDir, "ra2md.mix"), "ra2md.mix", new[] { "localmd.mix" });
             using var localMd = new MixLoader.MixFile(ra2md.GetStream("localmd.mix") ?? throw new InvalidDataException("ra2md.mix is missing localmd.mix."),
-                "localmd.mix", new[] { "rulesmd.ini", "soundmd.ini", "evamd.ini" });
+                "localmd.mix", new[] { "rulesmd.ini", "soundmd.ini", "evamd.ini", "thememd.ini" });
 
             var rulesText = ReadStreamText(localMd, "rulesmd.ini");
             var soundText = ReadStreamText(localMd, "soundmd.ini");
             var expPath = AssetPathHelper.TryResolveCaseInsensitiveFile(gameDir, "expandmd01.mix");
             if (expPath != null)
             {
-                using var exp = new MixLoader.MixFile(File.OpenRead(expPath), "expandmd01.mix", new[] { "rulesmd.ini", "soundmd.ini" });
+                using var exp = new MixLoader.MixFile(File.OpenRead(expPath), "expandmd01.mix", new[] { "rulesmd.ini", "soundmd.ini", "thememd.ini" });
                 if (exp.Contains("rulesmd.ini")) rulesText = ReadStreamText(exp, "rulesmd.ini");
                 if (exp.Contains("soundmd.ini")) soundText = ReadStreamText(exp, "soundmd.ini");
+                if (exp.Contains("thememd.ini")) theme = MprIniReader.Parse(ReadStreamText(exp, "thememd.ini"));
             }
 
             rules = MprIniReader.Parse(rulesText);
             sound = MprIniReader.Parse(soundText);
             eva = MprIniReader.Parse(ReadStreamText(localMd, "evamd.ini"));
+            if (theme == null && localMd.Contains("thememd.ini"))
+                theme = MprIniReader.Parse(ReadStreamText(localMd, "thememd.ini"));
 
             using var langMd = new MixLoader.MixFile(AssetPathHelper.OpenReadCaseInsensitive(gameDir, "langmd.mix"), "langmd.mix", new[] { "ra2md.csf" });
             csf = LoadCsf(langMd, "ra2md.csf");
@@ -389,11 +393,13 @@ static class RetailMaps
         {
             using var ra2 = new MixLoader.MixFile(AssetPathHelper.OpenReadCaseInsensitive(gameDir, "ra2.mix"), "ra2.mix", new[] { "local.mix" });
             using var local = new MixLoader.MixFile(ra2.GetStream("local.mix") ?? throw new InvalidDataException("ra2.mix is missing local.mix."),
-                "local.mix", new[] { "rules.ini", "sound.ini", "eva.ini" });
+                "local.mix", new[] { "rules.ini", "sound.ini", "eva.ini", "theme.ini" });
 
             rules = MprIniReader.Parse(ReadStreamText(local, "rules.ini"));
             sound = MprIniReader.Parse(ReadStreamText(local, "sound.ini"));
             eva = MprIniReader.Parse(ReadStreamText(local, "eva.ini"));
+            if (local.Contains("theme.ini"))
+                theme = MprIniReader.Parse(ReadStreamText(local, "theme.ini"));
 
             using var lang = new MixLoader.MixFile(AssetPathHelper.OpenReadCaseInsensitive(gameDir, "language.mix"), "language.mix", new[] { "ra2.csf" });
             csf = LoadCsf(lang, "ra2.csf");
@@ -411,6 +417,11 @@ static class RetailMaps
         AppendIndexedTable(sb, "AircraftTypesTable", rules, "AircraftTypes");
         AppendObjectTechLevels(sb, rules);
         AppendIndexedTable(sb, "AnimationsTable", rules, "Animations");
+        AppendIndexedTable(sb, "WeaponsTable", rules, "Weapons");
+        AppendIndexedTable(sb, "SuperWeaponTypesTable", rules, "SuperWeaponTypes");
+        AppendIndexedTable(sb, "ParticleSystemsTable", rules, "ParticleSystems");
+        if (theme != null)
+            AppendIndexedTable(sb, "ThemesTable", theme, "Themes");
         AppendIndexedTable(sb, "SoundIndexTable", sound, "SoundList");
 
         sb.AppendLine("[CsfStrings]");
@@ -419,6 +430,9 @@ static class RetailMaps
             if (key.StartsWith("MISSION:", StringComparison.OrdinalIgnoreCase) ||
                 key.StartsWith("Name:", StringComparison.OrdinalIgnoreCase) ||
                 key.StartsWith("Brief:", StringComparison.OrdinalIgnoreCase) ||
+                key.StartsWith("LoadBrief:", StringComparison.OrdinalIgnoreCase) ||
+                key.StartsWith("LoadMsg:", StringComparison.OrdinalIgnoreCase) ||
+                key.StartsWith("Theme:", StringComparison.OrdinalIgnoreCase) ||
                 key.StartsWith("MSG:", StringComparison.OrdinalIgnoreCase) ||
                 key.StartsWith("TXT_", StringComparison.OrdinalIgnoreCase) ||
                 key.StartsWith("EVA:", StringComparison.OrdinalIgnoreCase))
@@ -439,10 +453,12 @@ static class RetailMaps
                     continue;
                 var allied = dSec.GetValueOrDefault("Allied", "");
                 var russian = dSec.GetValueOrDefault("Russian", "");
+                var yuri = dSec.GetValueOrDefault("Yuri", "");
                 if (string.IsNullOrEmpty(allied)) allied = russian;
                 if (string.IsNullOrEmpty(russian)) russian = allied;
-                if (!string.IsNullOrEmpty(allied) || !string.IsNullOrEmpty(russian))
-                    sb.AppendLine($"{dialogKey}={allied},{russian}");
+                if (string.IsNullOrEmpty(yuri)) yuri = russian;
+                if (!string.IsNullOrEmpty(allied) || !string.IsNullOrEmpty(russian) || !string.IsNullOrEmpty(yuri))
+                    sb.AppendLine($"{dialogKey}={allied},{russian},{yuri}");
             }
         }
         sb.AppendLine();
@@ -474,7 +490,7 @@ static class RetailMaps
         sb.AppendLine($"[{outSec}]");
         if (ini.TryGetSection(srcSec, out var sec))
         {
-            foreach (var key in new[] { "BuildTime", "Armor", "ROF" })
+            foreach (var key in new[] { "BuildTime", "Armor", "ROF", "Firepower", "Groundspeed", "Airspeed", "Cost" })
             {
                 var v = sec.GetValueOrDefault(key, "");
                 if (!string.IsNullOrEmpty(v))

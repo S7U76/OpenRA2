@@ -45,6 +45,18 @@ spy:
 yuri:
 	Inherits@PARA: ^CampaignParachutable
 
+cleg:
+	Inherits@PARA: ^CampaignParachutable
+
+terror:
+	Inherits@PARA: ^CampaignParachutable
+
+ivan:
+	Inherits@PARA: ^CampaignParachutable
+
+pres:
+	Inherits@PARA: ^CampaignParachutable
+
 crate.campaign:
 	Inherits: ^Crate
 	RenderSprites:
@@ -58,6 +70,7 @@ crate.campaign:
 
 ctech:
 	Inherits: civ3
+	Inherits@PARA: ^CampaignParachutable
 	Tooltip:
 		Name: Technician
 	Health:

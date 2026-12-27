@@ -24,6 +24,7 @@ using OpenRA.Mods.Common.Traits.Render;
 using OpenRA.Mods.Common.Widgets;
 using OpenRA.Mods.RA2.AI;
 using OpenRA.Mods.RA2.Effects;
+using OpenRA.Mods.RA2.FileFormats.Mpr;
 using OpenRA.Mods.RA2.Traits.AresPhobos;
 using OpenRA.Primitives;
 using OpenRA.Traits;
@@ -476,10 +477,14 @@ namespace OpenRA.Mods.RA2.Campaign
 						drop.SetLZ(dropCell, true, 5, WDist.FromCells(4), WDist.Zero);
 						foreach (var p in batch)
 						{
-							if (p.Info.HasTraitInfo<PassengerInfo>())
+							if (p.Info.HasTraitInfo<PassengerInfo>() && p.Info.HasTraitInfo<ParachutableInfo>())
 								cargo.Load(plane, p);
 							else
+							{
+								var safeCell = FindNearbySpawnCell(dropCell, p.Info.Name, 0);
+								p.TraitOrDefault<IPositionable>()?.SetPosition(p, safeCell);
 								w.Add(p);
+							}
 						}
 					}
 					else
@@ -780,6 +785,41 @@ namespace OpenRA.Mods.RA2.Campaign
 					break;
 				}
 
+				case 2: // GoBerzerk
+				{
+					foreach (var m in members)
+						OrderActorGoBerzerk(m);
+					AdvanceScriptStep(team);
+					break;
+				}
+
+				case 4: // Move to Cell (arg = (Y << 16) | X or packed RA2 coord)
+				{
+					var cx = step.Argument & 0xFFFF;
+					var cy = (step.Argument >> 16) & 0xFFFF;
+					if (MprMapMapper.TryConvertRa2Cell(cx, cy, data.Ra2Width, world.Map.MapSize.X, world.Map.MapSize.Y, out var destCell, out _))
+					{
+						if (!team.StepIssued)
+						{
+							team.StepIssued = true;
+							team.StepStartedTick = currentTick;
+							foreach (var m in members)
+								OrderActorMoveTo(m, destCell, 2);
+						}
+						else if (members.Any(m => (m.Location - destCell).LengthSquared <= 9) || currentTick - team.StepStartedTick > 900)
+							AdvanceScriptStep(team);
+					}
+					else
+						AdvanceScriptStep(team);
+
+					break;
+				}
+
+				case 7: // PlayerWins
+					ExecuteWinLose(-1, isWin: true);
+					AdvanceScriptStep(team);
+					break;
+
 				case 3: // Move to Waypoint
 				{
 					if (!data.Waypoints.TryGetValue(step.Argument, out var wpCell))
@@ -1008,16 +1048,202 @@ namespace OpenRA.Mods.RA2.Campaign
 							break;
 
 						case 0: // Sleep
+							foreach (var m in members)
+								PutActorToSleep(m);
+							break;
+
 						case 5: // Guard
 						case 6: // Sticky
 						case 11: // Area Guard
-						case 13: // Stop
 						case 14: // Ambush
 						case 25: // Patrol
+							foreach (var m in members)
+							{
+								WakeActor(m);
+								m.CancelActivity();
+							}
+
+							break;
+
+						case 13: // Stop
 						case 28: // Wait
 							foreach (var m in members)
 								m.CancelActivity();
 							break;
+					}
+
+					AdvanceScriptStep(team);
+					break;
+				}
+
+				case 12: // Set Global Variable
+					SetGlobalVariable(step.Argument, true);
+					AdvanceScriptStep(team);
+					break;
+
+				case 15: // Spy on enemy building
+				{
+					if (!team.StepIssued)
+					{
+						team.StepIssued = true;
+						team.StepStartedTick = currentTick;
+						var spyTarget = world.Actors
+							.Where(a => !a.IsDead && a.IsInWorld && team.Owner.RelationshipWith(a.Owner) == PlayerRelationship.Enemy
+								&& a.Info.HasTraitInfo<BuildingInfo>())
+							.OrderBy(a => (a.CenterPosition - members[0].CenterPosition).HorizontalLengthSquared)
+							.FirstOrDefault();
+						if (spyTarget != null)
+						{
+							foreach (var m in members)
+							{
+								var sentInfiltrate = false;
+								foreach (var resolver in m.TraitsImplementing<IResolveOrder>())
+								{
+									if (resolver.GetType().Name.Contains("Infiltrate", StringComparison.OrdinalIgnoreCase))
+									{
+										resolver.ResolveOrder(m, new Order("Infiltrate", m, Target.FromActor(spyTarget), false));
+										sentInfiltrate = true;
+										break;
+									}
+								}
+
+								if (!sentInfiltrate)
+									OrderActorMoveTo(m, spyTarget.Location);
+							}
+						}
+						else
+							AdvanceScriptStep(team);
+					}
+					else if (currentTick - team.StepStartedTick >= 60 && members.All(m => m.IsIdle))
+						AdvanceScriptStep(team);
+					break;
+				}
+
+				case 22: // GotoNearbyShroud
+				{
+					if (!team.StepIssued)
+					{
+						team.StepIssued = true;
+						team.StepStartedTick = currentTick;
+						var origin = members[0].Location;
+						CPos? shroudCell = null;
+						for (var r = 4; r <= 24 && !shroudCell.HasValue; r += 4)
+						{
+							foreach (var c in world.Map.FindTilesInAnnulus(origin, r, r))
+							{
+								if (world.Map.ContainsPlayableCell(c) && !team.Owner.Shroud.IsExplored(c))
+								{
+									shroudCell = c;
+									break;
+								}
+							}
+						}
+
+						if (shroudCell.HasValue)
+							foreach (var m in members)
+								OrderActorMoveTo(m, shroudCell.Value, 2);
+						else
+							AdvanceScriptStep(team);
+					}
+					else if (currentTick - team.StepStartedTick >= 60 && members.All(m => m.IsIdle))
+						AdvanceScriptStep(team);
+					break;
+				}
+
+				case 23: // PlayerLoses
+					ExecuteWinLose(-1, isWin: false);
+					AdvanceScriptStep(team);
+					break;
+
+				case 26: // PlayMovie
+				{
+					if (!world.IsLoadingGameSave)
+					{
+						var mName = ResolveMovieName(step.Argument, null);
+						if (!string.IsNullOrEmpty(mName))
+							OnPlayIngameMovie?.Invoke(mName);
+					}
+
+					AdvanceScriptStep(team);
+					break;
+				}
+
+				case 27: // PlayMusic
+				{
+					if (!world.IsLoadingGameSave && data.ThemeByIndex.TryGetValue(step.Argument, out var themeKey))
+					{
+						var lowerTheme = themeKey.ToLowerInvariant();
+						if (world.Map.Rules.Music.TryGetValue(lowerTheme, out var music) && music.Exists)
+							Game.Sound?.PlayMusic(music);
+					}
+
+					AdvanceScriptStep(team);
+					break;
+				}
+
+				case 29: // BeginProduction
+					productionEnabledHouses.Add(team.Owner);
+					AdvanceScriptStep(team);
+					break;
+
+				case 30: // FireSale
+				{
+					foreach (var b in world.Actors.Where(a => !a.IsDead && a.IsInWorld && a.Owner == team.Owner && a.Info.HasTraitInfo<BuildingInfo>()).ToArray())
+						b.TraitOrDefault<Sellable>()?.Sell(b);
+					OrderHouseAllToHunt(team.Owner);
+					AdvanceScriptStep(team);
+					break;
+				}
+
+				case 31: // SelfDestruct
+				{
+					foreach (var m in members)
+						if (m.Info.HasTraitInfo<IHealthInfo>())
+							m.Kill(m);
+					DisbandTeam(team);
+					break;
+				}
+
+				case 35: // ReshroudMap
+					HumanPlayer?.Shroud.ResetExploration();
+					AdvanceScriptStep(team);
+					break;
+
+				case 36: // RevealMap
+					HumanPlayer?.Shroud.ExploreAll();
+					AdvanceScriptStep(team);
+					break;
+
+				case 38: // Clear Global Variable
+					SetGlobalVariable(step.Argument, false);
+					AdvanceScriptStep(team);
+					break;
+
+				case 44: // TruckUnload
+				{
+					foreach (var m in members)
+					{
+						var c = m.TraitOrDefault<Cargo>();
+						if (c != null && !c.IsEmpty())
+							m.QueueActivity(false, new UnloadCargo(m, WDist.FromCells(3)));
+					}
+
+					AdvanceScriptStep(team);
+					break;
+				}
+
+				case 51: // PlayAnim at leader position
+					if (!world.IsLoadingGameSave)
+						PlayCampaignAnimationAt(step.Argument, members[0].Location);
+					AdvanceScriptStep(team);
+					break;
+
+				case 52: // TalkBubble above leader
+				{
+					if (!world.IsLoadingGameSave)
+					{
+						var pos = members[0].CenterPosition + new WVec(0, 0, 1024);
+						world.AddFrameEndTask(w => w.Add(new FloatingText(pos, Color.Yellow, "!", 60)));
 					}
 
 					AdvanceScriptStep(team);
@@ -1031,6 +1257,27 @@ namespace OpenRA.Mods.RA2.Campaign
 				case 49: // Success (mark AI trigger success; non-combat marker, must not trigger Hunt)
 				case 53: // Gather at enemy base
 				case 54: // Gather at friendly base
+					if (step.Action == 54)
+					{
+						var friendlyBase = world.Actors
+							.Where(a => !a.IsDead && a.IsInWorld && a.Owner == team.Owner && a.Info.HasTraitInfo<BuildingInfo>())
+							.OrderBy(a => (a.CenterPosition - members[0].CenterPosition).HorizontalLengthSquared)
+							.FirstOrDefault();
+						if (friendlyBase != null && (members[0].Location - friendlyBase.Location).LengthSquared > 64)
+							foreach (var m in members)
+								OrderActorMoveTo(m, friendlyBase.Location, 4);
+					}
+					else if (step.Action == 53)
+					{
+						var enemyBase = world.Actors
+							.Where(a => !a.IsDead && a.IsInWorld && team.Owner.RelationshipWith(a.Owner) == PlayerRelationship.Enemy && a.Info.HasTraitInfo<BuildingInfo>())
+							.OrderBy(a => (a.CenterPosition - members[0].CenterPosition).HorizontalLengthSquared)
+							.FirstOrDefault();
+						if (enemyBase != null && (members[0].Location - enemyBase.Location).LengthSquared > 100)
+							foreach (var m in members)
+								OrderActorAttackMoveTo(m, enemyBase.Location);
+					}
+
 					AdvanceScriptStep(team);
 					break;
 
@@ -1047,12 +1294,24 @@ namespace OpenRA.Mods.RA2.Campaign
 					break;
 				}
 
-				case 14: // LoadOntoTransport
+				case 14: // LoadOntoTransport (resolves team transport or nearest friendly transport)
 				{
 					if (!team.StepIssued)
 					{
 						team.StepIssued = true;
 						team.StepStartedTick = currentTick;
+						if (team.TransportActor == null || team.TransportActor.IsDead || !team.TransportActor.IsInWorld)
+						{
+							team.TransportActor = members.FirstOrDefault(m => m.Info.HasTraitInfo<CargoInfo>())
+								?? world.Actors
+									.Where(a => !a.IsDead && a.IsInWorld && a.Owner == team.Owner && a.Info.HasTraitInfo<CargoInfo>() && !a.Info.HasTraitInfo<BuildingInfo>())
+									.OrderBy(a => (a.CenterPosition - members[0].CenterPosition).HorizontalLengthSquared)
+									.FirstOrDefault();
+							if (team.TransportActor != null && !team.TransportActors.Contains(team.TransportActor))
+								team.TransportActors.Add(team.TransportActor);
+							team.IsTransportTeam = team.TransportActor != null;
+						}
+
 						if (team.TransportActor != null && !team.TransportActor.IsDead && team.TransportActor.IsInWorld)
 						{
 							var cargo = team.TransportActor.TraitOrDefault<Cargo>();
@@ -1064,22 +1323,33 @@ namespace OpenRA.Mods.RA2.Campaign
 										continue;
 									if (m.Info.HasTraitInfo<PassengerInfo>() && cargo.CanLoad(m))
 									{
-										world.AddFrameEndTask(w =>
+										if ((m.Location - team.TransportActor.Location).LengthSquared <= 16)
 										{
-											if (!m.IsDead && m.IsInWorld && !team.TransportActor.IsDead && cargo.CanLoad(m))
+											world.AddFrameEndTask(w =>
 											{
-												w.Remove(m);
-												cargo.Load(team.TransportActor, m);
-												team.PendingPassengers.Add(m);
-											}
-										});
+												if (!m.IsDead && m.IsInWorld && !team.TransportActor.IsDead && cargo.CanLoad(m))
+												{
+													w.Remove(m);
+													cargo.Load(team.TransportActor, m);
+													team.PendingPassengers.Add(m);
+												}
+											});
+										}
+										else
+										{
+											OrderActorEnterBuildingOrMove(m, team.TransportActor);
+										}
 									}
 								}
 							}
 						}
 					}
-					else if (currentTick - team.StepStartedTick >= 15)
+					else if (currentTick - team.StepStartedTick >= 60 ||
+						members.All(m => m == team.TransportActor || !m.IsInWorld || !m.Info.HasTraitInfo<PassengerInfo>()))
+					{
 						AdvanceScriptStep(team);
+					}
+
 					break;
 				}
 
@@ -1275,6 +1545,7 @@ namespace OpenRA.Mods.RA2.Campaign
 						var anyDeferredExit = false;
 						foreach (var m in members)
 						{
+							NotifyActorLeftMap(m);
 							if (m.Info.HasTraitInfo<AircraftInfo>())
 							{
 								m.QueueActivity(false, new FlyOffMap(m));
@@ -1323,12 +1594,12 @@ namespace OpenRA.Mods.RA2.Campaign
 				}
 
 				case 39: // Set Local Variable
-					localVars[step.Argument] = true;
+					SetLocalVariable(step.Argument, true);
 					AdvanceScriptStep(team);
 					break;
 
 				case 40: // Clear Local Variable
-					localVars[step.Argument] = false;
+					SetLocalVariable(step.Argument, false);
 					AdvanceScriptStep(team);
 					break;
 
@@ -1487,40 +1758,66 @@ namespace OpenRA.Mods.RA2.Campaign
 					break;
 				}
 
-				case 56: // YR ChronoshiftToBuilding / Attack specific enemy building type
+				case 56: // YR ChronoshiftToBuilding (teleports team adjacent to enemy building + attacks)
+				case 57: // YR ChronoshiftToTarget (teleports team to target class / waypoint + attacks)
 				{
 					if (!team.StepIssued)
 					{
 						team.StepIssued = true;
 						team.StepStartedTick = currentTick;
-						var bIdx = step.Argument & 0xFFFF;
-						data.BuildingTypeByIndex.TryGetValue(bIdx, out var targetType);
 						Actor target = null;
-						var bestDist = int.MaxValue;
-						var refPos = members[0].Location;
-						foreach (var a in world.Actors)
+						CPos? destCell = null;
+
+						if (step.Action == 56)
 						{
-							if (a.IsDead || !a.IsInWorld || !a.Info.HasTraitInfo<BuildingInfo>())
-								continue;
-							if (team.Owner.RelationshipWith(a.Owner) != PlayerRelationship.Enemy)
-								continue;
-							if (!string.IsNullOrEmpty(targetType) && !a.Info.Name.Equals(targetType, StringComparison.OrdinalIgnoreCase))
-								continue;
-							var d = (a.Location - refPos).LengthSquared;
-							if (d < bestDist)
+							var bIdx = step.Argument & 0xFFFF;
+							data.BuildingTypeByIndex.TryGetValue(bIdx, out var targetType);
+							target = !string.IsNullOrEmpty(targetType)
+								? FindTargetBuildingByType(team.Owner, members[0].CenterPosition, targetType, step.Argument >> 16)
+								: FindNearestEnemyByClass(team.Owner, members[0].CenterPosition, 2);
+							destCell = target?.Location;
+						}
+						else
+						{
+							if (data.Waypoints.TryGetValue(step.Argument, out var wp))
+								destCell = wp;
+							else
 							{
-								bestDist = d;
-								target = a;
+								target = FindNearestEnemyByClass(team.Owner, members[0].CenterPosition, step.Argument);
+								destCell = target?.Location;
 							}
 						}
 
-						foreach (var m in members)
+						if (destCell.HasValue)
 						{
-							var attack = m.TraitsImplementing<AttackBase>().FirstOrDefault(ab => !ab.IsTraitDisabled);
-							if (attack != null && target != null)
-								m.QueueActivity(false, attack.GetAttackActivity(m, AttackSource.Default, Target.FromActor(target), true, true));
-							else
-								QueueSafeHunt(m);
+							PlayCampaignSound("Chronosphere", destCell.Value);
+							var idx = 0;
+							foreach (var m in members)
+							{
+								var mob = m.TraitOrDefault<Mobile>();
+								if (mob != null)
+								{
+									var cell = FindNearbySpawnCell(destCell.Value, m.Info.Name, idx++);
+									var actorToWarp = m;
+									world.AddFrameEndTask(w =>
+									{
+										if (actorToWarp.IsDead || !actorToWarp.IsInWorld)
+											return;
+										actorToWarp.CancelActivity();
+										mob.SetPosition(actorToWarp, cell);
+										w.Add(new FlashTarget(actorToWarp, new float3(0.75f, 1.5f, 2.2f), 6, 6, holdHalfInterval: true));
+									});
+								}
+
+								if (target != null)
+									OrderActorAttackOrMove(m, target, forceAttack: true);
+								else
+									QueueSafeHunt(m);
+							}
+						}
+						else
+						{
+							AdvanceScriptStep(team);
 						}
 					}
 					else if ((currentTick - team.StepStartedTick >= 30 && members.All(m => m.IsIdle)) ||
@@ -1603,7 +1900,44 @@ namespace OpenRA.Mods.RA2.Campaign
 					break;
 				}
 
-				case 61: // YR OccupyTankBunker (nearest friendly nabnkr / cabunk*)
+				case 61: // YR OccupyTankBunker (nearest friendly natbnk; fallback nabnkr/cabunk*)
+				{
+					if (!team.StepIssued)
+					{
+						team.StepIssued = true;
+						team.StepStartedTick = currentTick;
+						var bunker = world.Actors
+							.Where(a => !a.IsDead && a.IsInWorld && a.Owner.IsAlliedWith(team.Owner) &&
+								a.Info.Name.Equals("natbnk", StringComparison.OrdinalIgnoreCase) &&
+								(a.TraitOrDefault<Cargo>() is not { } bc || bc.CanLoad(members[0])))
+							.OrderBy(a => (a.Location - members[0].Location).LengthSquared)
+							.FirstOrDefault()
+							?? world.Actors
+							.Where(a => !a.IsDead && a.IsInWorld && a.Owner.IsAlliedWith(team.Owner) &&
+								(a.Info.Name.Equals("nabnkr", StringComparison.OrdinalIgnoreCase) || a.Info.Name.StartsWith("cabunk", StringComparison.OrdinalIgnoreCase)) &&
+								(a.TraitOrDefault<Cargo>() is not { } bc || bc.CanLoad(members[0])))
+							.OrderBy(a => (a.Location - members[0].Location).LengthSquared)
+							.FirstOrDefault();
+						if (bunker != null)
+						{
+							foreach (var m in members)
+								OrderActorEnterBuildingOrMove(m, bunker);
+						}
+						else
+						{
+							AdvanceScriptStep(team);
+						}
+					}
+					else if ((currentTick - team.StepStartedTick >= 30 && members.All(m => m.IsIdle)) ||
+						currentTick - team.StepStartedTick >= 600)
+					{
+						AdvanceScriptStep(team);
+					}
+
+					break;
+				}
+
+				case 63: // YR OccupyBattleBunker (nearest friendly nabnkr / cabunk*)
 				{
 					if (!team.StepIssued)
 					{
@@ -1664,14 +1998,18 @@ namespace OpenRA.Mods.RA2.Campaign
 					break;
 				}
 
-				case 64: // YR GarrisonStructure (move infantry into nearest neutral/allied garrisonable building)
+				case 64: // YR GarrisonStructure (move infantry into nearest neutral/allied garrisonable building, incl. YR YrBattleFortress)
 				{
 					if (!team.StepIssued)
 					{
 						team.StepIssued = true;
 						team.StepStartedTick = currentTick;
 						var garBldg = world.Actors
-							.Where(a => !a.IsDead && a.IsInWorld && a.Info.HasTraitInfo<AttackGarrisonedInfo>() &&
+							.Where(a => !a.IsDead && a.IsInWorld &&
+								a.Info.HasTraitInfo<BuildingInfo>() &&
+								(a.Info.HasTraitInfo<AttackGarrisonedInfo>() ||
+								a.Info.HasTraitInfo<Traits.YrBattleFortressInfo>() ||
+								(a.Info.TraitInfoOrDefault<CargoInfo>()?.AllowNeutralGarrison == true)) &&
 								(a.Owner.NonCombatant || a.Owner.IsAlliedWith(team.Owner)) &&
 								(a.TraitOrDefault<Cargo>() is not { } gc || gc.CanLoad(members[0])))
 							.OrderBy(a => (a.Location - members[0].Location).LengthSquared)
@@ -1696,8 +2034,12 @@ namespace OpenRA.Mods.RA2.Campaign
 				}
 
 				default:
-					RecordWarning($"UnhandledScriptStep:{step.Action} in Script {team.Script?.Id} ({team.Script?.Name})");
-					AdvanceScriptStep(team);
+					if (!TryExecutePhobosScriptStep(team, step, members))
+					{
+						RecordWarning($"UnhandledScriptStep:{step.Action} in Script {team.Script?.Id} ({team.Script?.Name})");
+						AdvanceScriptStep(team);
+					}
+
 					break;
 			}
 		}
@@ -2030,8 +2372,13 @@ namespace OpenRA.Mods.RA2.Campaign
 			return targetClass switch
 			{
 				2 => a.Info.HasTraitInfo<BuildingInfo>(),
+				3 => a.Info.HasTraitInfo<HarvesterInfo>(),
 				4 => a.Info.HasTraitInfo<WithInfantryBodyInfo>(),
 				5 => a.Info.HasTraitInfo<MobileInfo>() && !a.Info.HasTraitInfo<WithInfantryBodyInfo>(),
+				6 => a.Info.HasTraitInfo<BuildingInfo>() && a.Info.HasTraitInfo<ProductionInfo>(),
+				7 => a.Info.HasTraitInfo<BuildingInfo>() && a.Info.HasTraitInfo<AttackBaseInfo>(),
+				8 => a.Info.HasTraitInfo<AttackBaseInfo>(),
+				9 => a.Info.HasTraitInfo<BuildingInfo>() && (a.Info.TraitInfoOrDefault<PowerInfo>()?.Amount ?? 0) > 0,
 				_ => a.Info.HasTraitInfo<BuildingInfo>() || a.Info.HasTraitInfo<MobileInfo>() || a.Info.HasTraitInfo<AircraftInfo>()
 			};
 		}

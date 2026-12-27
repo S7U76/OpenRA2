@@ -47,8 +47,21 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			var isSoviet = campaign?.Info?.CampaignSide?.Equals("Soviets", StringComparison.OrdinalIgnoreCase) ?? false;
 			var bg = widget.Get<RA2ShpImageWidget>("SCORE_BG");
 			var table = widget.Get<RA2ShpImageWidget>("SCORE_TABLE");
-			bg.SetAsset(isSoviet ? "sscrbkmd.shp" : "ascrbkmd.shp", isSoviet ? "sscore.pal" : "ascore.pal");
-			table.SetAsset(isSoviet ? "sscrtmd.shp" : "ascrtmd.shp", isSoviet ? "sscore.pal" : "ascore.pal");
+			var pal = isSoviet ? "sscore.pal" : "ascore.pal";
+			var bgMd = isSoviet ? "sscrbkmd.shp" : "ascrbkmd.shp";
+			var bgRa2 = isSoviet ? "sscrbk.shp" : "ascrbk.shp";
+			var tblMd = isSoviet ? "sscrtmd.shp" : "ascrtmd.shp";
+			var tblRa2 = isSoviet ? "sscrt.shp" : "ascrt.shp";
+			var isYrMod = modData.Manifest.Id.Equals("yr", StringComparison.OrdinalIgnoreCase);
+			var fs = modData.DefaultFileSystem;
+			var bgAsset = isYrMod
+				? (fs.Exists(bgMd) ? bgMd : bgRa2)
+				: (fs.Exists(bgRa2) ? bgRa2 : bgMd);
+			var tblAsset = isYrMod
+				? (fs.Exists(tblMd) ? tblMd : tblRa2)
+				: (fs.Exists(tblRa2) ? tblRa2 : tblMd);
+			bg.SetAsset(bgAsset, pal);
+			table.SetAsset(tblAsset, pal);
 
 			var header = widget.Get<LabelWidget>("RESULT_HEADER");
 			header.Text = won ? "MISSION ACCOMPLISHED" : "MISSION FAILED";
@@ -56,7 +69,8 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 
 			widget.Get<LabelWidget>("MISSION_NAME_LABEL").Text = world.Map.Title;
 
-			var elapsedSec = (campaign?.CurrentTick ?? world.WorldTick) / 15;
+			var tps = Math.Max(1, campaign?.TicksPerCampaignSecond ?? RA2CampaignEngine.TicksPerSecondForTimestep(world.Timestep));
+			var elapsedSec = (campaign?.CurrentTick ?? world.WorldTick) / tps;
 			var ts = TimeSpan.FromSeconds(elapsedSec);
 			widget.Get<LabelWidget>("ELAPSED_TIME_LABEL").Text = $"Elapsed Time: {(int)ts.TotalMinutes:D2}:{ts.Seconds:D2}";
 
@@ -124,7 +138,18 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 					};
 
 					RA2CampaignVideoHelper.PlayFullscreenMovie(postScoreMovie, () =>
-						RA2CampaignVideoHelper.PlayFullscreenMovie(nextMovies.PreMissionMovie, launchNext));
+					{
+						if (!string.IsNullOrEmpty(nextMovies.Intro) && !string.IsNullOrEmpty(nextMovies.Brief) &&
+							!nextMovies.Intro.Equals(nextMovies.Brief, StringComparison.OrdinalIgnoreCase))
+						{
+							RA2CampaignVideoHelper.PlayFullscreenMovie(nextMovies.Intro, () =>
+								RA2CampaignVideoHelper.PlayFullscreenMovie(nextMovies.Brief, launchNext));
+						}
+						else
+						{
+							RA2CampaignVideoHelper.PlayFullscreenMovie(nextMovies.PreMissionMovie, launchNext);
+						}
+					});
 				}
 				else if (!won)
 				{

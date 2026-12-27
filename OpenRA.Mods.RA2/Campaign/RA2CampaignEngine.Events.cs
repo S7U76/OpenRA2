@@ -50,7 +50,8 @@ namespace OpenRA.Mods.RA2.Campaign
 					if (ev.Type != eventType)
 						continue;
 
-					if ((eventType == 1 || eventType == 25 || eventType == 26 || eventType == 41 || eventType == 44 || eventType == 59) &&
+					// Event 41 is FirstDamagedAnySource (Param2Int=0 is NOT a house filter); only house-scoped events check Param2Int.
+					if ((eventType == 1 || eventType == 2 || eventType == 25 || eventType == 26 || eventType == 44 || eventType == 59) &&
 						ev.Param2Int != -1 && actorHouseIndex != -1 && ev.Param2Int != actorHouseIndex &&
 						ResolvePlayerByIndex(ev.Param2Int) != ResolvePlayerByIndex(actorHouseIndex))
 						continue;
@@ -75,6 +76,11 @@ namespace OpenRA.Mods.RA2.Campaign
 
 			if (missionTimerActive && missionTimerRunning && missionTimerTicks > 0)
 				missionTimerTicks--;
+
+			if (radarBlackoutRemainingTicks > 0)
+				radarBlackoutRemainingTicks--;
+
+			TickActiveCampaignStorms();
 
 			UpdateMissionTimerHud();
 
@@ -157,8 +163,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			}
 
 			missionTimerWidget.Visible = true;
-			var tps = TicksPerCampaignSecond;
-			var secs = Math.Max(0, (missionTimerTicks + tps - 1) / tps);
+			var secs = Math.Max(0, (missionTimerTicks + ClassicEventTicksPerUnit - 1) / ClassicEventTicksPerUnit);
 			var mins = secs / 60;
 			var rem = secs % 60;
 			missionTimerWidget.Text = $"{missionTimerText}: {mins:D2}:{rem:D2}";
@@ -208,11 +213,18 @@ namespace OpenRA.Mods.RA2.Campaign
 					if (actor.IsDead || !actor.IsInWorld)
 						continue;
 
+					if (lastActorCellForCellTags.TryGetValue(actor.ActorID, out var prevCell) && prevCell == cell)
+						continue;
+
+					lastActorCellForCellTags[actor.ActorID] = cell;
+
 					if (!houseDataByPlayer.TryGetValue(actor.Owner, out var hd))
 						continue;
 
 					SpringTagEvent(tagId, 1, actor, hd.Index);
+					SpringTagEvent(tagId, 24, actor, hd.Index);
 					SpringTagEvent(tagId, 59, actor, hd.Index);
+					SpringPhobosCellEntryEvent(tagId, actor, hd.Index);
 				}
 			}
 
@@ -226,6 +238,9 @@ namespace OpenRA.Mods.RA2.Campaign
 						continue;
 					if (!data.CellTags.TryGetValue(air.Location, out var airTagId))
 						continue;
+					if (lastActorCellForCellTags.TryGetValue(air.ActorID, out var prevAirCell) && prevAirCell == air.Location)
+						continue;
+					lastActorCellForCellTags[air.ActorID] = air.Location;
 					if (!houseDataByPlayer.TryGetValue(air.Owner, out var ahd))
 						continue;
 					SpringTagEvent(airTagId, 59, air, ahd.Index);
@@ -244,6 +259,9 @@ namespace OpenRA.Mods.RA2.Campaign
 					{
 						if (actor.IsDead || !actor.IsInWorld)
 							return;
+						if (lastActorCellForCellTags.TryGetValue(actor.ActorID, out var prevLineCell) && prevLineCell == actor.Location)
+							return;
+						lastActorCellForCellTags[actor.ActorID] = actor.Location;
 						if (!houseDataByPlayer.TryGetValue(actor.Owner, out var hd))
 							return;
 
@@ -302,8 +320,12 @@ namespace OpenRA.Mods.RA2.Campaign
 			var ev = tr.Data.Events[index];
 			switch (ev.Type)
 			{
+				case 0: // NoEvent
+					return false;
+
 				case 1: // EnteredBy
 				case 2: // SpiedBy
+				case 3: // ThievedBy
 				case 4: // DiscoveredByPlayer
 				case 6: // AttackedByAnybody
 				case 7: // DestroyedByPlayer
@@ -311,19 +333,73 @@ namespace OpenRA.Mods.RA2.Campaign
 				case 20: // BuildUnitType
 				case 21: // BuildInfantryType
 				case 22: // BuildAircraftType
+				case 23: // LeavesMap
+				case 24: // ZoneEntryBy
 				case 25: // CrossedHorizontalLine
 				case 26: // CrossedVerticalLine
 				case 29: // DestroyedByAnybody
 				case 31: // BridgeDestroyed
 				case 33: // SelectedByPlayer
+				case 38: // FirstDamagedCombatOnly
 				case 39: // YellowHealth (<= 50%)
 				case 40: // RedHealth (<= 25%)
-				case 41: // AttackedByHouse
+				case 41: // FirstDamagedAnySource
+				case 42: // HalfHealthAnySource
 				case 43: // YR QuarterHealth (<= 25%)
 				case 44: // AttackedByHouse / Captured
 				case 48: // DestroyedByAnything
+				case 49: // PickupCrate
+				case 53: // SpyAsHouse
+				case 54: // SpyAsInfantry
 				case 59: // YR EnteredOrOverflownBy
+				case 604: // Phobos TechnoTypeEnteredCell
 					return tr.EventLatched[index];
+
+				case 12: // CreditsExceed >= Param
+				{
+					var house = ResolvePlayer(tr.Data.House);
+					var res = house?.PlayerActor.TraitOrDefault<PlayerResources>();
+					return res != null && (res.Cash + res.Resources) >= ev.Param2Int;
+				}
+
+				case 18: // CiviliansEvacuated
+					return civiliansEvacuatedCount > 0;
+
+				case 34: // ComesNearWaypoint
+				{
+					if (!data.Waypoints.TryGetValue(ev.Param2Int, out var wpCell))
+						return false;
+					var house = ResolvePlayer(tr.Data.House);
+					var center = world.Map.CenterOfCell(wpCell);
+					return world.FindActorsInCircle(center, WDist.FromCells(3))
+						.Any(a => !a.IsDead && a.IsInWorld && (house == null || a.Owner == house));
+				}
+
+				case 35: // EnemyInSpotlight
+				{
+					var house = ResolvePlayer(tr.Data.House);
+					foreach (var pair in world.ActorsWithTrait<AresSpotlight>())
+					{
+						if (pair.Actor.IsDead || !pair.Actor.IsInWorld || !pair.Trait.IsActive)
+							continue;
+						if (house != null && pair.Actor.Owner != house)
+							continue;
+						if (world.FindActorsInCircle(pair.Actor.CenterPosition, pair.Trait.Info.Distance + pair.Trait.Info.Radius)
+							.Any(e => !e.IsDead && e.IsInWorld && pair.Actor.Owner.RelationshipWith(e.Owner) == PlayerRelationship.Enemy))
+							return true;
+					}
+
+					return false;
+				}
+
+				case 45: // AmbientLightBelow
+					return campaignAmbientLight <= ev.Param2Int;
+
+				case 46: // AmbientLightAbove
+					return campaignAmbientLight >= ev.Param2Int;
+
+				case 50: // PickupCrateAny
+					return anyCratePickedUp || tr.EventLatched[index];
 
 				case 5: // HouseDiscovered
 				{
@@ -461,10 +537,10 @@ namespace OpenRA.Mods.RA2.Campaign
 					return pm != null && pm.PowerState == PowerState.Normal;
 				}
 
-				case 60: // YR TechTypeExists (global actor type check via Param3Raw)
+				case 60: // YR TechTypeExists (global actor type count >= Param2Int via Param3Raw)
 				{
 					var aType = RA2CampaignData.NormalizeActorType(ev.Param3Raw);
-					return !string.IsNullOrEmpty(aType) && HasLivingActorOfType(null, aType);
+					return !string.IsNullOrEmpty(aType) && CountLivingActorOfType(null, aType) >= Math.Max(1, ev.Param2Int);
 				}
 
 				case 61: // YR TechTypeDoesNotExist (global actor type check via Param3Raw)
@@ -529,6 +605,9 @@ namespace OpenRA.Mods.RA2.Campaign
 				}
 
 				default:
+					if (TryEvaluatePhobosEventCondition(tr, ev, out var phobosResult))
+						return phobosResult;
+
 					RecordWarning($"UnhandledEvent:{ev.Type} in Trigger {tr.Data.Id} ({tr.Data.Name})");
 					return false;
 			}

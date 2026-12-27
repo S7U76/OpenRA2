@@ -90,6 +90,9 @@ cabarr01:
 		ShadowStart: 3
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cabarr02:
 	Defaults:
 		Filename: cabarr02.shp
@@ -103,6 +106,9 @@ cabarr02:
 		ShadowStart: 3
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cabunk03:
 	Defaults:
 		Filename: cabunk03.shp
@@ -116,6 +122,9 @@ cabunk03:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cabunk04:
 	Defaults:
 		Filename: cabunk04.shp
@@ -129,6 +138,9 @@ cabunk04:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 caeast01:
 	Defaults:
 		Filename: caeast01.shp
@@ -142,6 +154,9 @@ caeast01:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 caeast02:
 	Defaults:
 		Filename: caeast02.shp
@@ -155,6 +170,9 @@ caeast02:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 caegyp01:
 	Defaults:
 		Filename: cgegyp01.shp
@@ -168,6 +186,9 @@ caegyp01:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 caegyp02:
 	Defaults:
 		Filename: caegyp02.shp
@@ -181,6 +202,9 @@ caegyp02:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 caegyp03:
 	Defaults:
 		Filename: caegyp03.shp
@@ -194,6 +218,9 @@ caegyp03:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cala01:
 	Defaults:
 		Filename: cala01.shp
@@ -207,6 +234,9 @@ cala01:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cala03:
 	Defaults:
 		Filename: cala03.shp
@@ -220,6 +250,9 @@ cala03:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cala04:
 	Defaults:
 		Filename: cala04.shp
@@ -233,6 +266,9 @@ cala04:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cala05:
 	Defaults:
 		Filename: cala05.shp
@@ -246,6 +282,9 @@ cala05:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cala07:
 	Defaults:
 		Filename: cala07.shp
@@ -259,6 +298,9 @@ cala07:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cala08:
 	Defaults:
 		Filename: cala08.shp
@@ -272,6 +314,9 @@ cala08:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cala09:
 	Defaults:
 		Filename: cala09.shp
@@ -285,6 +330,9 @@ cala09:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cala10:
 	Defaults:
 		Filename: cala10.shp
@@ -298,6 +346,9 @@ cala10:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cala14:
 	Defaults:
 		Filename: cala14.shp
@@ -311,6 +362,9 @@ cala14:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 cala15:
 	Defaults:
 		Filename: cala15.shp
@@ -324,6 +378,9 @@ cala15:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 calit01e:
 	Defaults:
 		Filename: calit01e.shp
@@ -335,6 +392,9 @@ calit01e:
 		Start: 0
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 calond01:
 	Defaults:
 		Filename: calond01.shp
@@ -348,6 +408,9 @@ calond01:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 calond03:
 	Defaults:
 		Filename: calond03.shp
@@ -361,6 +424,9 @@ calond03:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 calond04:
 	Defaults:
 		Filename: calond04.shp
@@ -375,6 +441,9 @@ calond04:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 calond05:
 	Defaults:
 		Filename: cnlond05.shp
@@ -388,6 +457,9 @@ calond05:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 calond06:
 	Defaults:
 		Filename: calond06.shp
@@ -401,6 +473,9 @@ calond06:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 calunr01:
 	Defaults:
 		Filename: calunr01.shp
@@ -414,6 +489,9 @@ calunr01:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 calunr02:
 	Defaults:
 		Filename: calunr02.shp
@@ -427,6 +505,9 @@ calunr02:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 camach:
 	Defaults:
 		Filename: camach.shp
@@ -440,6 +521,9 @@ camach:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 caml:
 	Inherits@MC: ^MindControllable
 	Defaults:
@@ -530,6 +614,9 @@ camorr01:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 camorr02:
 	Defaults:
 		Filename: cgmorr02.shp
@@ -543,6 +630,9 @@ camorr02:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 camorr03:
 	Defaults:
 		Filename: camorr03.shp
@@ -556,6 +646,9 @@ camorr03:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 camorr05:
 	Defaults:
 		Filename: camorr05.shp
@@ -569,6 +662,9 @@ camorr05:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 camorr06:
 	Defaults:
 		Filename: camorr06.shp
@@ -582,6 +678,9 @@ camorr06:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 camsc12a:
 	Defaults:
 		Filename: camsc12.shp
@@ -595,6 +694,9 @@ camsc12a:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 capark04:
 	Defaults:
 		Filename: capark04.shp
@@ -606,6 +708,9 @@ capark04:
 		Start: 0
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 capark05:
 	Defaults:
 		Filename: capark05.shp
@@ -617,6 +722,9 @@ capark05:
 		Start: 0
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 capark06:
 	Defaults:
 		Filename: capark06.shp
@@ -628,6 +736,9 @@ capark06:
 		Start: 0
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 capol01s:
 	Defaults:
 		Filename: capol01s.shp
@@ -639,6 +750,9 @@ capol01s:
 		Start: 0
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf01:
 	Defaults:
 		Filename: casanf01.shp
@@ -652,6 +766,9 @@ casanf01:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf02:
 	Defaults:
 		Filename: casanf02.shp
@@ -665,6 +782,9 @@ casanf02:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf03:
 	Defaults:
 		Filename: casanf03.shp
@@ -678,6 +798,9 @@ casanf03:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf04:
 	Defaults:
 		Filename: casanf04.shp
@@ -691,6 +814,9 @@ casanf04:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf05:
 	Defaults:
 		Filename: casanf05.shp
@@ -704,6 +830,9 @@ casanf05:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf06:
 	Defaults:
 		Filename: casanf06.shp
@@ -717,6 +846,9 @@ casanf06:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf07:
 	Defaults:
 		Filename: casanf07.shp
@@ -730,6 +862,9 @@ casanf07:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf08:
 	Defaults:
 		Filename: casanf08.shp
@@ -743,6 +878,9 @@ casanf08:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf09:
 	Defaults:
 		Filename: casanf09.shp
@@ -756,6 +894,9 @@ casanf09:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf10:
 	Defaults:
 		Filename: casanf10.shp
@@ -769,6 +910,9 @@ casanf10:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf11:
 	Defaults:
 		Filename: casanf11.shp
@@ -782,6 +926,9 @@ casanf11:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf12:
 	Defaults:
 		Filename: casanf12.shp
@@ -795,6 +942,9 @@ casanf12:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf13:
 	Defaults:
 		Filename: casanf13.shp
@@ -808,6 +958,9 @@ casanf13:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf14:
 	Defaults:
 		Filename: casanf14.shp
@@ -821,6 +974,9 @@ casanf14:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf15:
 	Defaults:
 		Filename: casanf15.shp
@@ -834,6 +990,9 @@ casanf15:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf16:
 	Defaults:
 		Filename: cnsanf16.shp
@@ -847,6 +1006,9 @@ casanf16:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf17:
 	Defaults:
 		Filename: casanf17.shp
@@ -860,6 +1022,9 @@ casanf17:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casanf18:
 	Defaults:
 		Filename: casanf18.shp
@@ -873,6 +1038,9 @@ casanf18:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 caseat01:
 	Defaults:
 		Filename: caseat01.shp
@@ -886,6 +1054,9 @@ caseat01:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 caseat02:
 	Defaults:
 		Filename: caseat02.shp
@@ -899,6 +1070,9 @@ caseat02:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casin03e:
 	Defaults:
 		Filename: casin03e.shp
@@ -912,6 +1086,9 @@ casin03e:
 		ShadowStart: 3
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casin03s:
 	Defaults:
 		Filename: casin03s.shp
@@ -925,6 +1102,9 @@ casin03s:
 		ShadowStart: 3
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 caslab:
 	Defaults:
 		Filename: caslab.shp
@@ -938,6 +1118,9 @@ caslab:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casydn02:
 	Defaults:
 		Filename: cgsydn02.shp
@@ -951,6 +1134,9 @@ casydn02:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 casydn03:
 	Defaults:
 		Filename: casydn03.shp
@@ -964,6 +1150,9 @@ casydn03:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 catime01:
 	Defaults:
 		Filename: catime01.shp
@@ -977,6 +1166,9 @@ catime01:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 catime02:
 	Defaults:
 		Filename: catime02.shp
@@ -990,6 +1182,9 @@ catime02:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 catran01:
 	Defaults:
 		Filename: catran01.shp
@@ -1003,6 +1198,9 @@ catran01:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 catran02:
 	Defaults:
 		Filename: catran02.shp
@@ -1016,6 +1214,9 @@ catran02:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 catran03:
 	Defaults:
 		Filename: catran03.shp
@@ -1029,6 +1230,9 @@ catran03:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 caurb01:
 	Defaults:
 		Filename: caurb01.shp
@@ -1042,6 +1246,9 @@ caurb01:
 		ShadowStart: 3
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 caurb02:
 	Defaults:
 		Filename: caurb02.shp
@@ -1055,6 +1262,9 @@ caurb02:
 		ShadowStart: 3
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 city01:
 	Defaults:
 		Filename: city01.shp
@@ -1068,6 +1278,9 @@ city01:
 		ShadowStart: 3
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 city02:
 	Defaults:
 		Filename: city02.shp
@@ -1081,6 +1294,9 @@ city02:
 		ShadowStart: 3
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 city03:
 	Defaults:
 		Filename: city03.shp
@@ -1094,6 +1310,9 @@ city03:
 		ShadowStart: 3
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 city04:
 	Defaults:
 		Filename: city04.shp
@@ -1107,6 +1326,9 @@ city04:
 		ShadowStart: 3
 	dead:
 		Start: 0
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 clnt:
 	Inherits@MC: ^MindControllable
 	Defaults:
@@ -1541,6 +1763,9 @@ yacomd:
 		ShadowStart: 5
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 yapppt:
 	Defaults:
 		Filename: yapppt.shp
@@ -1554,6 +1779,9 @@ yapppt:
 		ShadowStart: 4
 	dead:
 		Start: 2
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 yarock:
 	Defaults:
 		Filename: yarock.shp
@@ -1568,6 +1796,9 @@ yarock:
 	dead:
 		Start: 2
 
+		DepthSprite:
+		OffsetZ: 0.5
+		ZRamp: 1
 ambu:
 	Inherits@MC: ^MindControllable
 	icon:

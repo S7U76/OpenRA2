@@ -98,7 +98,7 @@ namespace OpenRA.Mods.RA2.Campaign
 		{
 			"Basic", "General", "Houses", "Countries", "Triggers", "Tags",
 			"Events", "Actions", "TeamTypes", "TaskForces", "ScriptTypes",
-			"AITriggerTypes", "Waypoints", "CellTags", "VariableNames",
+			"AITriggerTypes", "AITriggerTypesEnable", "Waypoints", "CellTags", "VariableNames",
 			"Easy", "Normal", "Difficult", "SpecialFlags", "Lighting"
 		};
 
@@ -320,6 +320,9 @@ namespace OpenRA.Mods.RA2.Campaign
 			sb.AppendLine("[CampaignMeta]");
 			sb.AppendLine($"Ra2Width={ra2W.ToString(CultureInfo.InvariantCulture)}");
 			sb.AppendLine($"Ra2Height={ra2H.ToString(CultureInfo.InvariantCulture)}");
+			var localSizeRaw = mapSec?.GetValueOrDefault("LocalSize")?.Trim();
+			if (!string.IsNullOrEmpty(localSizeRaw))
+				sb.AppendLine($"LocalSize={localSizeRaw}");
 			sb.AppendLine($"PlayerHouse={playerHouse}");
 			sb.AppendLine($"HouseBaseIndex={(isYrOrMod ? 14 : 13)}");
 			if (!string.IsNullOrWhiteSpace(descriptor?.NextMission))
@@ -364,6 +367,52 @@ namespace OpenRA.Mods.RA2.Campaign
 				sb.AppendLine($"[{refName}]");
 				foreach (var entry in sec.Entries)
 					sb.AppendLine($"{entry.Key}={entry.Value}");
+				sb.AppendLine();
+			}
+
+			// Copy map-local type tables and object tech levels so index-based triggers & TechLevel enforcement work in-memory
+			foreach (var (srcSec, dstSec) in new[]
+			{
+				("BuildingTypes", "BuildingTypesTable"),
+				("VehicleTypes", "VehicleTypesTable"),
+				("InfantryTypes", "InfantryTypesTable"),
+				("AircraftTypes", "AircraftTypesTable"),
+				("Animations", "AnimationsTable")
+			})
+			{
+				var sec = doc.GetSectionOrNull(srcSec);
+				if (sec == null || sec.Entries.Count == 0)
+					continue;
+
+				sb.AppendLine($"[{dstSec}]");
+				var idx = 0;
+				foreach (var entry in sec.Entries)
+				{
+					var v = entry.Value?.Trim();
+					if (!string.IsNullOrWhiteSpace(v))
+						sb.AppendLine($"{idx++}={v}");
+				}
+
+				sb.AppendLine();
+			}
+
+			var techLevels = new SortedDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+			foreach (var sec in doc.Sections)
+			{
+				var rawTl = sec.GetValueOrDefault("TechLevel")?.Trim();
+				if (!string.IsNullOrWhiteSpace(rawTl) && int.TryParse(rawTl, NumberStyles.Integer, CultureInfo.InvariantCulture, out var tl))
+				{
+					var norm = RA2CampaignData.NormalizeActorType(sec.Name);
+					if (!string.IsNullOrEmpty(norm))
+						techLevels[norm] = tl;
+				}
+			}
+
+			if (techLevels.Count > 0)
+			{
+				sb.AppendLine("[ObjectTechLevels]");
+				foreach (var kv in techLevels)
+					sb.AppendLine($"{kv.Key}={kv.Value.ToString(CultureInfo.InvariantCulture)}");
 				sb.AppendLine();
 			}
 
@@ -441,26 +490,29 @@ namespace OpenRA.Mods.RA2.Campaign
 			var text = Encoding.UTF8.GetString(mapYamlBytes);
 			var nodes = MiniYaml.FromString(text, "map.yaml");
 
+			var required = new[] { "ra2|rules/campaign-rules.yaml", "campaign-rules.yaml" };
 			var rulesNode = nodes.FirstOrDefault(n => n.Key == "Rules");
 			if (rulesNode == null)
 			{
-				nodes.Add(new MiniYamlNode("Rules", "campaign-rules.yaml"));
+				nodes.Add(new MiniYamlNode("Rules", string.Join(", ", required)));
 			}
 			else if (string.IsNullOrWhiteSpace(rulesNode.Value.Value))
 			{
-				// Inline Rules: block exists -> attach campaign-rules.yaml as external file alongside inline overrides
-				rulesNode.Value.Value = "campaign-rules.yaml";
+				// Inline Rules: block exists -> attach campaign rules files alongside inline overrides
+				rulesNode.Value.Value = string.Join(", ", required);
 			}
 			else
 			{
 				var existing = rulesNode.Value.Value
 					.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
 					.ToList();
-				if (!existing.Contains("campaign-rules.yaml", StringComparer.OrdinalIgnoreCase))
+				foreach (var req in required)
 				{
-					existing.Add("campaign-rules.yaml");
-					rulesNode.Value.Value = string.Join(", ", existing);
+					if (!existing.Contains(req, StringComparer.OrdinalIgnoreCase))
+						existing.Add(req);
 				}
+
+				rulesNode.Value.Value = string.Join(", ", existing);
 			}
 
 			return new UTF8Encoding(false).GetBytes(nodes.WriteToString());

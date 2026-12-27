@@ -64,8 +64,10 @@ namespace OpenRA.Mods.RA2.Campaign
 					if (!ait.Enabled || !IsDifficultyAllowed(ait.Easy, ait.Normal, ait.Hard))
 						continue;
 
-					var owner = ResolvePlayer(ait.OwnerHouse);
-					if (owner != aiPlayer)
+					if (!DoesAITriggerMatchPlayer(aiPlayer, ait))
+						continue;
+
+					if (ait.TechLevel > 0 && houseDataByPlayer.TryGetValue(aiPlayer, out var aiHd) && aiHd.TechLevel < ait.TechLevel)
 						continue;
 
 					if (!EvaluateAITriggerCondition(aiPlayer, ait))
@@ -108,11 +110,34 @@ namespace OpenRA.Mods.RA2.Campaign
 					}
 				}
 
-				// Pick a real ProductionInfo factory owned by aiPlayer matching the TaskForce (infantry vs vehicle).
+				// Pick a real ProductionInfo factory owned by aiPlayer matching the TaskForce (infantry/vehicle/naval/air).
 				var factory = FindProductionFactoryForTeam(aiPlayer, chosen);
 				if (factory != null)
+				{
 					SpawnAITeamAtFactory(chosen.Team1Id, factory);
+					if (!string.IsNullOrEmpty(chosen.Team2Id))
+						SpawnAITeamAtFactory(chosen.Team2Id, factory);
+				}
 			}
+		}
+
+		bool DoesAITriggerMatchPlayer(Player aiPlayer, CampaignAITriggerData ait)
+		{
+			if (!string.IsNullOrEmpty(ait.OwnerHouse) &&
+				!ait.OwnerHouse.Equals("<all>", StringComparison.OrdinalIgnoreCase))
+				return ResolvePlayer(ait.OwnerHouse) == aiPlayer;
+
+			if (ait.Side <= 0)
+				return true;
+
+			var side = aiPlayer.Faction.Side ?? "";
+			return ait.Side switch
+			{
+				1 => side.Equals("Allies", StringComparison.OrdinalIgnoreCase),
+				2 => side.Equals("Soviets", StringComparison.OrdinalIgnoreCase),
+				3 => side.Equals("Yuri", StringComparison.OrdinalIgnoreCase),
+				_ => true
+			};
 		}
 
 		int CountLivingAISpawnedForTeamType(string teamTypeId)
@@ -139,6 +164,8 @@ namespace OpenRA.Mods.RA2.Campaign
 
 			var wantsInfantry = false;
 			var wantsVehicle = false;
+			var wantsNaval = false;
+			var wantsAir = false;
 			if (data.TeamTypes.TryGetValue(ait.Team1Id, out var tt) &&
 				data.TaskForces.TryGetValue(tt.TaskForceId, out var tf))
 			{
@@ -146,8 +173,12 @@ namespace OpenRA.Mods.RA2.Campaign
 				{
 					if (!world.Map.Rules.Actors.TryGetValue(entry.ActorType, out var ai))
 						continue;
-					if (ai.HasTraitInfo<WithInfantryBodyInfo>())
+					if (ai.HasTraitInfo<AircraftInfo>())
+						wantsAir = true;
+					else if (ai.HasTraitInfo<WithInfantryBodyInfo>())
 						wantsInfantry = true;
+					else if (ai.TraitInfoOrDefault<MobileInfo>() is { } mi && IsNavalLocomotor(mi.Locomotor))
+						wantsNaval = true;
 					else if (ai.HasTraitInfo<MobileInfo>())
 						wantsVehicle = true;
 				}
@@ -164,9 +195,13 @@ namespace OpenRA.Mods.RA2.Campaign
 				if (prod == null)
 					continue;
 
+				if (wantsAir && prod.Produces.Any(p => p.Equals("Aircraft", StringComparison.OrdinalIgnoreCase)))
+					return a;
+				if (wantsNaval && prod.Produces.Any(p => p.Equals("Ship", StringComparison.OrdinalIgnoreCase)))
+					return a;
 				if (wantsVehicle && prod.Produces.Any(p => p.Equals("Vehicle", StringComparison.OrdinalIgnoreCase)))
 					return a;
-				if (wantsInfantry && !wantsVehicle && prod.Produces.Any(p => p.Equals("Infantry", StringComparison.OrdinalIgnoreCase)))
+				if (wantsInfantry && !wantsVehicle && !wantsNaval && !wantsAir && prod.Produces.Any(p => p.Equals("Infantry", StringComparison.OrdinalIgnoreCase)))
 					return a;
 			}
 
@@ -182,12 +217,13 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		int GetBaseNodeBuildDelay()
 		{
-			return Difficulty switch
+			var baseTicks = Difficulty switch
 			{
 				CampaignDifficulty.Easy => 350,
 				CampaignDifficulty.Hard => 180,
 				_ => 250
 			};
+			return Math.Max(100, baseTicks * TicksPerCampaignSecond / 25);
 		}
 
 		void TickBaseNodeProduction()
@@ -263,7 +299,7 @@ namespace OpenRA.Mods.RA2.Campaign
 					if (startedWithCy && res != null && cost > 0)
 					{
 						if (!res.TakeCash(cost))
-							break;
+							continue;
 					}
 
 					CreateCampaignActor(aiPlayer, node.ActorType, node.Cell, addToWorld: true);
@@ -275,24 +311,62 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		bool EvaluateAITriggerCondition(Player owner, CampaignAITriggerData ait)
 		{
-			if (ait.ConditionType == -1)
-				return true;
-
-			if (ait.ConditionType == 1 && !string.IsNullOrEmpty(ait.ConditionObject))
+			switch (ait.ConditionType)
 			{
-				var count = world.Actors.Count(a => !a.IsDead && a.IsInWorld && a.Owner == owner &&
-					a.Info.Name.Equals(ait.ConditionObject, StringComparison.OrdinalIgnoreCase));
-				return CompareCount(count, ait.ComparatorOp, ait.ComparatorCount);
-			}
+				case -1:
+					return true;
 
-			if (ait.ConditionType == 0 && !string.IsNullOrEmpty(ait.ConditionObject) && HumanPlayer != null)
-			{
-				var count = world.Actors.Count(a => !a.IsDead && a.IsInWorld && a.Owner == HumanPlayer &&
-					a.Info.Name.Equals(ait.ConditionObject, StringComparison.OrdinalIgnoreCase));
-				return CompareCount(count, ait.ComparatorOp, ait.ComparatorCount);
-			}
+				case 0: // Enemy owns ConditionObject
+					if (string.IsNullOrEmpty(ait.ConditionObject) || HumanPlayer == null)
+						return false;
+					return CompareCount(CountLivingActorOfType(HumanPlayer, ait.ConditionObject), ait.ComparatorOp, ait.ComparatorCount);
 
-			return false;
+				case 1: // Owner owns ConditionObject
+					if (string.IsNullOrEmpty(ait.ConditionObject))
+						return false;
+					return CompareCount(CountLivingActorOfType(owner, ait.ConditionObject), ait.ComparatorOp, ait.ComparatorCount);
+
+				case 2: // Enemy Yellow/Low Power
+				{
+					var pm = HumanPlayer?.PlayerActor.TraitOrDefault<PowerManager>();
+					return pm != null && pm.PowerState != PowerState.Normal;
+				}
+
+				case 3: // Enemy Red/Critical Power
+				{
+					var pm = HumanPlayer?.PlayerActor.TraitOrDefault<PowerManager>();
+					return pm != null && pm.PowerState == PowerState.Critical;
+				}
+
+				case 4: // Enemy Money compares to ComparatorCount
+				{
+					var res = HumanPlayer?.PlayerActor.TraitOrDefault<PlayerResources>();
+					return res != null && CompareCount(res.Cash + res.Resources, ait.ComparatorOp, ait.ComparatorCount);
+				}
+
+				case 5: // Owner Iron Curtain Ready
+				{
+					var spm = owner.PlayerActor.TraitOrDefault<SupportPowerManager>();
+					return spm != null && spm.Powers.Values.Any(p => p.Ready && p.Key.Contains("IronCurtain", StringComparison.OrdinalIgnoreCase));
+				}
+
+				case 6: // Owner Chronosphere Ready
+				{
+					var spm = owner.PlayerActor.TraitOrDefault<SupportPowerManager>();
+					return spm != null && spm.Powers.Values.Any(p => p.Ready && p.Key.Contains("Chrono", StringComparison.OrdinalIgnoreCase));
+				}
+
+				case 7: // Neutral owns ConditionObject
+				{
+					if (string.IsNullOrEmpty(ait.ConditionObject))
+						return false;
+					var neutral = world.Players.FirstOrDefault(p => p.InternalName.Equals("Neutral", StringComparison.OrdinalIgnoreCase));
+					return neutral != null && CompareCount(CountLivingActorOfType(neutral, ait.ConditionObject), ait.ComparatorOp, ait.ComparatorCount);
+				}
+
+				default:
+					return false;
+			}
 		}
 
 		static bool CompareCount(int actual, int op, int target)
@@ -513,6 +587,8 @@ namespace OpenRA.Mods.RA2.Campaign
 			cachedHouseMobileAndAir.Clear();
 			cachedOwnerActorTypes.Clear();
 			cachedGlobalActorTypes.Clear();
+			cachedOwnerActorTypeCounts.Clear();
+			cachedGlobalActorTypeCounts.Clear();
 
 			void CountActor(Actor a, bool checkCargo)
 			{
@@ -522,8 +598,12 @@ namespace OpenRA.Mods.RA2.Campaign
 				var owner = a.Owner;
 				var typeName = a.Info.Name.ToLowerInvariant();
 				cachedGlobalActorTypes.Add(typeName);
+				cachedGlobalActorTypeCounts[typeName] = cachedGlobalActorTypeCounts.GetValueOrDefault(typeName) + 1;
 				if (owner != null)
+				{
 					cachedOwnerActorTypes.Add((owner, typeName));
+					cachedOwnerActorTypeCounts[(owner, typeName)] = cachedOwnerActorTypeCounts.GetValueOrDefault((owner, typeName)) + 1;
+				}
 
 				if (owner == null)
 					return;
@@ -563,6 +643,12 @@ namespace OpenRA.Mods.RA2.Campaign
 								continue;
 
 							var pOwner = p.Owner;
+							var pType = p.Info.Name.ToLowerInvariant();
+							cachedGlobalActorTypes.Add(pType);
+							cachedGlobalActorTypeCounts[pType] = cachedGlobalActorTypeCounts.GetValueOrDefault(pType) + 1;
+							cachedOwnerActorTypes.Add((pOwner, pType));
+							cachedOwnerActorTypeCounts[(pOwner, pType)] = cachedOwnerActorTypeCounts.GetValueOrDefault((pOwner, pType)) + 1;
+
 							cachedHouseMobileAndAir[pOwner] = cachedHouseMobileAndAir.GetValueOrDefault(pOwner) + 1;
 							if (p.Info.HasTraitInfo<MobileInfo>() && !IsNavalActor(p))
 								cachedHouseLandUnits[pOwner] = cachedHouseLandUnits.GetValueOrDefault(pOwner) + 1;
@@ -603,16 +689,22 @@ namespace OpenRA.Mods.RA2.Campaign
 			return null;
 		}
 
+		static bool IsNavalLocomotor(string loco)
+		{
+			if (string.IsNullOrEmpty(loco))
+				return false;
+
+			return loco.Equals("naval", StringComparison.OrdinalIgnoreCase) ||
+				loco.Equals("naval_small", StringComparison.OrdinalIgnoreCase) ||
+				loco.Equals("sub", StringComparison.OrdinalIgnoreCase) ||
+				loco.Equals("lcraft", StringComparison.OrdinalIgnoreCase) ||
+				loco.Equals("lcraft_heavy", StringComparison.OrdinalIgnoreCase);
+		}
+
 		static bool IsNavalActor(Actor a)
 		{
 			var mi = a.Info.TraitInfoOrDefault<MobileInfo>();
-			if (mi == null)
-				return false;
-
-			var loco = mi.Locomotor ?? "";
-			return loco.Equals("naval", StringComparison.OrdinalIgnoreCase) ||
-				loco.Equals("sub", StringComparison.OrdinalIgnoreCase) ||
-				loco.Equals("lcraft", StringComparison.OrdinalIgnoreCase);
+			return mi != null && IsNavalLocomotor(mi.Locomotor);
 		}
 
 		int CountHouseNavalUnits(Player player)
@@ -650,9 +742,45 @@ namespace OpenRA.Mods.RA2.Campaign
 				: cachedGlobalActorTypes.Contains(key);
 		}
 
-		// Public helpers for thin Lua override layer / automated verification / Campaign QA Panel
+		int CountLivingActorOfType(Player owner, string actorType)
+		{
+			if (string.IsNullOrEmpty(actorType))
+				return 0;
+			EnsureActorCountsFresh();
+			var key = actorType.ToLowerInvariant();
+			return owner != null
+				? cachedOwnerActorTypeCounts.GetValueOrDefault((owner, key))
+				: cachedGlobalActorTypeCounts.GetValueOrDefault(key);
+		}
+
+		// Public helpers for thin Lua override layer / automated verification / Campaign QA Panel / Phobos variables
 		public bool GetLocalVariable(int index) => localVars.TryGetValue(index, out var v) && v;
-		public void SetLocalVariable(int index, bool value) => localVars[index] = value;
+		public void SetLocalVariable(int index, bool value)
+		{
+			localVars[index] = value;
+			localIntVars[index] = value ? (localIntVars.TryGetValue(index, out var cur) && cur != 0 ? cur : 1) : 0;
+		}
+
+		public int GetLocalIntVariable(int index) => localIntVars.TryGetValue(index, out var v) ? v : (GetLocalVariable(index) ? 1 : 0);
+		public void SetLocalIntVariable(int index, int value)
+		{
+			localIntVars[index] = value;
+			localVars[index] = value != 0;
+		}
+
+		public bool GetGlobalVariable(int index) => globalVars.TryGetValue(index, out var v) && v;
+		public void SetGlobalVariable(int index, bool value)
+		{
+			globalVars[index] = value;
+			globalIntVars[index] = value ? (globalIntVars.TryGetValue(index, out var cur) && cur != 0 ? cur : 1) : 0;
+		}
+
+		public int GetGlobalIntVariable(int index) => globalIntVars.TryGetValue(index, out var v) ? v : (GetGlobalVariable(index) ? 1 : 0);
+		public void SetGlobalIntVariable(int index, int value)
+		{
+			globalIntVars[index] = value;
+			globalVars[index] = value != 0;
+		}
 		public bool IsTriggerEnabled(string id) => triggers.TryGetValue(id, out var t) && t.Enabled;
 		public bool HasTriggerFired(string id) => triggers.TryGetValue(id, out var t) && t.HasFired;
 		public int ActiveTeamCount => activeTeams.Count;

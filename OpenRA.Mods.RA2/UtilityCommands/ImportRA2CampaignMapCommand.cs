@@ -321,6 +321,7 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 			var finalActors = new List<MiniYamlNode>();
 			var placedActorTags = new List<(string ActorId, string TagId)>();
 			var placedActorMissions = new List<(string ActorId, string Mission)>();
+			var placedActorVeterancy = new List<(string ActorId, int Levels)>();
 			var actorCounter = 0;
 
 			foreach (var ov in overlayAndTerrainActors)
@@ -338,13 +339,13 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 			// keep any structure inside MapSize and let the FrozenUnderFog projection pass below prune unprojectable edge props.
 			var mapGridBounds = new Rectangle(0, 0, mapWidth, mapHeight);
 			EmitPlacedSection(doc.GetSectionOrNull("Structures"), "Structures", ra2Width, mapWidth, mapHeight, mapGridBounds, catalog, houseMap, neutralOnlyActors,
-				finalActors, placedActorTags, placedActorMissions, ref actorCounter);
+				finalActors, placedActorTags, placedActorMissions, placedActorVeterancy, ref actorCounter);
 			EmitPlacedSection(doc.GetSectionOrNull("Units"), "Units", ra2Width, mapWidth, mapHeight, mapGridBounds, catalog, houseMap, neutralOnlyActors,
-				finalActors, placedActorTags, placedActorMissions, ref actorCounter);
+				finalActors, placedActorTags, placedActorMissions, placedActorVeterancy, ref actorCounter);
 			EmitPlacedSection(doc.GetSectionOrNull("Infantry"), "Infantry", ra2Width, mapWidth, mapHeight, mapGridBounds, catalog, houseMap, neutralOnlyActors,
-				finalActors, placedActorTags, placedActorMissions, ref actorCounter);
+				finalActors, placedActorTags, placedActorMissions, placedActorVeterancy, ref actorCounter);
 			EmitPlacedSection(doc.GetSectionOrNull("Aircraft"), "Aircraft", ra2Width, mapWidth, mapHeight, mapGridBounds, catalog, houseMap, neutralOnlyActors,
-				finalActors, placedActorTags, placedActorMissions, ref actorCounter);
+				finalActors, placedActorTags, placedActorMissions, placedActorVeterancy, ref actorCounter);
 
 			// Build map.yaml
 			var metaSec = metaDoc.GetSectionOrNull("CampaignMeta");
@@ -491,6 +492,14 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 				ini.AppendLine($"{aid}={m}");
 			ini.AppendLine();
 
+			if (placedActorVeterancy.Count > 0)
+			{
+				ini.AppendLine("[PlacedActorVeterancy]");
+				foreach (var (aid, lv) in placedActorVeterancy)
+					ini.AppendLine($"{aid}={lv.ToString(CultureInfo.InvariantCulture)}");
+				ini.AppendLine();
+			}
+
 			// Append pre-resolved 1.006 tables from metaIniPath (skipping CampaignMeta which we already emitted)
 			// and append map-local type additions ([BuildingTypes], [VehicleTypes], [InfantryTypes], [AircraftTypes])
 			// with RA2/YR Find_Or_Allocate deduplication so map-local clones (e.g. CAPOWR01..08) match trigger indices.
@@ -622,6 +631,7 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 			List<MiniYamlNode> finalActors,
 			List<(string, string)> placedActorTags,
 			List<(string, string)> placedActorMissions,
+			List<(string, int)> placedActorVeterancy,
 			ref int actorCounter)
 		{
 			if (section == null)
@@ -678,12 +688,13 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 				var actorKey = $"Actor{actorCounter++}";
 				finalActors.Add(new MiniYamlNode(actorKey, new MiniYaml(actorType, actorNodes)));
 
-				// Tag index: Structures=6, Units=7, Infantry=8, Aircraft=6
+				// Tag index: Structures=6, Units=7, Infantry=8, Aircraft=7 (RA2/YR: Owner,Type,Health,X,Y,Facing,Mission,Tag,Veteran,...)
 				var tagIdx = sectionType switch
 				{
 					"Structures" => 6,
 					"Units" => 7,
 					"Infantry" => 8,
+					"Aircraft" => 7,
 					_ => 6
 				};
 
@@ -694,12 +705,28 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 						placedActorTags.Add((actorKey, tag));
 				}
 
-				// Mission index: Units=6, Infantry=6
-				if ((sectionType == "Units" || sectionType == "Infantry") && p.Length > 6)
+				// Mission index: Units=6, Infantry=6, Aircraft=6
+				if ((sectionType == "Units" || sectionType == "Infantry" || sectionType == "Aircraft") && p.Length > 6)
 				{
 					var mission = p[6].Trim();
 					if (!string.IsNullOrEmpty(mission))
 						placedActorMissions.Add((actorKey, mission));
+				}
+
+				// Veteran index: Units=8, Aircraft=8, Infantry=9 (0..99=Rookie, 100..199=Veteran, 200+=Elite)
+				var vetIdx = sectionType switch
+				{
+					"Units" => 8,
+					"Aircraft" => 8,
+					"Infantry" => 9,
+					_ => -1
+				};
+				if (vetIdx > 0 && p.Length > vetIdx &&
+					int.TryParse(p[vetIdx].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var rawVet) &&
+					rawVet >= 100)
+				{
+					var levels = rawVet >= 200 ? 2 : 1;
+					placedActorVeterancy.Add((actorKey, levels));
 				}
 			}
 		}

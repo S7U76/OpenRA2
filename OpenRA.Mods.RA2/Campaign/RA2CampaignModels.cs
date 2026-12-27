@@ -162,6 +162,7 @@ namespace OpenRA.Mods.RA2.Campaign
 		public float Weight;
 		public float MinWeight;
 		public float MaxWeight;
+		public int Side; // 0=All, 1=Allies, 2=Soviets, 3=Yuri
 		public bool Enabled;
 		public bool Easy;
 		public bool Normal;

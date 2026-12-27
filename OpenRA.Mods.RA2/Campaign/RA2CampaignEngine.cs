@@ -120,28 +120,41 @@ namespace OpenRA.Mods.RA2.Campaign
 		public event Action<string, string> OnTextMessage;
 		public event Action<bool> OnMissionEnded;
 		public event Action<string> OnPlayIngameMovie;
+		public event Action<string> OnPlayFullscreenMovie;
 		public event Action<string> OnDiagnosticWarning;
 
 		public static readonly HashSet<int> SupportedEventTypes = new()
 		{
-			1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19, 20, 21, 22, 25, 26, 27, 28,
-			29, 30, 31, 32, 33, 36, 37, 39, 40, 41, 43, 44, 47, 48, 51, 52, 55, 56, 57,
-			58, 59, 60, 61
+			0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+			29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54,
+			55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 70, 71,
+			500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511,
+			512, 513, 514, 515, 516, 517, 518, 519, 520, 521, 522, 523,
+			524, 525, 526, 527, 528, 529, 530, 531, 532, 533, 534, 535,
+			600, 601, 602, 603, 604, 605, 606
 		};
 
 		public static readonly HashSet<int> SupportedActionTypes = new()
 		{
-			0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
-			27, 28, 32, 35, 36, 37, 38, 40, 41, 42, 44, 46, 47, 48, 51, 53, 54, 55, 56, 57,
-			60, 61, 63, 68, 70, 74, 75, 77, 78, 80, 81, 88, 89, 90, 99, 100, 101, 102, 103, 104,
-			106, 107, 108, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 125,
-			127, 128, 129, 130, 131, 132, 135, 136, 137, 139
+			0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+			27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 44, 46, 47, 48, 51, 53, 54, 55, 56, 57,
+			60, 61, 62, 63, 67, 68, 69, 70, 71, 72, 73, 74, 75, 77, 78, 80, 81, 82, 83, 84, 88, 89, 90, 91, 95,
+			98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 111, 112, 113, 114, 115, 116, 117, 118, 119,
+			120, 121, 122, 125, 127, 128, 129, 130, 131, 132, 135, 136, 137, 139,
+			146, 147, 148, 149, 150, 151, 152, 153, 154,
+			500, 501, 502, 503, 504, 505, 506, 510, 511,
+			600, 601, 602, 603, 604, 605
 		};
 
 		public static readonly HashSet<int> SupportedScriptActions = new()
 		{
-			0, 1, 3, 5, 6, 8, 9, 10, 11, 13, 14, 16, 17, 18, 19, 20, 21, 24, 25, 34, 37, 39, 40,
-			41, 42, 43, 45, 46, 47, 48, 49, 50, 53, 54, 55, 56, 58, 59, 60, 61, 62, 64
+			0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+			29, 30, 31, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55,
+			56, 57, 58, 59, 60, 61, 62, 63, 64,
+			71, 72, 73, 74, 75, 76,
+			10000, 10001, 10002, 10003, 10004, 10050, 10051, 10052, 10053, 10100, 10101,
+			12000, 12001, 12002, 12003, 14000, 14001, 16000, 16001,
+			18000, 18001, 18002, 18003, 18004, 18005, 18006, 18007
 		};
 
 		public readonly struct TriggerSnapshot
@@ -229,9 +242,22 @@ namespace OpenRA.Mods.RA2.Campaign
 		readonly Dictionary<Player, int> aiNextBaseNodeTick = new();
 		readonly Dictionary<int, bool> localVars = new();
 		readonly Dictionary<int, bool> globalVars = new();
+		readonly Dictionary<int, int> localIntVars = new();
+		readonly Dictionary<int, int> globalIntVars = new();
+		readonly Dictionary<uint, CPos> lastActorCellForCellTags = new();
+		readonly List<(Player Owner, string Type, CPos Location)> initialStartingBuildings = new();
+		readonly List<ActiveCampaignStorm> activeCampaignStorms = new();
 		readonly Dictionary<Player, int> houseBuildingsDestroyed = new();
 		readonly Dictionary<Player, int> houseUnitsDestroyed = new();
 		readonly Dictionary<Player, int> superweaponTargetWaypoints = new();
+		readonly Dictionary<Player, int> superweaponTargetClasses = new();
+
+		sealed class ActiveCampaignStorm
+		{
+			public CPos Center;
+			public int RemainingStrikes;
+			public int NextStrikeTick;
+		}
 
 		readonly HashSet<Player> productionEnabledHouses = new();
 		readonly HashSet<Player> autoCreateEnabledHouses = new();
@@ -259,8 +285,18 @@ namespace OpenRA.Mods.RA2.Campaign
 		readonly Dictionary<Player, int> cachedHouseMobileAndAir = new();
 		readonly HashSet<(Player Owner, string Type)> cachedOwnerActorTypes = new();
 		readonly HashSet<string> cachedGlobalActorTypes = new(StringComparer.OrdinalIgnoreCase);
+		readonly Dictionary<(Player Owner, string Type), int> cachedOwnerActorTypeCounts = new();
+		readonly Dictionary<string, int> cachedGlobalActorTypeCounts = new(StringComparer.OrdinalIgnoreCase);
 		bool actorCountsDirty = true;
 		int actorCountsRefreshTick = -1;
+
+		int radarBlackoutRemainingTicks;
+		int campaignAmbientLight = 100;
+		int civiliansEvacuatedCount;
+		bool anyCratePickedUp;
+		bool allowWinFlag;
+
+		public bool IsRadarBlackedOut => radarBlackoutRemainingTicks > 0;
 
 		const int MaxAiHouseMobileUnits = 60;
 
@@ -657,7 +693,10 @@ namespace OpenRA.Mods.RA2.Campaign
 		void InitializeVariablesAndTriggers()
 		{
 			foreach (var kv in data.LocalVariables)
+			{
 				localVars[kv.Key] = kv.Value.Initial;
+				localIntVars[kv.Key] = kv.Value.Initial ? 1 : 0;
+			}
 
 			foreach (var td in data.TriggerList)
 			{
@@ -768,12 +807,31 @@ namespace OpenRA.Mods.RA2.Campaign
 					AttachTag(match, kv.Value);
 			}
 
-			// Record which AI houses started with a Construction Yard for BaseNode rebuild gating.
+			// Record which AI houses started with a Construction Yard for BaseNode rebuild gating,
+			// and snapshot starting buildings for Action 130 (RestoreStartingBuildings).
 			housesStartedWithConYard.Clear();
+			initialStartingBuildings.Clear();
 			foreach (var a in world.Actors)
 			{
-				if (!a.IsDead && a.IsInWorld && a.Owner != null && IsConstructionYardType(a.Info.Name))
-					housesStartedWithConYard.Add(a.Owner);
+				if (!a.IsDead && a.IsInWorld && a.Owner != null)
+				{
+					if (IsConstructionYardType(a.Info.Name))
+						housesStartedWithConYard.Add(a.Owner);
+					if (a.Info.HasTraitInfo<BuildingInfo>() && a.Info.HasTraitInfo<IHealthInfo>() && !a.Owner.NonCombatant)
+						initialStartingBuildings.Add((a.Owner, a.Info.Name.ToLowerInvariant(), a.Location));
+				}
+			}
+
+			// Apply initial veterancy levels from PlacedActorVeterancy (Units/Infantry/Aircraft Veteran column).
+			foreach (var kv in data.PlacedActorVeterancy)
+			{
+				var actor = ResolvePlacedActor(kv.Key);
+				if (actor == null || actor.IsDead || !actor.IsInWorld || kv.Value <= 0)
+					continue;
+
+				var xp = actor.TraitOrDefault<GainsExperience>();
+				if (xp != null && xp.CanGainLevel)
+					xp.GiveLevels(kv.Value, silent: true);
 			}
 
 			// Apply initial mission stances/orders from PlacedActorMissions (Sleep, Harmless, Harvest, Hunt).
@@ -984,6 +1042,35 @@ namespace OpenRA.Mods.RA2.Campaign
 			return Math.Clamp((int)Math.Round(100f * bt), 10, 500);
 		}
 
+		public int GetFirepowerModifierPercent(Player owner)
+		{
+			if (data == null || owner == null || owner.NonCombatant)
+				return 100;
+
+			var fp = data.DiffFirepower[DifficultyTableIndex(owner)];
+			return Math.Clamp((int)Math.Round(100f * fp), 10, 500);
+		}
+
+		public int GetSpeedModifierPercent(Player owner, bool isAircraft)
+		{
+			if (data == null || owner == null || owner.NonCombatant)
+				return 100;
+
+			var sp = isAircraft
+				? data.DiffAirSpeed[DifficultyTableIndex(owner)]
+				: data.DiffGroundSpeed[DifficultyTableIndex(owner)];
+			return Math.Clamp((int)Math.Round(100f * sp), 10, 500);
+		}
+
+		public int GetCostModifierPercent(Player owner)
+		{
+			if (data == null || owner == null || owner.NonCombatant)
+				return 100;
+
+			var cost = data.DiffCost[DifficultyTableIndex(owner)];
+			return Math.Clamp((int)Math.Round(100f * cost), 10, 500);
+		}
+
 		public bool HasTag(Actor actor) => actor != null && actorTags.ContainsKey(actor.ActorID);
 
 		public void AttachTag(Actor actor, string tagId)
@@ -1132,17 +1219,49 @@ namespace OpenRA.Mods.RA2.Campaign
 				actorTags.Remove(actor.ActorID);
 			}
 
-			// Event 31 (BridgeDestroyed, verified RA2 1.006 MapClass::Destroy_Bridge_At)
+			// Event 31 (BridgeDestroyed, covers both ground-level and elevated BridgeHut bridges)
 			if (data.CellTags.Count > 0 &&
 				(actor.Info.Name.StartsWith("lobrd", StringComparison.OrdinalIgnoreCase) ||
-				actor.Info.Name.StartsWith("bridge", StringComparison.OrdinalIgnoreCase)))
+				actor.Info.Name.StartsWith("bridge", StringComparison.OrdinalIgnoreCase) ||
+				actor.Info.Name.StartsWith("elev", StringComparison.OrdinalIgnoreCase) ||
+				actor.Info.Name.Equals("cabhut", StringComparison.OrdinalIgnoreCase) ||
+				actor.Info.HasTraitInfo<BridgeHutInfo>()))
 			{
 				var loc = actor.Location;
 				foreach (var kv in data.CellTags)
 				{
-					if ((kv.Key - loc).LengthSquared <= 16)
+					if ((kv.Key - loc).LengthSquared <= 36)
 						SpringTagEvent(kv.Value, 31, actor);
 				}
+			}
+		}
+
+		public void NotifyActorLeftMap(Actor actor)
+		{
+			if (!initialized || actor == null)
+				return;
+
+			actorCountsDirty = true;
+			lastActorCellForCellTags.Remove(actor.ActorID);
+
+			var lower = actor.Info.Name.ToLowerInvariant();
+			if (lower.StartsWith("civ", StringComparison.Ordinal) || lower is "pres" or "eins" or "rmnv" or "ctech")
+				civiliansEvacuatedCount++;
+
+			if (actorTags.TryGetValue(actor.ActorID, out var tagId))
+				SpringTagEvent(tagId, 23, actor);
+		}
+
+		public void NotifyCratePickedUp(Actor collector, Actor crate)
+		{
+			if (!initialized || collector == null)
+				return;
+
+			anyCratePickedUp = true;
+			if (crate != null && actorTags.TryGetValue(crate.ActorID, out var crateTag))
+			{
+				SpringTagEvent(crateTag, 49, collector);
+				SpringTagEvent(crateTag, 50, collector);
 			}
 		}
 
@@ -1160,7 +1279,9 @@ namespace OpenRA.Mods.RA2.Campaign
 				var attackerHouseIdx = -1;
 				if (attacker != null && attacker.Owner != null && houseDataByPlayer.TryGetValue(attacker.Owner, out var ahd))
 					attackerHouseIdx = ahd.Index;
-				SpringTagEvent(tagId, 41, actor, attackerHouseIdx);
+				if (attacker != null && attacker != world.WorldActor && attacker != actor)
+					SpringTagEvent(tagId, 38, actor, attackerHouseIdx); // Event 38: FirstDamagedCombatOnly
+				SpringTagEvent(tagId, 41, actor, attackerHouseIdx); // Event 41: FirstDamagedAnySource
 				if (attackerHouseIdx >= 0)
 					SpringTagEvent(tagId, 44, actor, attackerHouseIdx); // Event 44: AttackedByHouse
 
@@ -1168,7 +1289,11 @@ namespace OpenRA.Mods.RA2.Campaign
 				if (health != null && health.MaxHP > 0)
 				{
 					if (health.HP * 2 <= health.MaxHP)
+					{
 						SpringTagEvent(tagId, 39, actor); // Yellow / Half health
+						SpringTagEvent(tagId, 42, actor); // HalfHealthAnySource
+					}
+
 					if (health.HP * 4 <= health.MaxHP)
 					{
 						SpringTagEvent(tagId, 40, actor); // Red / Quarter health
@@ -1201,6 +1326,9 @@ namespace OpenRA.Mods.RA2.Campaign
 				if (infiltrator?.Owner != null && houseDataByPlayer.TryGetValue(infiltrator.Owner, out var ihd))
 					idx = ihd.Index;
 				SpringTagEvent(tagId, 2, actor, idx); // Event 2: SpiedBy
+				SpringTagEvent(tagId, 3, actor, idx); // Event 3: ThievedBy
+				SpringTagEvent(tagId, 53, actor, idx); // Event 53: SpyAsHouse
+				SpringTagEvent(tagId, 54, actor, idx); // Event 54: SpyAsInfantry
 			}
 		}
 

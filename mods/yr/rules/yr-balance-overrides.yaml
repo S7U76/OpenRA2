@@ -242,6 +242,23 @@ caoutp:
 caairp:
 	RevealsShroud:
 		Range: 6c0
+	ProvidesPrerequisite@Yuri:
+		Prerequisite: techparadrops.yuri
+		Factions: yuri
+		ResetOnOwnerChange: true
+	ParatroopersPower@Yuri:
+		OrderName: YuriParatroopers
+		Icon: paradrop
+		ChargeInterval: 3600
+		SupportPowerPaletteOrder: 11
+		Name: Yuri Paratroopers
+		Description: A Cargo Plane drops six Initiates\nanywhere on the map.
+		DropItems: init,init,init,init,init,init
+		QuantizedFacings: 8
+		UnitType: pdplane
+		CameraActor: camera
+		Prerequisites: ~techparadrops.yuri
+		ArrowSequence: arrow
 
 caoild:
 	RevealsShroud:
@@ -257,3 +274,20 @@ camach:
 caslab:
 	RevealsShroud:
 		Range: 6c0
+	ProvidesPrerequisite@SECRETLAB:
+		Prerequisite: tech.secretlab
+		ResetOnOwnerChange: true
+
+# --- Ensure YR campaign placed yuripr uses authentic YR Yuri Prime stats & swimsuit locomotor ---
+yuripr:
+	Health:
+		HP: 150
+	Armor:
+		Type: Flak
+	Mobile:
+		Speed: 90
+		Locomotor: swimsuit
+	RevealsShroud:
+		Range: 9c0
+	Voiced:
+		VoiceSet: YuriPrimeVoice

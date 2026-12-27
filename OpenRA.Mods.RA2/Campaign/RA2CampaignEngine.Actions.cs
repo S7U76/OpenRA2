@@ -114,6 +114,24 @@ namespace OpenRA.Mods.RA2.Campaign
 						SpawnReinforcementTeam(act.Param1Raw, actionWaypointIndex: -1, forceAtWaypoint: false);
 						break;
 
+					case 8: // DropZoneFlare (reveal + radar flare at waypoint)
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (data.Waypoints.TryGetValue(wpIdx, out var cell))
+						{
+							if (HumanPlayer != null)
+							{
+								var cells = CollectRevealCellsAround(world.Map, cell, radiusCells: 6);
+								HumanPlayer.Shroud.ExploreProjectedCells(cells);
+							}
+
+							var radarPings = world.WorldActor.TraitOrDefault<RadarPings>();
+							radarPings?.Add(() => true, world.Map.CenterOfCell(cell), Color.LimeGreen, 180);
+						}
+
+						break;
+					}
+
 					case 9: // FireSale (sell buildings + send units to hunt)
 					{
 						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
@@ -132,17 +150,39 @@ namespace OpenRA.Mods.RA2.Campaign
 						break;
 					}
 
-					case 10: // PlayMovie
+					case 10: // PlayMovie (fullscreen video; falls back to PIP if no fullscreen handler bound)
 					{
 						if (!world.IsLoadingGameSave)
 						{
 							var movieName = ResolveMovieName(act.Param1Int, act.Param1Raw);
 							if (!string.IsNullOrEmpty(movieName))
-								OnPlayIngameMovie?.Invoke(movieName);
+							{
+								if (OnPlayFullscreenMovie != null)
+									OnPlayFullscreenMovie.Invoke(movieName);
+								else
+									OnPlayIngameMovie?.Invoke(movieName);
+							}
 						}
 
 						break;
 					}
+
+					case 13: // Autocreate
+					{
+						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
+						if (p != null)
+						{
+							autoCreateEnabledHouses.Add(p);
+							if (!aiNextTeamTick.ContainsKey(p))
+								aiNextTeamTick[p] = currentTick + 150;
+						}
+
+						break;
+					}
+
+					case 15: // AllowWin
+						allowWinFlag = true;
+						break;
 
 					case 11: // TextTrigger (CSF HUD message)
 					{
@@ -214,12 +254,15 @@ namespace OpenRA.Mods.RA2.Campaign
 						PlayCampaignSound(act.Param1Raw, null);
 						break;
 
-					case 20: // PlayMusicTheme
+					case 20: // PlayMusicTheme (supports numeric theme.ini index or direct theme key)
 					{
 						if (world.IsLoadingGameSave)
 							break;
 
-						var themeKey = (act.Param1Raw ?? "").Trim().ToLowerInvariant();
+						var themeKey = (act.Param1Raw ?? "").Trim();
+						if (int.TryParse(themeKey, out var tIdx) && data.ThemeByIndex.TryGetValue(tIdx, out var resolvedTheme))
+							themeKey = resolvedTheme;
+						themeKey = themeKey.ToLowerInvariant();
 						if (!string.IsNullOrEmpty(themeKey))
 						{
 							if (!world.Map.Rules.Music.TryGetValue(themeKey, out var music))
@@ -281,6 +324,11 @@ namespace OpenRA.Mods.RA2.Campaign
 						missionTimerTicks = Math.Max(0, missionTimerTicks + act.Param1Int * ClassicEventTicksPerUnit);
 						break;
 
+					case 26: // SubMissionTimerTime
+						missionTimerActive = true;
+						missionTimerTicks = Math.Max(0, missionTimerTicks - act.Param1Int * ClassicEventTicksPerUnit);
+						break;
+
 					case 27: // SetMissionTimer (same 15-tick classic unit as Event 13 ElapsedTime)
 						missionTimerActive = true;
 						missionTimerRunning = true;
@@ -288,8 +336,42 @@ namespace OpenRA.Mods.RA2.Campaign
 						break;
 
 					case 28: // SetGlobal
-						globalVars[act.Param1Int] = true;
+						SetGlobalVariable(act.Param1Int, true);
 						break;
+
+					case 29: // ClearGlobal
+						SetGlobalVariable(act.Param1Int, false);
+						break;
+
+					case 30: // AutoBaseBuilding
+					{
+						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
+						if (p != null)
+							productionEnabledHouses.Add(p);
+						break;
+					}
+
+					case 31: // GrowShroud
+						HumanPlayer?.Shroud.ResetExploration();
+						break;
+
+					case 33: // AddOneTimeSuperWeapon
+					case 34: // AddRepeatingSuperWeapon
+					{
+						var p = triggerHouse ?? HumanPlayer;
+						var spm = p?.PlayerActor.TraitOrDefault<SupportPowerManager>();
+						if (spm != null)
+						{
+							var targetInst = ResolveSupportPowerInstance(spm, act.Param1Int, act.Param1Raw);
+							if (targetInst != null)
+								targetInst.Charge(targetInst.TotalTicks);
+							else
+								foreach (var inst in spm.Powers.Values)
+									inst.Charge(inst.TotalTicks);
+						}
+
+						break;
+					}
 
 					case 32: // DestroyAttachedObjects
 					{
@@ -314,9 +396,15 @@ namespace OpenRA.Mods.RA2.Campaign
 						break;
 					}
 
-					case 35: // SetSuperweaponTargetWaypoint
+					case 35: // PreferredTarget (waypoint index if valid waypoint, otherwise target class)
 						if (triggerHouse != null)
-							superweaponTargetWaypoints[triggerHouse] = act.Param1Int;
+						{
+							if (data.Waypoints.ContainsKey(act.Param1Int))
+								superweaponTargetWaypoints[triggerHouse] = act.Param1Int;
+							else
+								superweaponTargetClasses[triggerHouse] = act.Param1Int;
+						}
+
 						break;
 
 					case 36: // AllChangeHouse (all actors of trigger's house -> new house)
@@ -376,14 +464,17 @@ namespace OpenRA.Mods.RA2.Campaign
 						break;
 					}
 
-					case 42: // CreateExplosionAtWaypoint
+					case 42: // CreateExplosionAtWaypoint (resolves weapon from WeaponsTable when available)
 					{
 						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
-						if (data.Waypoints.TryGetValue(wpIdx, out var cell) &&
-							world.Map.Rules.Weapons.TryGetValue("LargeBarrelExplode", out var expWeapon))
+						if (data.Waypoints.TryGetValue(wpIdx, out var cell))
 						{
-							var pos = world.Map.CenterOfCell(cell);
-							expWeapon.Impact(Target.FromPos(pos), world.WorldActor);
+							var expWeapon = ResolveCampaignWeapon(act.Param1Int, "LargeBarrelExplode");
+							if (expWeapon != null)
+							{
+								var pos = world.Map.CenterOfCell(cell);
+								expWeapon.Impact(Target.FromPos(pos), world.WorldActor);
+							}
 						}
 
 						break;
@@ -477,11 +568,11 @@ namespace OpenRA.Mods.RA2.Campaign
 					}
 
 					case 56: // SetLocal
-						localVars[act.Param1Int] = true;
+						SetLocalVariable(act.Param1Int, true);
 						break;
 
 					case 57: // ClearLocal
-						localVars[act.Param1Int] = false;
+						SetLocalVariable(act.Param1Int, false);
 						break;
 
 					case 60: // SellAttachedBuilding
@@ -500,7 +591,7 @@ namespace OpenRA.Mods.RA2.Campaign
 						break;
 					}
 
-					case 61: // TurnOffBuilding
+					case 61: // TurnOffBuilding (deterministic direct toggle, safe for AI & save replay)
 					{
 						if (!string.IsNullOrEmpty(tagId) && actorsByTag.TryGetValue(tagId, out var ids))
 						{
@@ -509,18 +600,57 @@ namespace OpenRA.Mods.RA2.Campaign
 								var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld);
 								var toggle = a?.TraitOrDefault<ToggleConditionOnOrder>();
 								if (toggle != null && !toggle.IsTraitDisabled)
-									world.IssueOrder(new Order("PowerDown", a, false));
+									toggle.SetEnabled(a, true);
 							}
 						}
 
 						break;
 					}
 
-					case 63: // Damage/Break bridge at waypoint
+					case 62: // TurnOnBuilding
+					{
+						if (!string.IsNullOrEmpty(tagId) && actorsByTag.TryGetValue(tagId, out var ids))
+						{
+							foreach (var id in ids.ToArray())
+							{
+								var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld);
+								var toggle = a?.TraitOrDefault<ToggleConditionOnOrder>();
+								if (toggle != null && !toggle.IsTraitDisabled)
+									toggle.SetEnabled(a, false);
+							}
+						}
+
+						break;
+					}
+
+					case 63: // Damage/Break bridge or apply 100 damage at waypoint
 					{
 						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
 						if (data.Waypoints.TryGetValue(wpIdx, out var cell))
 							DamageBridgeAtWaypoint(cell);
+						break;
+					}
+
+					case 67: // AnnounceWin
+						ExecuteWinLose(act.Param1Int, isWin: true);
+						break;
+
+					case 69: // ForceEnd
+						if (!missionEnded)
+							ExecuteWinLose(act.Param1Int, isWin: allowWinFlag);
+						break;
+
+					case 71: // ChangeAmbientStep
+						campaignAmbientLight = Math.Clamp(act.Param1Int > 0 ? act.Param1Int : campaignAmbientLight, 0, 200);
+						break;
+
+					case 72: // ChangeAmbientRate
+					case 73: // ChangeAmbientTarget
+					{
+						campaignAmbientLight = Math.Clamp(act.Param1Int, 0, 200);
+						var lighting = world.WorldActor.TraitOrDefault<GlobalLightingPaletteEffect>();
+						if (lighting != null && act.Type == 73 && act.Param1Int > 0)
+							lighting.Ambient = Math.Clamp(act.Param1Int / 100f, 0.25f, 2.0f);
 						break;
 					}
 
@@ -563,6 +693,31 @@ namespace OpenRA.Mods.RA2.Campaign
 						SpawnReinforcementTeam(act.Param1Raw, act.WaypointIndex, forceAtWaypoint: true);
 						break;
 
+					case 82: // WakeupAllSleepers
+					case 83: // WakeupAllHarmless
+					{
+						foreach (var id in sleepingActors.Keys.ToArray())
+						{
+							var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld);
+							if (a != null)
+								WakeActor(a);
+						}
+
+						break;
+					}
+
+					case 84: // WakeupGroup
+					{
+						foreach (var id in sleepingActors.Keys.ToArray())
+						{
+							var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld);
+							if (a != null && (triggerHouse == null || a.Owner == triggerHouse))
+								WakeActor(a);
+						}
+
+						break;
+					}
+
 					case 88: // PlayAnimAtWaypoint (sparks / water explosions / visual effects)
 					{
 						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
@@ -574,18 +729,55 @@ namespace OpenRA.Mods.RA2.Campaign
 					case 89: // RemoveParticleSystem / ClearSmoke (handled automatically on actor death)
 						break;
 
-					case 90: // LightningStrikeAtWaypoint
+					case 90: // LightningStrikeAtWaypoint (or weapon detonation at waypoint)
 					{
 						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
 						if (data.Waypoints.TryGetValue(wpIdx, out var cell))
 						{
 							PlayCampaignSound("LightningStrike", cell);
-							if (world.Map.Rules.Weapons.TryGetValue("LargeBarrelExplode", out var boltWep))
-								boltWep.Impact(Target.FromPos(world.Map.CenterOfCell(cell)), world.WorldActor);
+							var boltWep = ResolveCampaignWeapon(act.Param1Int, "LightningStorm")
+								?? ResolveCampaignWeapon(-1, "LargeBarrelExplode");
+							boltWep?.Impact(Target.FromPos(world.Map.CenterOfCell(cell)), world.WorldActor);
 						}
 
 						break;
 					}
+
+					case 91: // GoBerzerk (attached actors attack nearest unit)
+					{
+						if (!string.IsNullOrEmpty(tagId) && actorsByTag.TryGetValue(tagId, out var ids))
+						{
+							foreach (var id in ids.ToArray())
+							{
+								var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld);
+								if (a != null)
+									OrderActorGoBerzerk(a);
+							}
+						}
+
+						break;
+					}
+
+					case 95: // NukeStrikeAtWaypoint
+					{
+						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
+						if (data.Waypoints.TryGetValue(wpIdx, out var cell))
+						{
+							PlayCampaignSound("NukeSiren", null);
+							var nukeWep = ResolveCampaignWeapon(-1, "NukePayload")
+								?? ResolveCampaignWeapon(-1, "LargeBarrelExplode");
+							nukeWep?.Impact(Target.FromPos(world.Map.CenterOfCell(cell)), world.WorldActor);
+						}
+
+						break;
+					}
+
+					case 98: // PlaySoundEffectRandom
+						if (data.Waypoints.TryGetValue(act.WaypointIndex, out var rsCell))
+							PlayCampaignSound(act.Param1Raw, rsCell);
+						else
+							PlayCampaignSound(act.Param1Raw, null);
+						break;
 
 					case 99: // PlaySoundAtWaypoint (ambient sound)
 						if (data.Waypoints.TryGetValue(act.WaypointIndex, out var sCell))
@@ -704,11 +896,38 @@ namespace OpenRA.Mods.RA2.Campaign
 					case 115: // FlashCameo (UI hint)
 						break;
 
+					case 105: // TalkBubble (visual prompt indicator over tagged actor, used in Boot Camp)
+					{
+						if (!world.IsLoadingGameSave && !string.IsNullOrEmpty(tagId) && actorsByTag.TryGetValue(tagId, out var tbIds))
+						{
+							var label = act.Param1Int switch
+							{
+								1 => "*",
+								2 => "?",
+								3 => "!",
+								_ => "..."
+							};
+							foreach (var id in tbIds)
+							{
+								var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld);
+								if (a != null)
+								{
+									var pos = a.CenterPosition + new WVec(0, 0, 1024);
+									world.AddFrameEndTask(w => w.Add(new FloatingText(pos, Color.Yellow, label, 60)));
+								}
+							}
+						}
+
+						break;
+					}
+
 					case 106: // YR SetObjectTechLevel (unlocks/overrides mission-specific buildables such as BEAG/TTNK/NAIRON/TERROR/DTRUCK)
 					{
 						if (HumanPlayer != null && !string.IsNullOrWhiteSpace(act.Param1Raw))
 						{
-							var techLevel = int.TryParse(act.WaypointRaw, out var wpTech) ? wpTech : act.Param2;
+							var techLevel = act.Param2 != 0
+								? act.Param2
+								: (int.TryParse(act.WaypointRaw, out var wpTech) ? wpTech : act.Param2);
 							HumanPlayer.PlayerActor.TraitOrDefault<RA2CampaignTechOverrides>()
 								?.ApplyTechLevelOverride(HumanPlayer.PlayerActor, act.Param1Raw, techLevel);
 						}
@@ -727,7 +946,10 @@ namespace OpenRA.Mods.RA2.Campaign
 
 					case 118: // YR ClearSmudges (safe visual no-op)
 					case 137: // YR SetBaseCenterCell (AI hint)
-					case 139: // YR BlackoutRadar (visual duration hint)
+						break;
+
+					case 139: // YR BlackoutRadar (blacks out player radar for Param1Int classic seconds)
+						radarBlackoutRemainingTicks = Math.Max(radarBlackoutRemainingTicks, Math.Max(1, act.Param1Int) * ClassicEventTicksPerUnit);
 						break;
 
 					case 119: // YR DestroyAllOfHouse
@@ -810,9 +1032,17 @@ namespace OpenRA.Mods.RA2.Campaign
 						break;
 					}
 
-					case 127: // YR ChronoScreenEffect
+					case 127: // YR ChronoScreenEffect (sound + chrono shimmer visual feedback)
+					{
 						PlayCampaignSound("Chronosphere", null);
+						if (!world.IsLoadingGameSave && HumanPlayer != null)
+						{
+							foreach (var a in world.Actors.Where(x => !x.IsDead && x.IsInWorld && x.Owner == HumanPlayer).Take(12))
+								world.AddFrameEndTask(w => w.Add(new FlashTarget(a, new float3(0.75f, 1.5f, 2.2f), 4, 6, holdHalfInterval: true)));
+						}
+
 						break;
+					}
 
 					case 128: // YR TeleportAllToWaypoint
 					{
@@ -863,13 +1093,17 @@ namespace OpenRA.Mods.RA2.Campaign
 						break;
 					}
 
-					case 129: // YR SetSuperweaponCharge (immediately charge house support powers)
+					case 129: // YR SetSuperweaponCharge (immediately charge specific or all house support powers)
 					{
 						var spm = triggerHouse?.PlayerActor.TraitOrDefault<SupportPowerManager>();
 						if (spm != null)
 						{
-							foreach (var inst in spm.Powers.Values)
-								inst.Charge(inst.TotalTicks);
+							var specific = ResolveSupportPowerInstance(spm, act.Param1Int, act.Param1Raw);
+							if (specific != null)
+								specific.Charge(specific.TotalTicks);
+							else
+								foreach (var inst in spm.Powers.Values)
+									inst.Charge(inst.TotalTicks);
 						}
 
 						break;
@@ -881,7 +1115,9 @@ namespace OpenRA.Mods.RA2.Campaign
 						if (spm != null && act.Param1Int >= 0)
 						{
 							var targetRemaining = act.Param1Int * TicksPerCampaignSecond;
-							foreach (var inst in spm.Powers.Values)
+							var specific = ResolveSupportPowerInstance(spm, act.Param2, act.Param1Raw);
+							var targets = specific != null ? new[] { specific } : spm.Powers.Values.ToArray();
+							foreach (var inst in targets)
 							{
 								inst.ResetTimer();
 								if (targetRemaining < inst.TotalTicks)
@@ -892,7 +1128,7 @@ namespace OpenRA.Mods.RA2.Campaign
 						break;
 					}
 
-					case 130: // YR RestoreStartingBuildings (heal living structures of house)
+					case 130: // YR RestoreStartingBuildings (heal living structures and rebuild destroyed starting structures)
 					{
 						var p = ResolvePlayerByIndex(act.Param1Int) ?? triggerHouse;
 						if (p != null)
@@ -904,6 +1140,21 @@ namespace OpenRA.Mods.RA2.Campaign
 								var hp = a.TraitOrDefault<IHealth>();
 								if (hp != null && hp.HP < hp.MaxHP)
 									hp.InflictDamage(a, a, new Damage(-(hp.MaxHP - hp.HP)), true);
+							}
+
+							foreach (var (sOwner, sType, sLoc) in initialStartingBuildings)
+							{
+								if (sOwner != p || !world.Map.Rules.Actors.TryGetValue(sType, out var bAi))
+									continue;
+								var exists = world.Actors.Any(a => !a.IsDead && a.IsInWorld && a.Owner == p
+									&& a.Info.Name.Equals(sType, StringComparison.OrdinalIgnoreCase)
+									&& (a.Location - sLoc).LengthSquared <= 4);
+								if (exists)
+									continue;
+								var bi = bAi.TraitInfoOrDefault<BuildingInfo>();
+								if (bi != null && bi.Tiles(sLoc).All(c => world.Map.Contains(c)
+									&& !world.ActorMap.GetActorsAt(c).Any(x => !x.IsDead && x.IsInWorld && x.Info.HasTraitInfo<BuildingInfo>())))
+									CreateCampaignActor(p, sType, sLoc, addToWorld: true);
 							}
 						}
 
@@ -1074,7 +1325,8 @@ namespace OpenRA.Mods.RA2.Campaign
 					}
 
 					default:
-						RecordWarning($"UnhandledAction:{act.Type} in Trigger {tr.Data.Id} ({tr.Data.Name})");
+						if (!TryExecutePhobosTriggerAction(tr, act, tagId, triggerHouse, sourceActor))
+							RecordWarning($"UnhandledAction:{act.Type} in Trigger {tr.Data.Id} ({tr.Data.Name})");
 						break;
 				}
 			}
@@ -1322,14 +1574,14 @@ namespace OpenRA.Mods.RA2.Campaign
 				var step = team.Script.Steps[team.StepIndex];
 				if (step.Action == 39)
 				{
-					localVars[step.Argument] = true;
+					SetLocalVariable(step.Argument, true);
 					team.StepIndex++;
 					team.StepIssued = false;
 					team.StepStartedTick = currentTick;
 				}
 				else if (step.Action == 40)
 				{
-					localVars[step.Argument] = false;
+					SetLocalVariable(step.Argument, false);
 					team.StepIndex++;
 					team.StepIssued = false;
 					team.StepStartedTick = currentTick;
@@ -1343,12 +1595,13 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		void DamageBridgeAtWaypoint(CPos cell)
 		{
-			// Find GroundLevelBridge / BridgePlaceholder actors near the waypoint cell (within 3 cells)
+			// 1. Check GroundLevelBridge / BridgePlaceholder / elevated bridge segment actors within 3 cells
 			var center = world.Map.CenterOfCell(cell);
 			var bridgeActors = world.FindActorsInCircle(center, WDist.FromCells(3))
 				.Where(a => !a.IsDead && a.IsInWorld &&
 					(a.Info.Name.StartsWith("lobrd", StringComparison.OrdinalIgnoreCase) ||
-					a.Info.Name.StartsWith("bridge", StringComparison.OrdinalIgnoreCase)))
+					a.Info.Name.StartsWith("bridge", StringComparison.OrdinalIgnoreCase) ||
+					a.Info.Name.StartsWith("elev", StringComparison.OrdinalIgnoreCase)))
 				.ToArray();
 
 			if (bridgeActors.Length > 0)
@@ -1363,8 +1616,32 @@ namespace OpenRA.Mods.RA2.Campaign
 				return;
 			}
 
-			// Fallback for structure-based bridges (e.g. YR San Francisco Golden Gate Bridge casanf04/casanf09..14)
-			// where Action 63 targets a specific structure cell directly.
+			// 2. Check elevated BridgeHut (cabhut) within 6 cells -> trigger authentic bridge demolition
+			var hutActors = world.FindActorsInCircle(center, WDist.FromCells(6))
+				.Where(a => !a.IsDead && a.IsInWorld && a.Info.HasTraitInfo<BridgeHutInfo>())
+				.OrderBy(a => (a.CenterPosition - center).HorizontalLengthSquared)
+				.Take(1)
+				.ToArray();
+
+			if (hutActors.Length > 0)
+			{
+				var hut = hutActors[0];
+				var demolishable = hut.TraitOrDefault<IDemolishable>();
+				if (demolishable != null)
+				{
+					demolishable.Demolish(hut, world.WorldActor, 0, default);
+					foreach (var kv in data.CellTags)
+					{
+						if ((kv.Key - cell).LengthSquared <= 36)
+							SpringTagEvent(kv.Value, 31, hut);
+					}
+
+					return;
+				}
+			}
+
+			// 3. Fallback for structure-based bridges (e.g. YR San Francisco Golden Gate Bridge casanf04/casanf09..14)
+			// or Action 63 ("Apply 100 damage at waypoint") targeting actors/structures at the cell.
 			var structTargets = world.ActorMap.GetActorsAt(cell)
 				.Where(a => !a.IsDead && a.IsInWorld && a.Info.HasTraitInfo<BuildingInfo>())
 				.Distinct()
@@ -1379,11 +1656,22 @@ namespace OpenRA.Mods.RA2.Campaign
 					.ToArray();
 			}
 
-			foreach (var s in structTargets)
+			if (structTargets.Length > 0)
 			{
-				var health = s.TraitOrDefault<IHealth>();
-				if (health != null && !health.IsDead)
-					s.InflictDamage(world.WorldActor, new Damage(Math.Max(350, (health.MaxHP + 2) / 3)));
+				foreach (var s in structTargets)
+				{
+					var health = s.TraitOrDefault<IHealth>();
+					if (health != null && !health.IsDead)
+						s.InflictDamage(world.WorldActor, new Damage(Math.Max(350, (health.MaxHP + 2) / 3)));
+				}
+
+				return;
+			}
+
+			foreach (var a in world.FindActorsInCircle(center, WDist.FromCells(2)))
+			{
+				if (!a.IsDead && a.IsInWorld && a.Info.HasTraitInfo<IHealthInfo>())
+					a.InflictDamage(world.WorldActor, new Damage(100));
 			}
 		}
 
@@ -1449,12 +1737,16 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (world.IsLoadingGameSave || string.IsNullOrEmpty(evaKey))
 				return;
 
-			var isSoviet = HumanPlayer != null && HumanPlayer.Faction.Side.Equals("Soviets", StringComparison.OrdinalIgnoreCase);
+			var side = HumanPlayer?.Faction.Side ?? "";
 			string wav = null;
-			if (isSoviet)
+			if (side.Equals("Yuri", StringComparison.OrdinalIgnoreCase))
+				data.EvaYuriWav.TryGetValue(evaKey, out wav);
+			if (string.IsNullOrEmpty(wav) && side.Equals("Soviets", StringComparison.OrdinalIgnoreCase))
 				data.EvaSovietWav.TryGetValue(evaKey, out wav);
 			if (string.IsNullOrEmpty(wav))
 				data.EvaAlliedWav.TryGetValue(evaKey, out wav);
+			if (string.IsNullOrEmpty(wav))
+				data.EvaSovietWav.TryGetValue(evaKey, out wav);
 
 			if (string.IsNullOrEmpty(wav))
 				return;
@@ -1502,7 +1794,8 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (entry.IsAmbient && waypointIndex >= 0 && ambientSoundsByWaypoint.ContainsKey(waypointIndex))
 				return;
 
-			var pick = entry.Files[world.SharedRandom.Next(entry.Files.Length)];
+			// Use CosmeticRandom (never world.SharedRandom) so audio playback never causes save/replay desyncs.
+			var pick = entry.Files[Game.CosmeticRandom.Next(entry.Files.Length)];
 			var file = pick + ".wav";
 			if (!world.Map.Package.Contains(file) && !Game.ModData.DefaultFileSystem.Exists(file))
 				return;
@@ -1532,30 +1825,103 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		void TriggerLightningStormCluster(CPos centerCell)
 		{
-			var weapon = world.Map.Rules.Weapons.TryGetValue("LightningStorm", out var stormWep)
-				? stormWep
-				: (world.Map.Rules.Weapons.TryGetValue("LargeBarrelExplode", out var fallbackWep) ? fallbackWep : null);
+			// Immediate central strike + staggered multi-wave lightning storm over ~4 seconds
+			FireSingleCampaignLightningBolt(centerCell);
+			activeCampaignStorms.Add(new ActiveCampaignStorm
+			{
+				Center = centerCell,
+				RemainingStrikes = 8,
+				NextStrikeTick = currentTick + 10
+			});
+		}
+
+		void TickActiveCampaignStorms()
+		{
+			for (var i = activeCampaignStorms.Count - 1; i >= 0; i--)
+			{
+				var storm = activeCampaignStorms[i];
+				if (currentTick < storm.NextStrikeTick)
+					continue;
+
+				var dx = world.SharedRandom.Next(-4, 5);
+				var dy = world.SharedRandom.Next(-4, 5);
+				var strikeCell = storm.Center + new CVec(dx, dy);
+				if (world.Map.Contains(strikeCell))
+					FireSingleCampaignLightningBolt(strikeCell);
+
+				storm.RemainingStrikes--;
+				if (storm.RemainingStrikes <= 0)
+					activeCampaignStorms.RemoveAt(i);
+				else
+					storm.NextStrikeTick = currentTick + 12;
+			}
+		}
+
+		void FireSingleCampaignLightningBolt(CPos cell)
+		{
+			var weapon = ResolveCampaignWeapon(-1, "LightningStorm")
+				?? ResolveCampaignWeapon(-1, "LargeBarrelExplode");
 			if (weapon == null)
 				return;
 
-			PlayCampaignSound("LightningStrike", centerCell);
-			var offsets = new[]
-			{
-				new CVec(0, 0),
-				new CVec(-2, 1),
-				new CVec(2, -1),
-				new CVec(1, 2),
-				new CVec(-1, -2)
-			};
+			PlayCampaignSound("LightningStrike", cell);
+			weapon.Impact(Target.FromPos(world.Map.CenterOfCell(cell)), world.WorldActor);
+		}
 
-			foreach (var offset in offsets)
+		GameRules.WeaponInfo ResolveCampaignWeapon(int weaponIndex, string fallbackName)
+		{
+			if (weaponIndex >= 0 && data.WeaponByIndex.TryGetValue(weaponIndex, out var wName) && !string.IsNullOrWhiteSpace(wName))
 			{
-				var cell = centerCell + offset;
-				if (!world.Map.Contains(cell))
-					continue;
-
-				weapon.Impact(Target.FromPos(world.Map.CenterOfCell(cell)), world.WorldActor);
+				if (world.Map.Rules.Weapons.TryGetValue(wName, out var exact))
+					return exact;
+				var ci = world.Map.Rules.Weapons.FirstOrDefault(kv => kv.Key.Equals(wName, StringComparison.OrdinalIgnoreCase)).Value;
+				if (ci != null)
+					return ci;
 			}
+
+			if (!string.IsNullOrEmpty(fallbackName) && world.Map.Rules.Weapons.TryGetValue(fallbackName, out var fallback))
+				return fallback;
+
+			return null;
+		}
+
+		SupportPowerInstance ResolveSupportPowerInstance(SupportPowerManager spm, int swIndex, string rawName)
+		{
+			if (spm == null)
+				return null;
+
+			string swName = null;
+			if (swIndex >= 0 && data.SuperWeaponByIndex.TryGetValue(swIndex, out var indexed))
+				swName = indexed;
+			else if (!string.IsNullOrWhiteSpace(rawName) && !int.TryParse(rawName.Trim(), out _))
+				swName = rawName.Trim();
+
+			if (string.IsNullOrEmpty(swName))
+				return null;
+
+			if (spm.Powers.TryGetValue(swName, out var exact))
+				return exact;
+
+			return spm.Powers.Values.FirstOrDefault(inst =>
+				inst.Key.Contains(swName, StringComparison.OrdinalIgnoreCase)
+				|| (inst.Info?.OrderName?.Contains(swName, StringComparison.OrdinalIgnoreCase) ?? false));
+		}
+
+		void OrderActorGoBerzerk(Actor actor)
+		{
+			if (actor == null || actor.IsDead || !actor.IsInWorld)
+				return;
+
+			var target = world.FindActorsInCircle(actor.CenterPosition, WDist.FromCells(12))
+				.Where(a => a != actor && !a.IsDead && a.IsInWorld && a.Info.HasTraitInfo<IHealthInfo>() &&
+					(a.Info.HasTraitInfo<MobileInfo>() || a.Info.HasTraitInfo<BuildingInfo>()))
+				.OrderBy(a => (a.CenterPosition - actor.CenterPosition).HorizontalLengthSquared)
+				.FirstOrDefault();
+
+			if (target != null)
+				OrderActorAttackOrMove(actor, target, forceAttack: true);
+			else
+				QueueSafeHunt(actor);
 		}
 
 		void DestroyTeamsOfType(string teamTypeId)

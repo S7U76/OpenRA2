@@ -26,6 +26,7 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 	public class RA2IngameMenuLogic : IngameMenuLogic
 	{
 		static readonly Func<Color> GetYellowColor = () => Color.Yellow;
+		static WeakReference<World> lastScoreShownWorld;
 		readonly Widget menuWidget;
 		readonly World world;
 		readonly LabelWidget statusLabel;
@@ -172,15 +173,34 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 							if (campaign != null && world.LocalPlayer?.WinState == WinState.Won && nextCampaignMap != null)
 							{
 								var diff = world.LobbyInfo.GlobalSettings.OptionOrDefault("difficulty", "normal");
-								var speed = world.LobbyInfo.GlobalSettings.OptionOrDefault("gamespeed", "fastest");
+								var speed = world.LobbyInfo.GlobalSettings.OptionOrDefault("gamespeed", RA2CampaignBrowserLogic.DefaultCampaignGameSpeed);
+								var postScoreMovie = campaign.Data?.PostScoreMovie;
+								var nextMovies = RA2CampaignVideoHelper.ReadMapBasicMovies(nextCampaignMap);
 								Ui.CloseWindow();
-								var orders = new List<Order>
+								Action launchNext = () =>
 								{
-									Order.Command($"option difficulty {diff}"),
-									Order.Command($"option gamespeed {speed}"),
-									Order.Command($"state {Session.ClientState.Ready}")
+									var orders = new List<Order>
+									{
+										Order.Command($"option difficulty {diff}"),
+										Order.Command($"option gamespeed {speed}"),
+										Order.Command($"state {Session.ClientState.Ready}")
+									};
+									Game.RunAfterTick(() => Game.CreateAndStartLocalServer(nextCampaignMap.Uid, orders));
 								};
-								Game.RunAfterTick(() => Game.CreateAndStartLocalServer(nextCampaignMap.Uid, orders));
+
+								RA2CampaignVideoHelper.PlayFullscreenMovie(postScoreMovie, () =>
+								{
+									if (!string.IsNullOrEmpty(nextMovies.Intro) && !string.IsNullOrEmpty(nextMovies.Brief) &&
+										!nextMovies.Intro.Equals(nextMovies.Brief, StringComparison.OrdinalIgnoreCase))
+									{
+										RA2CampaignVideoHelper.PlayFullscreenMovie(nextMovies.Intro, () =>
+											RA2CampaignVideoHelper.PlayFullscreenMovie(nextMovies.Brief, launchNext));
+									}
+									else
+									{
+										RA2CampaignVideoHelper.PlayFullscreenMovie(nextMovies.PreMissionMovie, launchNext);
+									}
+								});
 								return;
 							}
 
@@ -196,10 +216,15 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			Tick();
 
 			// Show the RA2 Campaign Score screen for campaign missions, and the RA2/YR
-			// Skirmish/Multiplayer Match Score screen for non-campaign games on game over.
+			// Skirmish/Multiplayer Match Score screen for non-campaign games once on game over.
+			// After choosing "Return to Map", pressing ESC opens the regular in-game menu cleanly without re-looping movies/score.
+			var alreadyShownForThisWorld = lastScoreShownWorld != null
+				&& lastScoreShownWorld.TryGetTarget(out var shownWorld)
+				&& ReferenceEquals(shownWorld, world);
 			var campaignEngine = world.WorldActor.TraitOrDefault<RA2CampaignEngine>();
-			if (world.IsGameOver && campaignEngine != null)
+			if (world.IsGameOver && !alreadyShownForThisWorld && campaignEngine != null)
 			{
+				lastScoreShownWorld = new WeakReference<World>(world);
 				content.IsVisible = () => false;
 				Game.RunAfterTick(() =>
 				{
@@ -229,8 +254,9 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 					});
 				});
 			}
-			else if (world.IsGameOver)
+			else if (world.IsGameOver && !alreadyShownForThisWorld)
 			{
+				lastScoreShownWorld = new WeakReference<World>(world);
 				content.IsVisible = () => false;
 				Game.RunAfterTick(() =>
 				{

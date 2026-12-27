@@ -83,6 +83,17 @@ namespace OpenRA.Mods.Common.Traits
 			}
 		}
 
+		public bool IsEnabled => enabled;
+
+		public void SetEnabled(Actor self, bool value)
+		{
+			if (IsTraitDisabled || IsTraitPaused || enabled == value)
+				return;
+
+			enabled = value;
+			SetCondition(self, enabled);
+		}
+
 		void IResolveOrder.ResolveOrder(Actor self, Order order)
 		{
 			if (!IsTraitDisabled && !IsTraitPaused && order.OrderString == Info.OrderName)

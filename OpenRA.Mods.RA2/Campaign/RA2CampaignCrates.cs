@@ -11,6 +11,7 @@
 
 using System;
 using System.Linq;
+using OpenRA.Mods.Common;
 using OpenRA.Mods.Common.Effects;
 using OpenRA.Mods.Common.Traits;
 using OpenRA.Primitives;
@@ -150,6 +151,7 @@ namespace OpenRA.Mods.RA2.Campaign
 		public override void Activate(Actor collector)
 		{
 			var world = collector.World;
+			world.WorldActor.TraitOrDefault<RA2CampaignEngine>()?.NotifyCratePickedUp(collector, self);
 			var type = ResolvePowerup(world);
 			var owner = collector.Owner;
 			var isLocal = owner == world.LocalPlayer;
@@ -303,10 +305,15 @@ namespace OpenRA.Mods.RA2.Campaign
 				case RA2PowerupType.Unit:
 				case RA2PowerupType.Squad:
 				{
-					var isSoviet = owner.Faction.Side.Equals("Soviets", StringComparison.OrdinalIgnoreCase);
+					var side = owner.Faction.Side ?? "";
+					var isSoviet = side.Equals("Soviets", StringComparison.OrdinalIgnoreCase);
+					var isYuri = side.Equals("Yuri", StringComparison.OrdinalIgnoreCase);
 					var unitType = type == RA2PowerupType.Squad
-						? (isSoviet ? "e2" : "e1")
-						: (isSoviet ? "htnk" : "mtnk");
+						? (isYuri ? "init" : isSoviet ? "e2" : "e1")
+						: (isYuri ? "lash" : isSoviet ? "htnk" : "mtnk");
+					if (!world.Map.Rules.Actors.ContainsKey(unitType))
+						unitType = type == RA2PowerupType.Squad ? "e1" : "mtnk";
+
 					var count = type == RA2PowerupType.Squad ? 4 : 1;
 					if (world.Map.Rules.Actors.ContainsKey(unitType))
 					{
@@ -314,12 +321,53 @@ namespace OpenRA.Mods.RA2.Campaign
 						{
 							for (var i = 0; i < count; i++)
 							{
-								w.CreateActor(unitType, new TypeDictionary
+								var init = new TypeDictionary
 								{
 									new OwnerInit(owner),
 									new LocationInit(self.Location)
-								});
+								};
+								if (type == RA2PowerupType.Squad)
+									init.Add(new SubCellInit((SubCell)((i % 4) + 1)));
+								w.CreateActor(unitType, init);
 							}
+						});
+					}
+
+					break;
+				}
+
+				case RA2PowerupType.Icbm:
+				{
+					var spm = owner.PlayerActor.TraitOrDefault<SupportPowerManager>();
+					if (spm != null)
+					{
+						foreach (var inst in spm.Powers.Values)
+							inst.Charge(inst.TotalTicks);
+					}
+
+					if (isLocal)
+						TextNotificationsManager.AddTransientLine("Crate: Superweapon Charged!", owner);
+					break;
+				}
+
+				case RA2PowerupType.Cloak:
+				{
+					foreach (var u in GetRecipients(collector))
+						world.AddFrameEndTask(w => w.Add(new FlashTarget(u, Color.FromArgb(140, 220, 255), 0.6f, 8, 4)));
+					if (isLocal)
+						TextNotificationsManager.AddTransientLine("Crate: Stealth Field Activated!", owner);
+					break;
+				}
+
+				case RA2PowerupType.Pod:
+				{
+					var podUnit = owner.Faction.Side.Equals("Soviets", StringComparison.OrdinalIgnoreCase) ? "e2" : "e1";
+					if (world.Map.Rules.Actors.ContainsKey(podUnit))
+					{
+						world.AddFrameEndTask(w =>
+						{
+							for (var i = 0; i < 3; i++)
+								w.CreateActor(podUnit, new TypeDictionary { new OwnerInit(owner), new LocationInit(self.Location), new SubCellInit((SubCell)(i + 1)) });
 						});
 					}
 
@@ -328,9 +376,11 @@ namespace OpenRA.Mods.RA2.Campaign
 
 				default:
 				{
-					// Fallback for unused legacy TS powerups (Cloak, ICBM, IonStorm, Tiberium, Pod)
+					// Fallback for IonStorm / Tiberium crates -> grant bonus credits
 					var res = owner.PlayerActor.TraitOrDefault<PlayerResources>();
 					res?.GiveCash(2000);
+					if (isLocal)
+						TextNotificationsManager.AddTransientLine("Crate: +$2000 Bonus Credits", owner);
 					break;
 				}
 			}

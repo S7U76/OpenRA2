@@ -69,8 +69,12 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			if (videoPlayer != null)
 				videoPlayer.IsVisible = () => playingMovie;
 
-			if (campaign != null && videoPlayer != null)
-				campaign.OnPlayIngameMovie += EnqueueIngameMovie;
+			if (campaign != null)
+			{
+				if (videoPlayer != null)
+					campaign.OnPlayIngameMovie += EnqueueIngameMovie;
+				campaign.OnPlayFullscreenMovie += PlayFullscreenCampaignMovie;
+			}
 
 			// Center 140x108 minimap inside the sidebar radar opening (Allies 12..153 -> X=13, Soviets/Yuri 13..154 -> X=14)
 			// and frame mapRect (+1px) in classic RA2's sidebar radar color.
@@ -98,12 +102,13 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 					StartQueuedMoviePlayback(fileToPlay);
 				}
 
-				var enabled = devMode.DisableShroud
-					|| campaign?.HasFreeRadar == true
-					|| world.ActorsHavingTrait<ProvidesRadar>(r => !r.IsTraitDisabled)
-						.Any(a => a.Owner == player
-							&& !(a.TraitOrDefault<AresEmpDisable>()?.IsEmpDisabled ?? false)
-							&& !AresRadarJammer.IsRadarJammedAt(world, player, a.CenterPosition));
+				var enabled = !(campaign?.IsRadarBlackedOut ?? false)
+					&& (devMode.DisableShroud
+						|| campaign?.HasFreeRadar == true
+						|| world.ActorsHavingTrait<ProvidesRadar>(r => !r.IsTraitDisabled)
+							.Any(a => a.Owner == player
+								&& !(a.TraitOrDefault<AresEmpDisable>()?.IsEmpDisabled ?? false)
+								&& !AresRadarJammer.IsRadarJammedAt(world, player, a.CenterPosition)));
 				if (enabled != available)
 				{
 					available = enabled;
@@ -119,6 +124,14 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				frame += Math.Sign(targetFrame - frame) * (int)Math.Min(Math.Abs(targetFrame - frame), frames);
 				nextFrameAt += frames * FrameDuration;
 			};
+		}
+
+		void PlayFullscreenCampaignMovie(string movieName)
+		{
+			if (disposed || string.IsNullOrWhiteSpace(movieName))
+				return;
+
+			RA2CampaignVideoHelper.PlayFullscreenMovie(movieName, null);
 		}
 
 		void EnqueueIngameMovie(string movieName)
@@ -190,6 +203,7 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				{
 					campaign.IsPlayingIngameMovie = false;
 					campaign.OnPlayIngameMovie -= EnqueueIngameMovie;
+					campaign.OnPlayFullscreenMovie -= PlayFullscreenCampaignMovie;
 				}
 				if (playingMovie)
 					videoPlayer?.CloseVideo();
