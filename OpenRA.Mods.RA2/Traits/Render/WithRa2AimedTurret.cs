@@ -11,6 +11,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenRA.Graphics;
 using OpenRA.Mods.Common.Graphics;
 using OpenRA.Mods.Common.Traits;
@@ -57,9 +58,10 @@ namespace OpenRA.Mods.RA2.Traits
 
 		public WithRa2AimedTurret(Actor self, WithRa2AimedTurretInfo info) : base(info)
 		{
-			turret = self.Trait<Turreted>();
+			turret = self.TraitsImplementing<Turreted>().First();
 			attack = self.Trait<AttackTurreted>();
-			armament = self.Trait<Armament>();
+			armament = self.TraitsImplementing<Armament>().FirstOrDefault(a => a.Info.Name == "primary")
+				?? self.TraitsImplementing<Armament>().First();
 			var rs = self.Trait<RenderSprites>();
 			var animation = new Animation(self.World, rs.GetImage(self), () => turret.WorldOrientation.Yaw);
 			animation.PlayFetchIndex(info.Sequence, () =>

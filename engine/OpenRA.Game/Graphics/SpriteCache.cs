@@ -25,7 +25,7 @@ namespace OpenRA.Graphics
 		readonly ISpriteLoader[] loaders;
 		readonly IReadOnlyFileSystem fileSystem;
 
-		readonly Dictionary<int, (int[] Frames, MiniYamlNode.SourceLocation Location)> spriteReservations = new();
+		readonly Dictionary<int, (int[] Frames, MiniYamlNode.SourceLocation Location, int ShadowNormalizeFrom, byte ShadowPaletteIndex)> spriteReservations = new();
 		readonly Dictionary<int, (int[] Frames, MiniYamlNode.SourceLocation Location)> frameReservations = new();
 		readonly Dictionary<string, List<int>> reservationsByFilename = new();
 
@@ -64,10 +64,50 @@ namespace OpenRA.Graphics
 			this.loaders = loaders;
 		}
 
-		public int ReserveSprites(string filename, IEnumerable<int> frames, MiniYamlNode.SourceLocation location)
+		sealed class NormalizedShadowSpriteFrame : ISpriteFrame
+		{
+			public SpriteFrameType Type => SpriteFrameType.Indexed8;
+			public Size Size { get; }
+			public Size FrameSize { get; }
+			public float2 Offset { get; }
+			public byte[] Data { get; }
+			public bool DisableExportPadding { get; }
+
+			public NormalizedShadowSpriteFrame(ISpriteFrame source, byte shadowIndex)
+			{
+				Size = source.Size;
+				FrameSize = source.FrameSize;
+				Offset = source.Offset;
+				DisableExportPadding = source.DisableExportPadding;
+				var src = source.Data;
+				var dst = new byte[src.Length];
+				for (var i = 0; i < src.Length; i++)
+					if (src[i] != 0)
+						dst[i] = shadowIndex;
+				Data = dst;
+			}
+		}
+
+		static bool NeedsShadowNormalization(ISpriteFrame frame, byte shadowIndex)
+		{
+			if (frame == null || frame.Type != SpriteFrameType.Indexed8 || frame.Data == null)
+				return false;
+
+			var data = frame.Data;
+			for (var i = 0; i < data.Length; i++)
+			{
+				var b = data[i];
+				if (b != 0 && b != shadowIndex)
+					return true;
+			}
+
+			return false;
+		}
+
+		public int ReserveSprites(string filename, IEnumerable<int> frames, MiniYamlNode.SourceLocation location, int shadowNormalizeFrom = -1, byte shadowPaletteIndex = 1)
 		{
 			var token = nextReservationToken++;
-			spriteReservations[token] = (frames?.ToArray(), location);
+			spriteReservations[token] = (frames?.ToArray(), location, shadowNormalizeFrom, shadowPaletteIndex);
 			reservationsByFilename.GetOrAdd(filename, _ => new List<int>()).Add(token);
 			return token;
 		}
@@ -154,6 +194,7 @@ namespace OpenRA.Graphics
 						lastUiUpdateTick = nowTick;
 						modData.LoadScreen?.Display();
 					}
+
 					var loadedFrames = decodedChunk[offset];
 					decodedChunk[offset] = null;
 					foreach (var token in tokens)
@@ -177,6 +218,7 @@ namespace OpenRA.Graphics
 										else
 											resolved[i] = loadedFrames[i];
 									}
+
 									resolvedFrames[token] = resolved;
 								}
 								else
@@ -189,12 +231,12 @@ namespace OpenRA.Graphics
 							}
 						}
 
-						if (spriteReservations.TryGetValue(token, out r))
+						if (spriteReservations.TryGetValue(token, out var sr))
 						{
 							if (loadedFrames != null)
 							{
 								var resolved = new Sprite[loadedFrames.Length];
-								var frames = r.Frames ?? Enumerable.Range(0, loadedFrames.Length);
+								var frames = sr.Frames ?? Enumerable.Range(0, loadedFrames.Length);
 								foreach (var i in frames)
 								{
 									var idx = i;
@@ -206,8 +248,18 @@ namespace OpenRA.Graphics
 											throw new IndexOutOfRangeException($"Frame {idx} out of range for {filename} (0..{loadedFrames.Length - 1})");
 									}
 
-									resolved[idx] = spriteCache.GetOrAdd(idx,
-										f => AddFrame(loadedFrames[f]));
+									if (sr.ShadowNormalizeFrom >= 0 && idx >= sr.ShadowNormalizeFrom
+										&& NeedsShadowNormalization(loadedFrames[idx], sr.ShadowPaletteIndex))
+									{
+										var normKey = -(idx + 1);
+										resolved[idx] = spriteCache.GetOrAdd(normKey,
+											_ => AddFrame(new NormalizedShadowSpriteFrame(loadedFrames[idx], sr.ShadowPaletteIndex)));
+									}
+									else
+									{
+										resolved[idx] = spriteCache.GetOrAdd(idx,
+											f => AddFrame(loadedFrames[f]));
+									}
 								}
 
 								resolvedSprites[token] = resolved;
@@ -220,7 +272,7 @@ namespace OpenRA.Graphics
 							else
 							{
 								resolvedSprites[token] = null;
-								missingFiles[token] = (filename, r.Location);
+								missingFiles[token] = (filename, sr.Location);
 							}
 						}
 					}

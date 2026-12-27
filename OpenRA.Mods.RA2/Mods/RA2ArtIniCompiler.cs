@@ -423,8 +423,8 @@ namespace OpenRA.Mods.RA2.Mods
 				var imgStem = ResolveArtImageStem(hint.ActorId, hint.ArtImageOverride);
 				var isVoxel = art?.IsVoxel ?? (hint.Category is RA2ActorCategory.Vehicle or RA2ActorCategory.Ship or RA2ActorCategory.Aircraft && fs.Exists(imgStem + ".vxl"));
 
-				var skipExistingSeq = mode == RA2ExternalModMode.Overlay && existingSequenceImages != null && existingSequenceImages.Contains(key);
-				var skipExistingModel = mode == RA2ExternalModMode.Overlay && existingModelImages != null && existingModelImages.Contains(key);
+				var skipExistingSeq = mode == RA2ExternalModMode.Overlay && !hint.ForceRebuildSequence && existingSequenceImages != null && existingSequenceImages.Contains(key);
+				var skipExistingModel = mode == RA2ExternalModMode.Overlay && !hint.ForceRebuildSequence && existingModelImages != null && existingModelImages.Contains(key);
 
 				if (isVoxel && !skipExistingModel && emittedModels.Add(key))
 				{
@@ -435,10 +435,14 @@ namespace OpenRA.Mods.RA2.Mods
 
 				if (!skipExistingSeq && emittedSeq.Add(key))
 				{
+					var isOverlayRebuild = mode == RA2ExternalModMode.Overlay
+						&& hint.ForceRebuildSequence
+						&& existingSequenceImages != null
+						&& existingSequenceImages.Contains(key);
 					var sNode = hint.Category switch
 					{
-						RA2ActorCategory.Infantry => BuildInfantrySequence(fs, key, imgStem, art),
-						RA2ActorCategory.Building => BuildBuildingSequence(fs, key, imgStem, art, hint, buildingOverlays, actorsWithTurretSeq),
+						RA2ActorCategory.Infantry => BuildInfantrySequence(fs, key, imgStem, art, isOverlayRebuild),
+						RA2ActorCategory.Building => BuildBuildingSequence(fs, key, imgStem, art, hint, buildingOverlays, actorsWithTurretSeq, isOverlayRebuild),
 						_ => isVoxel
 							? BuildVoxelIconOnlySequence(fs, key, art)
 							: BuildShpUnitSequence(fs, key, imgStem, art)

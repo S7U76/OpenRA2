@@ -410,6 +410,8 @@ namespace OpenRA.Mods.Common.Graphics
 				throw new YamlException($"{alphaFadeLocation}: {AlphaFade.Key} cannot be used with {Alpha.Key}.");
 		}
 
+		protected virtual int ShadowNormalizePaletteIndex => -1;
+
 		public virtual void ReserveSprites(ModData modData, string tileset, SpriteCache cache, MiniYaml data, MiniYaml defaults)
 		{
 			var frames = LoadField(Frames, data, defaults);
@@ -450,11 +452,32 @@ namespace OpenRA.Mods.Common.Graphics
 			}
 			else
 			{
+				var normPalIdx = ShadowNormalizePaletteIndex;
 				foreach (var f in ParseFilenames(modData, tileset, frames, data, defaults))
 				{
+					var shadowNormFrom = -1;
+					if (normPalIdx >= 0 && shadowStart >= 0 && f.Filename != null
+						&& f.Filename.EndsWith(".shp", StringComparison.OrdinalIgnoreCase))
+					{
+						if (f.LoadFrames != null && f.LoadFrames.Count >= 2)
+						{
+							var half = f.LoadFrames.Count / 2;
+							var minShad = int.MaxValue;
+							for (var si = half; si < f.LoadFrames.Count; si++)
+								if (f.LoadFrames[si] < minShad)
+									minShad = f.LoadFrames[si];
+							if (minShad > 0 && minShad < int.MaxValue)
+								shadowNormFrom = minShad;
+						}
+						else if (shadowStart > 0)
+						{
+							shadowNormFrom = shadowStart;
+						}
+					}
+
 					spritesToLoad.Add(new SpriteReservation
 					{
-						Token = cache.ReserveSprites(f.Filename, f.LoadFrames, f.Location),
+						Token = cache.ReserveSprites(f.Filename, f.LoadFrames, f.Location, shadowNormFrom, (byte)Math.Max(0, normPalIdx)),
 						Offset = offset,
 						FlipX = flipX,
 						FlipY = flipY,

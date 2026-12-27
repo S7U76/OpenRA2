@@ -259,6 +259,8 @@ namespace OpenRA.Mods.RA2.Graphics
 	{
 		float detectedHdFactor = 1f;
 
+		protected override int ShadowNormalizePaletteIndex => 1;
+
 		public RA2HdSpriteSequence(SpriteCache cache, ISpriteSequenceLoader loader, string image, string sequence, MiniYaml data, MiniYaml defaults)
 			: base(cache, loader, image, sequence, data, defaults) { }
 

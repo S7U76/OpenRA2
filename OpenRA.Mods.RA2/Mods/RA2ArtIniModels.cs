@@ -40,6 +40,7 @@ namespace OpenRA.Mods.RA2.Mods
 		public bool IsUpgrade { get; init; }
 		public string TurretAnim { get; init; }
 		public bool TurretAnimIsVoxel { get; init; }
+		public bool ForceRebuildSequence { get; set; }
 	}
 
 	public readonly record struct RA2BuildingOverlayRef(string Sequence, string Palette);

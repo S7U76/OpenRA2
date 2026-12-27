@@ -21,7 +21,7 @@ namespace OpenRA.Mods.RA2.Mods
 {
 	public sealed partial class RA2ArtIniIndex
 	{
-		MiniYamlNode BuildInfantrySequence(IReadOnlyFileSystem fs, string actorKey, string imgStem, RA2ArtEntry art)
+		MiniYamlNode BuildInfantrySequence(IReadOnlyFileSystem fs, string actorKey, string imgStem, RA2ArtEntry art, bool isOverlayRebuild = false)
 		{
 			var shpFile = ResolveSpriteFilename(fs, imgStem, art);
 			if (shpFile == null)
@@ -31,14 +31,13 @@ namespace OpenRA.Mods.RA2.Mods
 			var hasInfShadow = TryInspectShpFrames(fs, shpFile, out var infMetrics) && infMetrics.TotalFrames >= 16;
 			var infShadowHalf = hasInfShadow ? infMetrics.TotalFrames / 2 : 0;
 
-			var children = new List<MiniYamlNode>
+			var children = new List<MiniYamlNode>();
+			if (!isOverlayRebuild)
+				children.Add(new MiniYamlNode("Inherits", "^Infantry"));
+			children.Add(new MiniYamlNode("Defaults", new MiniYaml("", new List<MiniYamlNode>
 			{
-				new("Inherits", "^Infantry"),
-				new("Defaults", new MiniYaml("", new List<MiniYamlNode>
-				{
-					new("Filename", shpFile)
-				}))
-			};
+				new("Filename", shpFile)
+			})));
 
 			if (art != null && !string.IsNullOrWhiteSpace(art.SequenceName)
 				&& infantrySequences.TryGetValue(art.SequenceName, out var seqDef))
@@ -48,26 +47,38 @@ namespace OpenRA.Mods.RA2.Mods
 					if (!seqDef.Actions.TryGetValue(ra2Key, out var span))
 						return;
 
-					var nodes = new List<MiniYamlNode>
+					var nodes = new List<MiniYamlNode>();
+					if (openRaKey == "prone-stand" && facings > 1)
 					{
-						new("Start", span.Start.ToString(CultureInfo.InvariantCulture)),
-						new("Length", span.Length.ToString(CultureInfo.InvariantCulture))
-					};
-					if (openRaKey == "prone-stand")
-						nodes.Add(new MiniYamlNode("-Frames", ""));
-					if (facings > 1)
-					{
-						nodes.Add(new("Facings", facings.ToString(CultureInfo.InvariantCulture)));
-						if (span.FacingStride > 0 && span.FacingStride != span.Length)
-							nodes.Add(new("Stride", span.FacingStride.ToString(CultureInfo.InvariantCulture)));
-					}
+						// Emit explicit Frames list instead of Start + -Frames so overriding ^ProneInfantry
+						// or any base infantry sequence never fails when Frames is absent.
+						var step = span.FacingStride > 0 ? span.FacingStride : Math.Max(1, span.Length);
+						var frameIndices = Enumerable.Range(0, facings).Select(f => span.Start + f * step).ToArray();
+						nodes.Add(new MiniYamlNode("Frames", string.Join(", ", frameIndices)));
+						nodes.Add(new MiniYamlNode("Length", "1"));
+						nodes.Add(new MiniYamlNode("Facings", facings.ToString(CultureInfo.InvariantCulture)));
 
-					if (hasInfShadow && span.Start < infShadowHalf)
+						if (hasInfShadow && frameIndices[^1] < infShadowHalf && frameIndices[^1] + infShadowHalf < infMetrics.TotalFrames)
+							nodes.Add(new MiniYamlNode("ShadowStart", infShadowHalf.ToString(CultureInfo.InvariantCulture)));
+					}
+					else
 					{
-						var strideVal = facings > 1 ? Math.Max(span.Length, span.FacingStride) : span.Length;
-						var maxBodyFrame = span.Start + (Math.Max(1, facings) - 1) * strideVal + Math.Max(1, span.Length) - 1;
-						if (maxBodyFrame < infShadowHalf && maxBodyFrame + infShadowHalf < infMetrics.TotalFrames)
-							nodes.Add(new MiniYamlNode("ShadowStart", (span.Start + infShadowHalf).ToString(CultureInfo.InvariantCulture)));
+						nodes.Add(new MiniYamlNode("Start", span.Start.ToString(CultureInfo.InvariantCulture)));
+						nodes.Add(new MiniYamlNode("Length", span.Length.ToString(CultureInfo.InvariantCulture)));
+						if (facings > 1)
+						{
+							nodes.Add(new("Facings", facings.ToString(CultureInfo.InvariantCulture)));
+							if (span.FacingStride > 0 && span.FacingStride != span.Length)
+								nodes.Add(new("Stride", span.FacingStride.ToString(CultureInfo.InvariantCulture)));
+						}
+
+						if (hasInfShadow && span.Start < infShadowHalf)
+						{
+							var strideVal = facings > 1 ? Math.Max(span.Length, span.FacingStride) : span.Length;
+							var maxBodyFrame = span.Start + (Math.Max(1, facings) - 1) * strideVal + Math.Max(1, span.Length) - 1;
+							if (maxBodyFrame < infShadowHalf && maxBodyFrame + infShadowHalf < infMetrics.TotalFrames)
+								nodes.Add(new MiniYamlNode("ShadowStart", (span.Start + infShadowHalf).ToString(CultureInfo.InvariantCulture)));
+						}
 					}
 
 					if (tick > 0)
@@ -368,7 +379,8 @@ namespace OpenRA.Mods.RA2.Mods
 			RA2ArtEntry art,
 			RA2ActorCompileHint hint,
 			Dictionary<string, List<RA2BuildingOverlayRef>> buildingOverlays,
-			HashSet<string> actorsWithTurretSeq)
+			HashSet<string> actorsWithTurretSeq,
+			bool isOverlayRebuild = false)
 		{
 			var isWall = hint.IsWall;
 			var isGate = hint.IsGate || (art?.GateStages ?? 0) > 0;
@@ -385,35 +397,51 @@ namespace OpenRA.Mods.RA2.Mods
 			var offY = -(w + h) * 15 / 2;
 			// Add safe depth clearance for tall buildings (Height > 2, e.g. Foehn spires/superweapons) so isodepth.shp
 			// never clips tall/wide structures into terrain tiles.
-			var extraZ = Math.Clamp(Math.Max(0, (art?.Height ?? 2) - 2) * 5, 0, 45);
+			var extraZ = Math.Clamp(Math.Max(0, (art?.Height ?? 2) - 2) * 8, 0, 80);
 			var offZ = (w + h) * 15 / 2 + extraZ;
 			if (isUpgrade && hasBaseMetrics && baseMetrics.ImageHeight > 0)
 				offZ = Math.Max(offZ, Math.Clamp(baseMetrics.ImageHeight / 2 + 16, 45, 160));
 
+			// PowersUpBuilding= upgrades, 3x1/1x3 Gate=yes structures, and Foundation=Custom (non-rectangular) buildings
+			// get diagonally sliced by isodepth.shp; omit DepthSprite on them.
+			// For rectangular asymmetric buildings (W != H, e.g. 5x3, 3x5, 4x3, 3x4, 3x2, 6x4), align isodepth.shp's ridge
+			// with the front corner via DepthSpriteOffset: (H - W) * 30, 0 (matching vanilla gapile=-30,0 and gaweap=-60,0)!
+			var omitDepthSprite = isUpgrade || isGate || (art?.IsCustomFoundation ?? false);
 			var defaultChildren = new List<MiniYamlNode>
 			{
 				new("Filename", shpFile),
 				new("Offset", $"{offX}, {offY}, {offZ}"),
-				// PowersUpBuilding= upgrades and 3x1/1x3 Gate=yes structures get diagonally sliced by the 1x1 isodepth.shp mask;
-				// omit DepthSprite on both so gates and upgrades render intact without terrain cuts!
-				new("DepthSprite", (isUpgrade || isGate) ? "" : "isodepth.shp")
+				new("DepthSprite", omitDepthSprite ? "" : "isodepth.shp")
 			};
+			if (!omitDepthSprite && w != h)
+				defaultChildren.Add(new MiniYamlNode("DepthSpriteOffset", $"{(h - w) * 30}, 0"));
 			if (isUpgrade)
 				defaultChildren.Add(new MiniYamlNode("ZOffset", "512"));
 
 			// Emit TilesetFilenames for Theater/NewTheater buildings when theater variants exist in the mounted VFS.
+			List<MiniYamlNode> baseTsNodes = null;
 			if (art != null && (art.IsTheater || art.IsNewTheater))
 			{
 				var tsNodes = BuildTilesetFilenameNodes(fs, imgStem, art.IsNewTheater);
 				if (tsNodes.Count > 0)
+				{
+					baseTsNodes = tsNodes;
 					defaultChildren.Add(new MiniYamlNode("TilesetFilenames", new MiniYaml("", tsNodes)));
+				}
+				else if (isOverlayRebuild)
+				{
+					defaultChildren.Add(new MiniYamlNode("TilesetFilenames", ""));
+				}
+			}
+			else if (isOverlayRebuild)
+			{
+				defaultChildren.Add(new MiniYamlNode("TilesetFilenames", ""));
 			}
 
-			var children = new List<MiniYamlNode>
-			{
-				new("Inherits", isWall ? "^Wall" : "^Structure"),
-				new("Defaults", new MiniYaml("", defaultChildren))
-			};
+			var children = new List<MiniYamlNode>();
+			if (!isOverlayRebuild)
+				children.Add(new MiniYamlNode("Inherits", isWall ? "^Wall" : "^Structure"));
+			children.Add(new MiniYamlNode("Defaults", new MiniYaml("", defaultChildren)));
 
 			// Resolve buildup (make) SHP from explicit Buildup= tag or <imgStem>mk
 			var makeStem = !string.IsNullOrWhiteSpace(art?.Buildup)
@@ -528,6 +556,50 @@ namespace OpenRA.Mods.RA2.Mods
 				}
 			}
 
+			else if (isOverlayRebuild && !isWall)
+			{
+				// Explicitly override idle/damaged-idle Filename + TilesetFilenames so stale vanilla sequences
+				// (e.g. gaairc's explicit idle Filename: ggairc.shp / SNOW: gaairc.shp) never bleed through!
+				var tsOverride = baseTsNodes != null
+					? new MiniYamlNode("TilesetFilenames", new MiniYaml("", new List<MiniYamlNode>(baseTsNodes)))
+					: new MiniYamlNode("TilesetFilenames", "");
+				children.Add(new MiniYamlNode("idle", new MiniYaml("", new List<MiniYamlNode>
+				{
+					new("Filename", shpFile),
+					new("Start", "0"),
+					new("Length", "1"),
+					new("ShadowStart", "3"),
+					tsOverride
+				})));
+				var tsOverrideDmg = baseTsNodes != null
+					? new MiniYamlNode("TilesetFilenames", new MiniYaml("", new List<MiniYamlNode>(baseTsNodes)))
+					: new MiniYamlNode("TilesetFilenames", "");
+				children.Add(new MiniYamlNode("damaged-idle", new MiniYaml("", new List<MiniYamlNode>
+				{
+					new("Filename", shpFile),
+					new("Start", "1"),
+					new("Length", "1"),
+					new("ShadowStart", "4"),
+					tsOverrideDmg
+				})));
+			}
+
+			if (isOverlayRebuild && !isWall)
+			{
+				// Also patch already-emitted idle / damaged-idle (when TotalFrames != 6) with explicit Filename + TilesetFilenames
+				foreach (var seqKey in new[] { "idle", "damaged-idle" })
+				{
+					var sn = children.FirstOrDefault(c => c.Key == seqKey);
+					if (sn?.Value?.Nodes != null && !sn.Value.Nodes.Any(c => c.Key == "Filename"))
+					{
+						sn.Value.Nodes.Insert(0, new MiniYamlNode("Filename", shpFile));
+						sn.Value.Nodes.Add(baseTsNodes != null
+							? new MiniYamlNode("TilesetFilenames", new MiniYaml("", new List<MiniYamlNode>(baseTsNodes)))
+							: new MiniYamlNode("TilesetFilenames", ""));
+					}
+				}
+			}
+
 			// Emit layered building overlays (BibShape + ActiveAnim* + IdleAnim) via WithIdleOverlay
 			// NOTE: Do NOT emit SpecialAnim as a looping idle overlay — in RA2/YR SpecialAnim is strictly a triggered
 			// action animation (e.g. Hammer Defense NAHAMM_A slam on fire, refinery unload, tank bunker lower).
@@ -548,6 +620,7 @@ namespace OpenRA.Mods.RA2.Mods
 						{
 							new("Filename", bibFile),
 							new("ShadowStart", bibShad.ToString(CultureInfo.InvariantCulture)),
+							new("ShadowZOffset", "-2048"),
 							new("ZOffset", "-1c511"),
 							new("ZRamp", "1"),
 							new("DepthSprite", ""),
