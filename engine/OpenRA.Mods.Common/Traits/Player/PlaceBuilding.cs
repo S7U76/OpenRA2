@@ -169,8 +169,12 @@ namespace OpenRA.Mods.Common.Traits
 					if (plugInfo == null)
 						return;
 
+					var plugged = false;
 					foreach (var a in self.World.ActorMap.GetActorsAt(targetLocation))
 					{
+						if (a.Owner != order.Player || a.IsDead)
+							continue;
+
 						var pluggables = a.TraitsImplementing<Pluggable>()
 							.Where(p => p.AcceptsPlug(plugInfo.Type))
 							.ToList();
@@ -179,12 +183,17 @@ namespace OpenRA.Mods.Common.Traits
 							?? pluggables.FirstOrDefault();
 
 						if (pluggable == null)
-							return;
+							continue;
 
 						pluggable.EnablePlug(a, plugInfo.Type);
 						foreach (var s in buildingInfo.BuildSounds)
 							Game.Sound.PlayToPlayer(SoundType.World, order.Player, s, a.CenterPosition);
+						plugged = true;
+						break;
 					}
+
+					if (!plugged)
+						return;
 				}
 				else
 				{

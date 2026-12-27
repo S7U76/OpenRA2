@@ -41,7 +41,7 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		public override object Create(ActorInitializer init) => new AresEmpDisable(init.Self, this);
 	}
 
-	public class AresEmpDisable : ITick, ISpeedModifier, IReloadModifier, ISelectionBar, IRenderAnnotations, INotifyRemovedFromWorld, ISync
+	public class AresEmpDisable : ITick, ISpeedModifier, IReloadModifier, IWeaponDisableModifier, ISupportPowerBlocker, ISelectionBar, IRenderAnnotations, INotifyRemovedFromWorld, ISync
 	{
 		readonly Actor self;
 		public readonly AresEmpDisableInfo Info;
@@ -178,6 +178,8 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 
 		int ISpeedModifier.GetSpeedModifier() => IsEmpDisabled ? 0 : 100;
 		int IReloadModifier.GetReloadModifier() => IsEmpDisabled ? 10000 : 100;
+		bool IWeaponDisableModifier.IsWeaponDisabled() => IsEmpDisabled;
+		bool ISupportPowerBlocker.IsSupportPowerBlocked() => IsEmpDisabled;
 
 		float ISelectionBar.GetValue() => IsEmpDisabled ? (float)RemainingTicks / Math.Max(1, maxDuration) : 0f;
 		Color ISelectionBar.GetColor() => Info.SparkColor;

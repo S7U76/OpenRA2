@@ -438,6 +438,9 @@ namespace OpenRA.Mods.Common.Traits
 					if (queueCount + owned >= bi.BuildLimit)
 						return false;
 				}
+
+				if (ComputeBuildLimitGroupRemaining(actor, bi) <= 0)
+					return false;
 			}
 
 			notificationAudio = Info.QueuedAudio;
@@ -481,6 +484,10 @@ namespace OpenRA.Mods.Common.Traits
 							var owned = self.Owner.World.ActorsHavingTrait<Buildable>().Count(a => a.Info.Name == order.TargetString && a.Owner == self.Owner);
 							fromLimit = Math.Min(fromLimit, bi.BuildLimit - (inQueue + owned));
 						}
+
+						var groupRemaining = ComputeBuildLimitGroupRemaining(unit, bi);
+						if (groupRemaining < int.MaxValue)
+							fromLimit = Math.Min(fromLimit, groupRemaining);
 
 						var capacity = ProducerCapacity();
 						if (capacity != int.MaxValue)
@@ -533,6 +540,85 @@ namespace OpenRA.Mods.Common.Traits
 					CancelProduction(order.TargetString, order.ExtraData);
 					break;
 			}
+		}
+
+		protected int ComputeBuildLimitGroupRemaining(ActorInfo unit, BuildableInfo bi)
+		{
+			if (bi == null || bi.BuildLimitGroupTypes.Length == 0 || bi.BuildLimitGroupLimits.Length == 0)
+				return int.MaxValue;
+
+			var owner = Actor.Owner;
+			if (owner == null)
+				return int.MaxValue;
+
+			var world = owner.World;
+			var groupTypes = bi.BuildLimitGroupTypes;
+			var limits = bi.BuildLimitGroupLimits;
+			var factor = Math.Max(1, bi.BuildLimitGroupFactor);
+			var includeQueues = bi.BuildLimitGroupNotBuildableIfQueueMatch;
+
+			int CountForType(string typeName)
+			{
+				var owned = world.ActorsHavingTrait<Buildable>()
+					.Count(a => a.Owner == owner && a.IsInWorld && !a.IsDead
+						&& a.Info.Name.Equals(typeName, StringComparison.OrdinalIgnoreCase));
+
+				if (!includeQueues)
+					return owned;
+
+				var queued = 0;
+				foreach (var q in owner.PlayerActor.TraitsImplementing<ProductionQueue>())
+					queued += q.AllQueued().Count(i => i.Item.Equals(typeName, StringComparison.OrdinalIgnoreCase));
+
+				return owned + queued;
+			}
+
+			// Single limit value: shared sum across all types in BuildLimitGroupTypes (standard Ares hero/tech group cap)
+			if (limits.Length == 1)
+			{
+				var rawLimit = limits[0];
+				if (rawLimit == 0)
+					return int.MaxValue;
+
+				var absLimit = Math.Abs(rawLimit);
+				var total = 0;
+				foreach (var t in groupTypes)
+				{
+					var c = CountForType(t);
+					if (rawLimit < 0 && c > 0 && !t.Equals(unit.Name, StringComparison.OrdinalIgnoreCase))
+						return 0;
+					total += c;
+				}
+
+				return Math.Max(0, (absLimit - total * factor) / factor);
+			}
+
+			// Per-type limits: check each entry against its corresponding limit
+			var minRemaining = int.MaxValue;
+			var matchedAny = false;
+			for (var i = 0; i < groupTypes.Length; i++)
+			{
+				var rawLimit = i < limits.Length ? limits[i] : limits[^1];
+				if (rawLimit == 0)
+					continue;
+
+				var count = CountForType(groupTypes[i]);
+				var absLimit = Math.Abs(rawLimit);
+				if (rawLimit < 0 && count > 0 && !groupTypes[i].Equals(unit.Name, StringComparison.OrdinalIgnoreCase))
+					return 0;
+
+				var rem = Math.Max(0, (absLimit - count * factor) / factor);
+				if (bi.BuildLimitGroupContentIfAnyMatch && rem == 0)
+					return 0;
+
+				if (rem < minRemaining)
+				{
+					minRemaining = rem;
+					matchedAny = true;
+				}
+			}
+
+			return matchedAny ? minRemaining : int.MaxValue;
 		}
 
 		public virtual int ProductionStages => 0;

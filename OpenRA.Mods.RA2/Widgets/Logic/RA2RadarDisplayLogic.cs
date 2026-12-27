@@ -16,6 +16,7 @@ using OpenRA.Mods.Common.Traits;
 using OpenRA.Mods.Common.Traits.Radar;
 using OpenRA.Mods.Common.Widgets;
 using OpenRA.Mods.RA2.Campaign;
+using OpenRA.Mods.RA2.Traits.AresPhobos;
 using OpenRA.Primitives;
 using OpenRA.Widgets;
 
@@ -100,7 +101,9 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				var enabled = devMode.DisableShroud
 					|| campaign?.HasFreeRadar == true
 					|| world.ActorsHavingTrait<ProvidesRadar>(r => !r.IsTraitDisabled)
-						.Any(a => a.Owner == player);
+						.Any(a => a.Owner == player
+							&& !(a.TraitOrDefault<AresEmpDisable>()?.IsEmpDisabled ?? false)
+							&& !AresRadarJammer.IsRadarJammedAt(world, player, a.CenterPosition));
 				if (enabled != available)
 				{
 					available = enabled;

@@ -15,6 +15,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using OpenRA.Mods.Common;
 using OpenRA.Mods.Common.Traits;
+using OpenRA.Mods.RA2.Traits.AresPhobos;
 using OpenRA.Primitives;
 using OpenRA.Traits;
 
@@ -93,7 +94,22 @@ namespace OpenRA.Mods.RA2.Traits
 
 		public override IEnumerable<ActorInfo> AllItems() => base.AllItems().Where(a => !IsModeBlocked(a));
 
-		public override IEnumerable<ActorInfo> BuildableItems() => base.BuildableItems().Where(a => !IsModeBlocked(a));
+		public override IEnumerable<ActorInfo> BuildableItems() => base.BuildableItems().Where(a => !IsModeBlocked(a) && IsEligibleForFactoryAndGroup(a));
+
+		bool IsEligibleForFactoryAndGroup(ActorInfo unit)
+		{
+			var bi = unit.TraitInfoOrDefault<BuildableInfo>();
+			if (bi == null)
+				return true;
+
+			if (!developerMode.AllTech && ComputeBuildLimitGroupRemaining(unit, bi) <= 0)
+				return false;
+
+			if (bi.ExplicitFactories.Length > 0 && !Producers(ProductionType(unit), unit).Any())
+				return false;
+
+			return true;
+		}
 
 		static bool IsPrimary(Actor a)
 		{
@@ -101,11 +117,30 @@ namespace OpenRA.Mods.RA2.Traits
 			return pb != null && pb.IsPrimary;
 		}
 
-		IEnumerable<TraitPair<Production>> Producers(string type)
+		static bool IsEmpPaused(Actor a) => a.TraitOrDefault<AresEmpDisable>()?.IsEmpDisabled == true;
+
+		static bool MatchesExplicitFactory(TraitPair<Production> prod, ActorInfo unit)
+		{
+			var bi = unit?.TraitInfoOrDefault<BuildableInfo>();
+			if (bi != null && bi.ExplicitFactories.Length > 0)
+			{
+				for (var i = 0; i < bi.ExplicitFactories.Length; i++)
+					if (prod.Actor.Info.Name.Equals(bi.ExplicitFactories[i], StringComparison.OrdinalIgnoreCase))
+						return true;
+
+				return false;
+			}
+
+			return !prod.Trait.Info.ExplicitOnly;
+		}
+
+		IEnumerable<TraitPair<Production>> Producers(string type, ActorInfo unit = null)
 		{
 			return self.World.ActorsWithTrait<Production>()
 				.Where(x => x.Actor.Owner == self.Owner && x.Actor.IsInWorld && !x.Actor.IsDead
-					&& !x.Trait.IsTraitDisabled && x.Trait.Info.Produces.Contains(type))
+					&& !x.Trait.IsTraitDisabled && !IsEmpPaused(x.Actor)
+					&& x.Trait.Info.Produces.Contains(type)
+					&& MatchesExplicitFactory(x, unit))
 				.OrderByDescending(x => IsPrimary(x.Actor))
 				.ThenByDescending(x => primaryProducer != null && x.Actor.Info.Name == primaryProducer.Info.Name)
 				.ThenBy(x => x.Actor.ActorID);
@@ -125,8 +160,18 @@ namespace OpenRA.Mods.RA2.Traits
 
 			// Classic RA2 build-time calculation (base time, adjustments, stage timer).
 			var time = bi.BuildDuration >= 0 ? bi.BuildDuration : (int)(GetProductionCost(unit) * 0.7 * 0.9);
-			time = Util.ApplyPercentageModifiers(time, unit.TraitInfos<IProductionTimeModifierInfo>()
-				.Select(t => t.GetProductionTimeModifier(techTree, Info.Type)));
+			var timeMods = unit.TraitInfos<IProductionTimeModifierInfo>()
+				.Select(t => t.GetProductionTimeModifier(techTree, Info.Type));
+			if (self.Owner != null)
+			{
+				var owner = self.Owner;
+				var plantMods = self.World.ActorsWithTrait<IActorProductionTimeModifier>()
+					.Where(a => a.Actor.Owner == owner && a.Actor.IsInWorld && !a.Actor.IsDead)
+					.Select(a => a.Trait.GetActorProductionTimeModifier(unit, Info.Type));
+				timeMods = timeMods.Concat(plantMods);
+			}
+
+			time = Util.ApplyPercentageModifiers(time, timeMods);
 			var playerPower = self.TraitOrDefault<PowerManager>();
 			if (playerPower != null && playerPower.PowerState != PowerState.Normal)
 			{
@@ -134,7 +179,7 @@ namespace OpenRA.Mods.RA2.Traits
 				time = (int)(time / (double)Math.Clamp(power, 0.5f, 0.8f));
 			}
 
-			var factories = Producers(ProductionType(unit)).Select(p => p.Actor).Distinct().Count();
+			var factories = Producers(ProductionType(unit), unit).Select(p => p.Actor).Distinct().Count();
 			for (var i = 1; i < factories && time > 0; i++)
 				time = (int)(time * (double)0.8f);
 
@@ -150,6 +195,11 @@ namespace OpenRA.Mods.RA2.Traits
 		protected override void BeginProduction(ProductionItem item, bool hasPriority)
 		{
 			if (gameMode != null && gameMode.IsActorBlocked(item.Item))
+				return;
+
+			if (!developerMode.AllTech
+				&& self.World.Map.Rules.Actors.TryGetValue(item.Item, out var unitInfo)
+				&& ComputeBuildLimitGroupRemaining(unitInfo, unitInfo.TraitInfoOrDefault<BuildableInfo>()) <= 0)
 				return;
 
 			if (AtProducerCapacity())
@@ -214,8 +264,11 @@ namespace OpenRA.Mods.RA2.Traits
 					continue;
 
 				producerCount++;
-				if (!entry.Trait.IsTraitPaused)
+				if (!entry.Trait.IsTraitPaused && !IsEmpPaused(actor))
 					isActive = true;
+
+				if (entry.Trait.Info.ExplicitOnly)
+					continue;
 
 				var sameName = prevPrimaryName != null && actor.Info.Name == prevPrimaryName;
 				var isPrimary = entry.Primary != null && entry.Primary.IsPrimary;
@@ -289,9 +342,10 @@ namespace OpenRA.Mods.RA2.Traits
 
 		public override TraitPair<Production> MostLikelyProducer()
 		{
-			var type = Queue.Count > 0 && self.World.Map.Rules.Actors.TryGetValue(Queue[0].Item, out var unit)
-				? ProductionType(unit) : Info.Type;
-			var productionActors = Producers(type).ToList();
+			ActorInfo queuedUnit = null;
+			var type = Queue.Count > 0 && self.World.Map.Rules.Actors.TryGetValue(Queue[0].Item, out queuedUnit)
+				? ProductionType(queuedUnit) : Info.Type;
+			var productionActors = Producers(type, queuedUnit).ToList();
 
 			var primary = productionActors.FirstOrDefault(x => IsPrimary(x.Actor));
 			if (primary.Actor != null)
@@ -307,7 +361,7 @@ namespace OpenRA.Mods.RA2.Traits
 			// Always respect BuildAtProductionType for specialized units (e.g. Aircraft at Airfield, Ship at Naval Yard),
 			// even when DeveloperMode / AllTech cheat is active.
 			var type = ProductionType(unit);
-			var producers = Producers(type).ToList();
+			var producers = Producers(type, unit).ToList();
 
 			if (producers.Count == 0)
 			{

@@ -104,6 +104,9 @@ namespace OpenRA.Mods.Common.Traits
 		[Desc("Cursor to display when ordering to harvest resources.")]
 		public readonly string HarvestCursor = "harvest";
 
+		[Desc("Phobos Harvester.Counted: whether this harvester is included in player harvester counts/AI quotas.")]
+		public readonly bool Counted = true;
+
 		public override object Create(ActorInitializer init) { return new Harvester(init.Self, this); }
 	}
 

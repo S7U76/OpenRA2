@@ -9,6 +9,7 @@
  */
 #endregion
 
+using System.Linq;
 using OpenRA.Activities;
 using OpenRA.Primitives;
 using OpenRA.Traits;
@@ -38,6 +39,9 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			if (!base.CanAttack(self, target))
 				return false;
+
+			if (Armaments.Any(a => !a.IsTraitDisabled && !a.IsTraitPaused && a.Weapon.OmniFire))
+				return true;
 
 			return TargetInFiringArc(self, target, Info.FacingTolerance);
 		}

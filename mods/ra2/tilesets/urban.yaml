@@ -59,6 +59,10 @@ Terrain:
 		AcceptsSmudgeType: SmallCrater, MediumCrater, LargeCrater, SmallScorch, MediumScorch, LargeScorch
 		Color: AAAA82
 		TargetTypes: Ground
+	TerrainType@Subterranean:
+		Type: Subterranean
+		Color: 4A3C2C
+		TargetTypes: Ground
 
 Templates:
 	Template@0:

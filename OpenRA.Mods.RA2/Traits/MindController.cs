@@ -47,6 +47,9 @@ namespace OpenRA.Mods.RA2.Traits
 		[Desc("Tick intervals between overload damage pulses at each tier (e.g. 30, 60, 60, 60).")]
 		public readonly int[] OverloadFrames = Array.Empty<int>();
 
+		[Desc("Phobos MindControlRangeLimit: maximum distance before a mind-controlled slave breaks free. Zero disables range limit.")]
+		public readonly WDist MindControlRangeLimit = WDist.Zero;
+
 		public override object Create(ActorInitializer init) { return new MindController(this); }
 	}
 
@@ -113,10 +116,26 @@ namespace OpenRA.Mods.RA2.Traits
 					$"`{self.Info.Name}` tried to mindcontrol `{target.Actor.Info.Name}`, but the latter does not have the necessary trait!");
 			}
 
-			if (mindControllable.IsTraitDisabled || mindControllable.IsTraitPaused)
+			if (mindControllable.IsTraitDisabled || mindControllable.IsTraitPaused || mindControllable.IsPermanent)
 				return;
 
-			if (Info.Capacity > 0 && !Info.DiscardOldest && slaves.Count >= Info.Capacity)
+			var newSize = mindControllable.Size;
+			if (Info.Capacity > 0 && newSize > Info.Capacity)
+				return;
+
+			int TotalUsedSize()
+			{
+				var sum = 0;
+				for (var i = 0; i < slaves.Count; i++)
+				{
+					var mc = slaves[i].TraitOrDefault<MindControllable>();
+					sum += mc != null ? mc.Size : 1;
+				}
+
+				return sum;
+			}
+
+			if (Info.Capacity > 0 && !Info.DiscardOldest && TotalUsedSize() + newSize > Info.Capacity)
 				return;
 
 			slaves.Add(target.Actor);
@@ -126,8 +145,11 @@ namespace OpenRA.Mods.RA2.Traits
 			if (Info.Sounds.Length != 0)
 				Game.Sound.Play(SoundType.World, Info.Sounds.Random(self.World.SharedRandom), self.CenterPosition);
 
-			if (Info.Capacity > 0 && Info.DiscardOldest && slaves.Count > Info.Capacity)
-				slaves[0].Trait<MindControllable>().RevokeMindControl(slaves[0]);
+			if (Info.Capacity > 0 && Info.DiscardOldest)
+			{
+				while (slaves.Count > 1 && TotalUsedSize() > Info.Capacity)
+					slaves[0].Trait<MindControllable>().RevokeMindControl(slaves[0]);
+			}
 		}
 
 		void ReleaseSlaves(Actor self)
@@ -147,7 +169,27 @@ namespace OpenRA.Mods.RA2.Traits
 
 		void ITick.Tick(Actor self)
 		{
-			if (self.IsDead || Info.OverloadCounts.Length == 0 || Info.OverloadDamages.Length == 0 || Info.OverloadFrames.Length == 0)
+			if (self.IsDead)
+			{
+				overloadTicks = 0;
+				return;
+			}
+
+			if (Info.MindControlRangeLimit.Length > 0 && slaves.Count > 0)
+			{
+				var limitSq = Info.MindControlRangeLimit.LengthSquared;
+				for (var i = slaves.Count - 1; i >= 0; i--)
+				{
+					var slave = slaves[i];
+					if (slave.IsDead || !slave.IsInWorld)
+						continue;
+
+					if ((slave.CenterPosition - self.CenterPosition).HorizontalLengthSquared > limitSq)
+						slave.TraitOrDefault<MindControllable>()?.RevokeMindControl(slave);
+				}
+			}
+
+			if (Info.OverloadCounts.Length == 0 || Info.OverloadDamages.Length == 0 || Info.OverloadFrames.Length == 0)
 			{
 				overloadTicks = 0;
 				return;

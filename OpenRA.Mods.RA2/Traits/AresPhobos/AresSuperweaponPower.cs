@@ -132,6 +132,18 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		[Desc("Delay in ticks before Nuke / DropPod / Storm payload impacts.")]
 		public readonly int ImpactDelay = 0;
 
+		[Desc("Ares SW.AuxBuildings: player must own at least one of these buildings (or all if AuxBuildingsRequireAll) to enable this superweapon.")]
+		public readonly string[] AuxBuildings = Array.Empty<string>();
+
+		[Desc("If true, all AuxBuildings must be owned instead of any single one.")]
+		public readonly bool AuxBuildingsRequireAll = false;
+
+		[Desc("Ares SW.NegBuildings: owning any of these buildings disables this superweapon.")]
+		public readonly string[] NegBuildings = Array.Empty<string>();
+
+		[Desc("Ares SW.AuxPower: required excess power (positive: ExcessPower >= AuxPower; negative: ExcessPower <= -AuxPower). 0 disables check.")]
+		public readonly int AuxPower = 0;
+
 		public override object Create(ActorInitializer init) => new AresSuperweaponPower(init.Self, this);
 	}
 
@@ -143,6 +155,81 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			: base(self, info)
 		{
 			Info = info;
+		}
+
+		public override SupportPowerInstance CreateInstance(string key, SupportPowerManager manager)
+		{
+			return new AresSupportPowerInstance(key, Info, manager);
+		}
+
+		public bool AreAuxConditionsMet(Player owner)
+		{
+			if (owner == null)
+				return false;
+
+			var world = owner.World;
+			if (Info.AuxBuildings.Length > 0)
+			{
+				if (Info.AuxBuildingsRequireAll)
+				{
+					foreach (var req in Info.AuxBuildings)
+					{
+						var has = world.Actors.Any(a => a.Owner == owner && a.IsInWorld && !a.IsDead
+							&& a.Info.Name.Equals(req, StringComparison.OrdinalIgnoreCase));
+						if (!has)
+							return false;
+					}
+				}
+				else
+				{
+					var hasAny = false;
+					foreach (var req in Info.AuxBuildings)
+					{
+						if (world.Actors.Any(a => a.Owner == owner && a.IsInWorld && !a.IsDead
+							&& a.Info.Name.Equals(req, StringComparison.OrdinalIgnoreCase)))
+						{
+							hasAny = true;
+							break;
+						}
+					}
+
+					if (!hasAny)
+						return false;
+				}
+			}
+
+			if (Info.NegBuildings.Length > 0)
+			{
+				foreach (var neg in Info.NegBuildings)
+				{
+					if (world.Actors.Any(a => a.Owner == owner && a.IsInWorld && !a.IsDead
+						&& a.Info.Name.Equals(neg, StringComparison.OrdinalIgnoreCase)))
+						return false;
+				}
+			}
+
+			if (Info.AuxPower != 0)
+			{
+				var pm = owner.PlayerActor.TraitOrDefault<PowerManager>();
+				if (pm != null)
+				{
+					if (Info.AuxPower > 0 && pm.ExcessPower < Info.AuxPower)
+						return false;
+					if (Info.AuxPower < 0 && pm.ExcessPower > -Info.AuxPower)
+						return false;
+				}
+			}
+
+			return true;
+		}
+
+		public bool CanAfford(Player owner)
+		{
+			if (Info.MoneyAmount >= 0 || owner == null)
+				return true;
+
+			var resources = owner.PlayerActor.TraitOrDefault<PlayerResources>();
+			return resources == null || resources.Cash + resources.Resources >= -Info.MoneyAmount;
 		}
 
 		public bool IsTargetInhibited(World world, Player activator, WPos targetPos)
@@ -553,9 +640,14 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 
 				if (Info.Capture
 					&& victim.Owner.RelationshipWith(self.Owner) == PlayerRelationship.Enemy
-					&& victim.TraitOrDefault<Mobile>() != null)
+					&& victim.TraitOrDefault<Mobile>() != null
+					&& !victim.GetEnabledTargetTypes().Contains("ImmuneToPsionics"))
 				{
-					victim.ChangeOwner(self.Owner);
+					var mc = victim.TraitOrDefault<MindControllable>();
+					if (mc != null && !mc.IsTraitDisabled && !mc.IsTraitPaused)
+						mc.SetPermanentMindControl(victim, self.Owner);
+					else if (mc == null)
+						victim.ChangeOwner(self.Owner);
 				}
 				else if (Info.Damage > 0)
 				{
@@ -590,6 +682,57 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 
 				TrySpawnEffect(world, tower.CenterPosition, Info.Animation, Info.AnimationSequence, Info.AnimationPalette);
 			}
+		}
+	}
+
+	public sealed class AresSupportPowerInstance : SupportPowerInstance
+	{
+		readonly AresSuperweaponPowerInfo aresInfo;
+		bool basePrereqsAvailable = true;
+
+		public AresSupportPowerInstance(string key, AresSuperweaponPowerInfo info, SupportPowerManager manager)
+			: base(key, info, manager)
+		{
+			aresInfo = info;
+		}
+
+		public override void PrerequisitesAvailable(bool available)
+		{
+			basePrereqsAvailable = available;
+			base.PrerequisitesAvailable(available);
+		}
+
+		public override void Tick()
+		{
+			var owner = Manager.Self.Owner;
+			var samplePower = Instances.OfType<AresSuperweaponPower>().FirstOrDefault();
+			var auxOk = samplePower == null || samplePower.AreAuxConditionsMet(owner);
+			base.PrerequisitesAvailable(basePrereqsAvailable && auxOk);
+			base.Tick();
+		}
+
+		public override void Activate(Order order)
+		{
+			if (!Ready)
+				return;
+
+			var owner = Manager.Self.Owner;
+			var samplePower = Instances.OfType<AresSuperweaponPower>()
+				.FirstOrDefault(p => !p.IsTraitDisabled && !p.IsTraitPaused);
+			if (samplePower == null)
+				return;
+
+			if (!samplePower.AreAuxConditionsMet(owner))
+				return;
+
+			if (!samplePower.CanAfford(owner))
+				return;
+
+			if (order.Target.Type != TargetType.Invalid
+				&& samplePower.IsTargetInhibited(Manager.Self.World, owner, order.Target.CenterPosition))
+				return;
+
+			base.Activate(order);
 		}
 	}
 }

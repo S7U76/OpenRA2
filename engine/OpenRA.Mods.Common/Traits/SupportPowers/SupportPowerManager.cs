@@ -18,6 +18,16 @@ using OpenRA.Traits;
 
 namespace OpenRA.Mods.Common.Traits
 {
+	public interface ISupportPowerInhibitor
+	{
+		bool IsTargetInhibited(Player activator, WPos targetPos);
+	}
+
+	public interface ISupportPowerBlocker
+	{
+		bool IsSupportPowerBlocked();
+	}
+
 	[TraitLocation(SystemActors.Player)]
 	[Desc("Attach this to the player actor.")]
 	public class SupportPowerManagerInfo : TraitInfo, Requires<DeveloperModeInfo>, Requires<TechTreeInfo>
@@ -231,7 +241,9 @@ namespace OpenRA.Mods.Common.Traits
 			if (!instancesEnabled)
 				remainingSubTicks = TotalTicks * 100;
 
-			Active = !Disabled && Instances.Any(i => !i.IsTraitPaused);
+			Active = !Disabled && Instances.Any(i =>
+				!i.IsTraitPaused
+				&& !i.Self.TraitsImplementing<ISupportPowerBlocker>().Any(b => b.IsSupportPowerBlocked()));
 			if (!Active)
 				return;
 
@@ -279,7 +291,10 @@ namespace OpenRA.Mods.Common.Traits
 			if (!Ready)
 				return;
 
-			var power = Instances.Where(i => !i.IsTraitPaused && !i.IsTraitDisabled)
+			var power = Instances.Where(i =>
+					!i.IsTraitPaused
+					&& !i.IsTraitDisabled
+					&& !i.Self.TraitsImplementing<ISupportPowerBlocker>().Any(b => b.IsSupportPowerBlocked()))
 				.MinByOrDefault(a =>
 				{
 					if (a.Self.OccupiesSpace == null || order.Target.Type == TargetType.Invalid)
@@ -290,6 +305,16 @@ namespace OpenRA.Mods.Common.Traits
 
 			if (power == null)
 				return;
+
+			if (order.Target.Type != TargetType.Invalid)
+			{
+				var targetPos = order.Target.CenterPosition;
+				foreach (var inh in power.Self.World.ActorsWithTrait<ISupportPowerInhibitor>())
+				{
+					if (inh.Trait.IsTargetInhibited(power.Self.Owner, targetPos))
+						return;
+				}
+			}
 
 			// Note: order.Subject is the *player* actor
 			power.Activate(power.Self, order, Manager);

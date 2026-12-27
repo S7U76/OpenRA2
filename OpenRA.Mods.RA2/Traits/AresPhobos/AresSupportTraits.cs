@@ -146,7 +146,7 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		public override object Create(ActorInitializer init) => new AresInhibitor(init.Self, this);
 	}
 
-	public class AresInhibitor : ConditionalTrait<AresInhibitorInfo>
+	public class AresInhibitor : ConditionalTrait<AresInhibitorInfo>, ISupportPowerInhibitor
 	{
 		readonly Actor self;
 
@@ -160,6 +160,17 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			&& self.IsInWorld && !self.IsDead
 			&& Info.Range.Length > 0
 			&& !(self.TraitOrDefault<AresEmpDisable>()?.IsEmpDisabled ?? false);
+
+		bool ISupportPowerInhibitor.IsTargetInhibited(Player activator, WPos targetPos)
+		{
+			if (!IsInhibiting || activator == null)
+				return false;
+
+			if (self.Owner.RelationshipWith(activator) != PlayerRelationship.Enemy)
+				return false;
+
+			return (self.CenterPosition - targetPos).HorizontalLengthSquared <= Info.Range.LengthSquared;
+		}
 
 		public static bool IsInhibitedFor(World world, Player activator, WPos targetPos)
 		{

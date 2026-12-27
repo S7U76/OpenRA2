@@ -61,6 +61,24 @@ namespace OpenRA.Mods.Common.Traits
 		[Desc("Optional RA2/YR campaign tech level (1..10). -1 means unspecified.")]
 		public readonly int TechLevel = -1;
 
+		[Desc("Ares Factory.ExplicitOnly: actor IDs of factories explicitly required/allowed to produce this actor.")]
+		public readonly string[] ExplicitFactories = Array.Empty<string>();
+
+		[Desc("Ares BuildLimitGroup.Types: actor types sharing a combined build limit with this actor.")]
+		public readonly string[] BuildLimitGroupTypes = Array.Empty<string>();
+
+		[Desc("Ares BuildLimitGroup.Nums: build limit value(s) corresponding to BuildLimitGroupTypes (single value = shared sum cap; negative = mutual exclusion).")]
+		public readonly int[] BuildLimitGroupLimits = Array.Empty<int>();
+
+		[Desc("Ares BuildLimitGroup.Factor: weight of each actor toward BuildLimitGroup.")]
+		public readonly int BuildLimitGroupFactor = 1;
+
+		[Desc("Ares BuildLimitGroup.ContentIfAnyMatch: block if ANY individual entry in BuildLimitGroup reaches its limit.")]
+		public readonly bool BuildLimitGroupContentIfAnyMatch = false;
+
+		[Desc("Ares BuildLimitGroup.NotBuildableIfQueueMatch: include queued items across all player queues in BuildLimitGroup check.")]
+		public readonly bool BuildLimitGroupNotBuildableIfQueueMatch = true;
+
 		public static string GetInitialFaction(ActorInfo ai, string defaultFaction)
 		{
 			return ai.TraitInfoOrDefault<BuildableInfo>()?.ForceFaction ?? defaultFaction;

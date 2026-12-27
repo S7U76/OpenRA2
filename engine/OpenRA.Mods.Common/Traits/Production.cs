@@ -30,6 +30,9 @@ namespace OpenRA.Mods.Common.Traits
 		[Desc("e.g. Infantry, Vehicles, Aircraft, Buildings")]
 		public readonly string[] Produces = Array.Empty<string>();
 
+		[Desc("Ares Factory.ExplicitOnly: only produce actors that explicitly list this factory in Buildable.ExplicitFactories.")]
+		public readonly bool ExplicitOnly = false;
+
 		public override object Create(ActorInitializer init) { return new Production(init, this); }
 	}
 

@@ -29,6 +29,9 @@ namespace OpenRA.Mods.RA2.Traits
 		[Desc("Map player to transfer this actor to if the owner lost the game.")]
 		public readonly string FallbackOwner = "Creeps";
 
+		[Desc("Phobos MindControl.Size: capacity slots consumed when mind-controlled.")]
+		public readonly int Size = 1;
+
 		public override object Create(ActorInitializer init) { return new MindControllable(this); }
 	}
 
@@ -41,6 +44,8 @@ namespace OpenRA.Mods.RA2.Traits
 		int token = Actor.InvalidConditionToken;
 
 		public Actor Master { get; private set; }
+		public bool IsPermanent { get; private set; }
+		public int Size => Math.Max(1, info.Size);
 
 		public MindControllable(MindControllableInfo info)
 			: base(info)
@@ -50,9 +55,12 @@ namespace OpenRA.Mods.RA2.Traits
 
 		public void LinkMaster(Actor self, Actor master)
 		{
+			if (IsPermanent)
+				return;
+
 			self.CancelActivity();
 
-			if (Master == null)
+			if (Master == null && creatorOwner == null)
 				creatorOwner = self.Owner;
 
 			controlChanging = true;
@@ -91,18 +99,51 @@ namespace OpenRA.Mods.RA2.Traits
 				token = self.RevokeCondition(token);
 		}
 
-		public void RevokeMindControl(Actor self)
+		public void SetPermanentMindControl(Actor self, Player newOwner)
 		{
+			if (self == null || self.IsDead || newOwner == null)
+				return;
+
+			self.CancelActivity();
+			if (creatorOwner == null)
+				creatorOwner = self.Owner;
+
+			controlChanging = true;
+			UnlinkMaster(self, Master);
+			IsPermanent = true;
+			self.ChangeOwner(newOwner);
+
+			if (token == Actor.InvalidConditionToken && !string.IsNullOrEmpty(Info.Condition))
+				token = self.GrantCondition(Info.Condition);
+
+			self.World.AddFrameEndTask(_ => controlChanging = false);
+		}
+
+		public void RevokeMindControl(Actor self, bool forceRemovePermanent = false)
+		{
+			if (IsPermanent && !forceRemovePermanent)
+				return;
+
+			if (Master == null && !IsPermanent)
+				return;
+
 			self.CancelActivity();
 
 			controlChanging = true;
+			IsPermanent = false;
 
-			if (creatorOwner.WinState == WinState.Lost)
-				self.ChangeOwner(self.World.Players.First(p => p.InternalName == info.FallbackOwner));
-			else
-				self.ChangeOwner(creatorOwner);
+			if (creatorOwner != null)
+			{
+				if (creatorOwner.WinState == WinState.Lost)
+					self.ChangeOwner(self.World.Players.FirstOrDefault(p => p.InternalName == info.FallbackOwner) ?? creatorOwner);
+				else
+					self.ChangeOwner(creatorOwner);
+			}
 
 			UnlinkMaster(self, Master);
+
+			if (token != Actor.InvalidConditionToken)
+				token = self.RevokeCondition(token);
 
 			if (info.RevokeControlSounds.Length != 0)
 				Game.Sound.Play(SoundType.World, info.RevokeControlSounds.Random(self.World.SharedRandom), self.CenterPosition);

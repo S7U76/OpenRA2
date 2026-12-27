@@ -16,6 +16,7 @@ using OpenRA.Mods.Cnc.Traits;
 using OpenRA.Mods.Common;
 using OpenRA.Mods.Common.Traits;
 using OpenRA.Mods.RA2.Traits;
+using OpenRA.Mods.RA2.Traits.AresPhobos;
 using OpenRA.Traits;
 
 namespace OpenRA.Mods.RA2.AI
@@ -787,6 +788,10 @@ namespace OpenRA.Mods.RA2.AI
 
 			if (info.HasTraitInfo<TransformsInfo>())
 				return "DeployTransform";
+
+			var convInfo = info.TraitInfoOrDefault<AresConvertsToInfo>();
+			if (convInfo != null && (!string.IsNullOrWhiteSpace(convInfo.ConvertOnScript) || !string.IsNullOrWhiteSpace(convInfo.ConvertOnDeploy)))
+				return AresConvertsTo.DeployOrderName;
 
 			if (info.HasTraitInfo<GrantConditionOnDeployInfo>())
 				return "GrantConditionOnDeploy";

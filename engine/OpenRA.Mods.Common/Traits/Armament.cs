@@ -17,6 +17,11 @@ using OpenRA.Traits;
 
 namespace OpenRA.Mods.Common.Traits
 {
+	public interface IWeaponDisableModifier
+	{
+		bool IsWeaponDisabled();
+	}
+
 	public class Barrel
 	{
 		public WVec Offset;
@@ -120,6 +125,7 @@ namespace OpenRA.Mods.Common.Traits
 		IReloadModifier[] reloadModifiers;
 		IFirepowerModifier[] damageModifiers;
 		IInaccuracyModifier[] inaccuracyModifiers;
+		IWeaponDisableModifier[] weaponDisableModifiers;
 
 		int ticksSinceLastShot;
 		int currentBarrel;
@@ -181,6 +187,7 @@ namespace OpenRA.Mods.Common.Traits
 			reloadModifiers = self.TraitsImplementing<IReloadModifier>().ToArray();
 			damageModifiers = self.TraitsImplementing<IFirepowerModifier>().ToArray();
 			inaccuracyModifiers = self.TraitsImplementing<IInaccuracyModifier>().ToArray();
+			weaponDisableModifiers = self.TraitsImplementing<IWeaponDisableModifier>().ToArray();
 
 			base.Created(self);
 			UpdateCondition(self);
@@ -286,7 +293,14 @@ namespace OpenRA.Mods.Common.Traits
 			if (IsReloading || IsTraitPaused)
 				return false;
 
-			if (turret != null && !turret.HasAchievedDesiredFacing)
+			if (weaponDisableModifiers != null)
+			{
+				for (var i = 0; i < weaponDisableModifiers.Length; i++)
+					if (weaponDisableModifiers[i].IsWeaponDisabled())
+						return false;
+			}
+
+			if (turret != null && !Weapon.OmniFire && !turret.HasAchievedDesiredFacing)
 				return false;
 
 			if ((!target.IsInRange(self.CenterPosition, MaxRange()))
@@ -416,6 +430,9 @@ namespace OpenRA.Mods.Common.Traits
 
 					FireDelay = (int)a;
 				}
+
+				if (Weapon.ReloadDelayRandom is { Length: > 0 })
+					FireDelay = Math.Max(1, FireDelay + Util.RandomInRange(self.World.SharedRandom, Weapon.ReloadDelayRandom));
 
 				Burst = Weapon.Burst;
 

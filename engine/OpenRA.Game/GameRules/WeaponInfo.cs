@@ -96,6 +96,12 @@ namespace OpenRA.GameRules
 		[Desc("Delay in ticks between reloading ammo magazines.")]
 		public readonly int ReloadDelay = 1;
 
+		[Desc("Optional random delay range (min, max ticks) added to ReloadDelay after each burst (Phobos ROF.RandomDelay).")]
+		public readonly int[] ReloadDelayRandom = null;
+
+		[Desc("Allow firing in any direction without waiting for body or turret alignment (Phobos OmniFire).")]
+		public readonly bool OmniFire = false;
+
 		[Desc("Number of shots in a single ammo magazine.")]
 		public readonly int Burst = 1;
 

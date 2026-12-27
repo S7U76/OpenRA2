@@ -12,10 +12,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using OpenRA.Effects;
 using OpenRA.GameRules;
 using OpenRA.Graphics;
 using OpenRA.Mods.Common;
+using OpenRA.Mods.Common.Orders;
 using OpenRA.Mods.Common.Traits;
 using OpenRA.Mods.Common.Warheads;
 using OpenRA.Primitives;
@@ -303,8 +305,12 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 				{
 					victim.World.AddFrameEndTask(w =>
 					{
-						if (victim.IsDead || firedBy.IsDead)
+						if (victim.IsDead || !victim.IsInWorld || firedBy.IsDead || !firedBy.IsInWorld)
 							return;
+
+						if (!cargo.HasSpace(passenger.Info.Weight))
+							return;
+
 						w.Remove(victim);
 						victim.ChangeOwner(firedBy.Owner);
 						cargo.Load(firedBy, victim);
@@ -371,25 +377,78 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		}
 	}
 
-	[Desc("Ares ReverseEngineersVictims=yes trait: killing an enemy unit unlocks 'reverse.<actorName>' prerequisite for the attacker's player.")]
+	[Desc("Ares ReverseEngineersVictims=yes trait: killing an enemy unit unlocks 'reverse.<actorName>' prerequisite persistently for the attacker's player.")]
 	public class AresReverseEngineerInfo : TraitInfo
 	{
 		[Desc("Prefix for granted tech-tree prerequisites (default 'reverse.').")]
 		public readonly string PrerequisitePrefix = "reverse.";
 
-		public override object Create(ActorInitializer init) => new AresReverseEngineer(this);
+		public override object Create(ActorInitializer init) => new AresReverseEngineer(init.Self, this);
+	}
+
+	[TraitLocation(SystemActors.Player)]
+	[Desc("Player-level persistent prerequisite store for Ares ReverseEngineersVictims.")]
+	public class AresReverseEngineerStoreInfo : TraitInfo
+	{
+		public override object Create(ActorInitializer init) => new AresReverseEngineerStore(init.Self);
+	}
+
+	public class AresReverseEngineerStore : ITechTreePrerequisite
+	{
+		static readonly ConditionalWeakTable<World, Dictionary<Player, HashSet<string>>> WorldUnlocked = new();
+
+		readonly Actor self;
+		readonly HashSet<string> unlocked;
+
+		public IEnumerable<string> ProvidesPrerequisites => unlocked;
+
+		public AresReverseEngineerStore(Actor self)
+		{
+			this.self = self;
+			unlocked = GetOrCreateSet(self.World, self.Owner);
+		}
+
+		internal static HashSet<string> GetOrCreateSet(World world, Player owner)
+		{
+			if (world == null || owner == null)
+				return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+			var byPlayer = WorldUnlocked.GetOrCreateValue(world);
+			if (!byPlayer.TryGetValue(owner, out var set))
+			{
+				set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+				byPlayer[owner] = set;
+			}
+
+			return set;
+		}
+
+		public bool Unlock(string prereq)
+		{
+			if (string.IsNullOrWhiteSpace(prereq))
+				return false;
+
+			if (unlocked.Add(prereq))
+			{
+				self.Owner?.PlayerActor?.TraitOrDefault<TechTree>()?.ActorChanged(self);
+				return true;
+			}
+
+			return false;
+		}
 	}
 
 	public class AresReverseEngineer : INotifyAppliedDamage, ITechTreePrerequisite
 	{
 		readonly AresReverseEngineerInfo info;
-		readonly HashSet<string> unlocked = new(StringComparer.OrdinalIgnoreCase);
+		readonly HashSet<string> unlocked;
 
 		public IEnumerable<string> ProvidesPrerequisites => unlocked;
 
-		public AresReverseEngineer(AresReverseEngineerInfo info)
+		public AresReverseEngineer(Actor self, AresReverseEngineerInfo info)
 		{
 			this.info = info;
+			unlocked = AresReverseEngineerStore.GetOrCreateSet(self?.World, self?.Owner);
 		}
 
 		public void RecordVictim(Actor self, string victimActorName)
@@ -398,6 +457,13 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 				return;
 
 			var prereq = info.PrerequisitePrefix + victimActorName.Trim().ToLowerInvariant();
+			var store = self.Owner?.PlayerActor?.TraitOrDefault<AresReverseEngineerStore>();
+			if (store != null)
+			{
+				store.Unlock(prereq);
+				return;
+			}
+
 			if (unlocked.Add(prereq))
 				self.Owner?.PlayerActor?.TraitOrDefault<TechTree>()?.ActorChanged(self);
 		}
@@ -412,7 +478,7 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		}
 	}
 
-	[Desc("Ares ConvertsTo / Convert.* trait: transforms an actor into another actor type on water/land transition or damage threshold.")]
+	[Desc("Ares ConvertsTo / Convert.* trait: transforms an actor into another actor type on water/land transition, damage threshold, deploy order, or script command.")]
 	public class AresConvertsToInfo : ConditionalTraitInfo
 	{
 		[Desc("Actor ID to convert into when entering water (Convert.Water).")]
@@ -427,11 +493,29 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		[Desc("HP percentage threshold (1..100) for ConvertOnDamage.")]
 		public readonly int DamageThresholdPercent = 50;
 
+		[Desc("Actor ID to convert into when given a Deploy order (Convert.Deploy).")]
+		public readonly string ConvertOnDeploy = null;
+
+		[Desc("Actor ID to convert into when triggered by an AI/campaign script action (Convert.Script).")]
+		public readonly string ConvertOnScript = null;
+
+		[Desc("Optional sound played when converting on deploy.")]
+		public readonly string DeploySound = null;
+
+		[CursorReference]
+		[Desc("Cursor shown when hovering over self to trigger Convert.Deploy.")]
+		public readonly string DeployCursor = "deploy";
+
+		[VoiceReference]
+		public readonly string Voice = "Action";
+
 		public override object Create(ActorInitializer init) => new AresConvertsTo(init.Self, this);
 	}
 
-	public class AresConvertsTo : ConditionalTrait<AresConvertsToInfo>, ITick, INotifyDamage
+	public class AresConvertsTo : ConditionalTrait<AresConvertsToInfo>, ITick, INotifyDamage, IIssueOrder, IResolveOrder, IIssueDeployOrder, IOrderVoice
 	{
+		public const string DeployOrderName = "AresConvertDeploy";
+
 		readonly Actor self;
 		bool converting;
 
@@ -439,6 +523,16 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			: base(info)
 		{
 			this.self = self;
+		}
+
+		public bool CanDeployConvert => !converting && !IsTraitDisabled
+			&& !string.IsNullOrWhiteSpace(Info.ConvertOnDeploy)
+			&& !(self.TraitOrDefault<AresEmpDisable>()?.IsEmpDisabled ?? false);
+
+		public bool TriggerScriptConvert()
+		{
+			var target = !string.IsNullOrWhiteSpace(Info.ConvertOnScript) ? Info.ConvertOnScript : Info.ConvertOnDeploy;
+			return TriggerConvert(target);
 		}
 
 		public bool TriggerConvert(string targetActorType)
@@ -462,20 +556,88 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 
 			self.World.AddFrameEndTask(w =>
 			{
-				if (self.IsDead)
+				if (self.IsDead || self.Disposed)
 					return;
 
-				self.Dispose();
-				w.CreateActor(norm, new TypeDictionary
+				foreach (var nt in self.TraitsImplementing<INotifyTransform>())
+					nt.BeforeTransform(self);
+
+				var init = new TypeDictionary
 				{
 					new OwnerInit(owner),
 					new LocationInit(cell),
 					new FacingInit(facing),
 					new HealthInit(hpPct)
-				});
+				};
+
+				foreach (var modifier in self.TraitsImplementing<ITransformActorInitModifier>())
+					modifier.ModifyTransformActorInit(self, init);
+
+				var selected = w.Selection.Contains(self);
+				var controlGroup = w.ControlGroups.GetControlGroupForActor(self);
+
+				foreach (var nt in self.TraitsImplementing<INotifyTransform>())
+					nt.OnTransform(self);
+
+				self.Dispose();
+				var created = w.CreateActor(norm, init);
+				self.ReplacedByActor = created;
+
+				if (!string.IsNullOrEmpty(Info.DeploySound))
+					Game.Sound.Play(SoundType.World, Info.DeploySound, created.CenterPosition);
+
+				foreach (var nt in self.TraitsImplementing<INotifyTransform>())
+					nt.AfterTransform(created);
+
+				if (selected)
+					w.Selection.Add(created);
+				if (controlGroup.HasValue)
+					w.ControlGroups.AddToControlGroup(created, controlGroup.Value);
 			});
 
 			return true;
+		}
+
+		IEnumerable<IOrderTargeter> IIssueOrder.Orders
+		{
+			get
+			{
+				if (!IsTraitDisabled && !string.IsNullOrWhiteSpace(Info.ConvertOnDeploy))
+					yield return new DeployOrderTargeter(DeployOrderName, 5, () => CanDeployConvert ? Info.DeployCursor : "deploy-blocked");
+			}
+		}
+
+		Order IIssueOrder.IssueOrder(Actor self, IOrderTargeter order, in Target target, bool queued)
+		{
+			if (order.OrderID == DeployOrderName)
+				return new Order(order.OrderID, self, queued);
+
+			return null;
+		}
+
+		Order IIssueDeployOrder.IssueDeployOrder(Actor self, bool queued)
+		{
+			return !IsTraitDisabled && !string.IsNullOrWhiteSpace(Info.ConvertOnDeploy)
+				? new Order(DeployOrderName, self, queued)
+				: null;
+		}
+
+		bool IIssueDeployOrder.CanIssueDeployOrder(Actor self, bool queued) => CanDeployConvert;
+
+		void IResolveOrder.ResolveOrder(Actor self, Order order)
+		{
+			if (order.OrderString == DeployOrderName)
+			{
+				if (CanDeployConvert)
+					TriggerConvert(Info.ConvertOnDeploy);
+				else if (!string.IsNullOrWhiteSpace(Info.ConvertOnScript))
+					TriggerConvert(Info.ConvertOnScript);
+			}
+		}
+
+		string IOrderVoice.VoicePhraseForOrder(Actor self, Order order)
+		{
+			return order.OrderString == DeployOrderName ? Info.Voice : null;
 		}
 
 		void INotifyDamage.Damaged(Actor self, AttackInfo e)

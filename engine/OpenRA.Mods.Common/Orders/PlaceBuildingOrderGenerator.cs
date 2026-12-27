@@ -234,10 +234,16 @@ namespace OpenRA.Mods.Common.Orders
 
 		bool AcceptsPlug(CPos cell, PlugInfo plug)
 		{
+			var owner = Queue.Actor.Owner;
 			foreach (var a in world.ActorMap.GetActorsAt(cell))
+			{
+				if (a.Owner != owner || a.IsDead)
+					continue;
+
 				foreach (var p in a.TraitsImplementing<Pluggable>())
 					if (p.AcceptsPlug(plug.Type))
 						return true;
+			}
 
 			return false;
 		}
