@@ -408,5 +408,149 @@ Verses=100%,100%,100%,100%,100%,100%,100%,100%,100%,100%,100%
 			var radarSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Widgets", "Logic", "RA2RadarDisplayLogic.cs"));
 			Assert.That(radarSrc, Does.Contain("AresRadarJammer.IsRadarJammedAt"));
 		}
+
+		[Test]
+		public void MentalOmegaOverlayFixesPreventDuplicateSuperweaponsAndPlugOrArmorCrashes()
+		{
+			const string Ini = """
+[General]
+Name=MentalOmegaRegression
+
+[ArmorTypes]
+f_heavy=heavy
+f_super=f_heavy
+wood_b=wood
+0%=concrete
+
+[GenericPrerequisites]
+ANYPLUG=YAGVLT,YAPVLT
+FOETECH=FACYBR_B
+
+[BuildingTypes]
+0=YATECH
+1=YAGVLT
+2=FABARR
+3=FABARR_B
+
+[SuperWeaponTypes]
+0=KineticBarrierSpecial
+1=ChronoWarpSpecial
+
+[KineticBarrierSpecial]
+UIName=Name:KineticBarrier
+Name=Kinetic Barrier
+RechargeTime=5
+Type=Protect
+Range=3
+
+[ChronoWarpSpecial]
+Name=ChronoWarp
+Type=ChronoWarp
+SidebarImage=XXXXICON
+
+[YATECH]
+Name=Epsilon Tech
+Strength=1000
+Armor=wood_b
+Cost=2000
+TechLevel=5
+Owner=PsiCorps
+Prerequisite=YACNST
+
+[YAGVLT]
+Name=Tech Expansion
+Strength=500
+Armor=wood_b
+Cost=1500
+TechLevel=5
+PowersUpBuilding=YATECH
+PowersUpToLevel=-1
+SuperWeapon=KineticBarrierSpecial
+Power=-100
+
+[FABARR]
+Name=Foehn Barracks
+Strength=950
+Armor=wood_b
+Cost=600
+TechLevel=1
+
+[FABARR_B]
+Name=Knightfall Upgrade
+Strength=500
+Armor=f_super
+Cost=1500
+TechLevel=5
+PowersUpBuilding=FABARR
+PowersUpToLevel=-1
+Primary=NotAKnightfall
+
+[NotAKnightfall]
+Damage=10
+ROF=30
+Range=5
+Warhead=TestWH
+
+[TestWH]
+Verses=100%,100%,100%,100%,100%,100%,100%,100%,100%,100%,100%
+
+[V3]
+Spawns=V3ROCKET
+SpawnsNumber=1
+""";
+			var doc = MprIniReader.Parse(Ini);
+			var weaponNodes = new List<MiniYamlNode>();
+			var emittedWeapons = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+			// 1. Dummy ChronoWarp / XXXXICON helper SWs must never be emitted
+			var dummyTraits = new List<MiniYamlNode>();
+			var dummySec = MprIniReader.Parse("[GADUMY]\nSuperWeapon=ChronoWarpSpecial\n").GetSectionOrNull("GADUMY");
+			RA2AresPhobosCompiler.AppendActorAresPhobosTraits("gadumy", dummySec, doc, null, dummyTraits, weaponNodes, emittedWeapons);
+			Assert.That(dummyTraits.Any(t => t.Key.StartsWith("AresSuperweaponPower", StringComparison.OrdinalIgnoreCase)), Is.False);
+
+			// 2. Known base Overlay spawners (v3) must NOT have CarrierParent injected; new spawners MUST include Palette: pips
+			var v3OverlayTraits = new List<MiniYamlNode>();
+			RA2AresPhobosCompiler.AppendActorAresPhobosTraits("v3", doc.GetSectionOrNull("V3"), doc, null, v3OverlayTraits, weaponNodes, emittedWeapons, isKnownBaseOverlay: true);
+			Assert.That(v3OverlayTraits.Any(t => t.Key == "CarrierParent"), Is.False);
+
+			var newCarrierTraits = new List<MiniYamlNode>();
+			RA2AresPhobosCompiler.AppendActorAresPhobosTraits("customv3", doc.GetSectionOrNull("V3"), doc, null, newCarrierTraits, weaponNodes, emittedWeapons, isKnownBaseOverlay: false);
+			var pipsNode = newCarrierTraits.FirstOrDefault(t => t.Key == "WithCarrierParentPipsDecoration");
+			Assert.That(pipsNode, Is.Not.Null);
+			Assert.That(pipsNode.Value.ToDictionary()["Palette"].Value, Is.EqualTo("pips"));
+
+			// 3. EmitBuildingUpgrades must use Dictionary child node for Pluggable.Requirements, normalize PowersUpToLevel=-1 -> 1,
+			//    and forward both GenericPrerequisites (ANYPLUG) and plug SuperWeapon (KineticBarrierSpecial) onto host!
+			var actorNodes = new List<MiniYamlNode>
+			{
+				new("yatech", new MiniYaml("", new List<MiniYamlNode>())),
+				new("yagvlt", new MiniYaml("", new List<MiniYamlNode>())),
+				new("fabarr", new MiniYaml("", new List<MiniYamlNode>())),
+				new("fabarr_b", new MiniYaml("", new List<MiniYamlNode>()))
+			};
+			var genProviders = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
+			{
+				["yagvlt"] = new() { "genprereq.anyplug" }
+			};
+			RA2AresPhobosCompiler.EmitBuildingUpgrades(
+				doc, actorNodes, new[] { "YATECH", "YAGVLT", "FABARR", "FABARR_B" },
+				genProviders, null, weaponNodes, emittedWeapons);
+
+			var yatechNode = actorNodes.First(n => n.Key == "yatech");
+			var pluggable = yatechNode.Value.Nodes.FirstOrDefault(n => n.Key == "Pluggable@yagvlt_1");
+			Assert.That(pluggable, Is.Not.Null);
+			var reqNode = pluggable.Value.Nodes.FirstOrDefault(n => n.Key == "Requirements");
+			Assert.That(reqNode, Is.Not.Null);
+			Assert.That(reqNode.Value.Value, Is.Empty);
+			Assert.That(reqNode.Value.Nodes.Any(c => c.Key == "yagvlt" && c.Value.Value == "!plug_yagvlt_1"), Is.True);
+			Assert.That(yatechNode.Value.Nodes.Any(n => n.Key == "ProvidesPrerequisite@upg_yagvlt_genprereq_anyplug"), Is.True);
+			Assert.That(yatechNode.Value.Nodes.Any(n => n.Key == "AresSuperweaponPower@KineticBarrierSpecial"), Is.True);
+
+			// 4. RocketeerTargetRules.ResolveArmorIndex must gracefully resolve custom mod armors without throwing
+			Assert.That(RocketeerTargetRules.ResolveArmorIndex("drone"), Is.EqualTo(3));
+			Assert.That(RocketeerTargetRules.ResolveArmorIndex("f_heavy"), Is.EqualTo(5));
+			Assert.That(RocketeerTargetRules.ResolveArmorIndex("wood_b"), Is.EqualTo(6));
+			Assert.That(RocketeerTargetRules.ResolveArmorIndex("unknown_custom_armor"), Is.EqualTo(0));
+		}
 	}
 }
