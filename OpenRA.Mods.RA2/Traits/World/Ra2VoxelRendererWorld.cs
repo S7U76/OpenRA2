@@ -31,8 +31,8 @@ namespace OpenRA.Mods.RA2.Traits
 		[Desc("Prefer loading VXL/HVA files from mounted .mix archives over loose mod overrides (avoids pre-darkened OpenRA VXL edits).")]
 		public readonly bool PreferOriginalMix = true;
 
-		[Desc("Atlas sheet size for cached indexed voxel sprites (512 keeps per-frame GPU texture re-uploads 16x lighter when new tanks spawn).")]
-		public readonly int SheetSize = 512;
+		[Desc("Atlas sheet size for cached indexed voxel sprites (1024 cuts sheet overflows 4x while keeping GPU uploads compact).")]
+		public readonly int SheetSize = 1024;
 
 		public override object Create(ActorInitializer init) => new Ra2VoxelRendererWorld(init.World, this);
 	}
@@ -221,7 +221,8 @@ namespace OpenRA.Mods.RA2.Traits
 			byte rampIndex,
 			bool isShadow,
 			WAngle pitch = default,
-			WAngle roll = default)
+			WAngle roll = default,
+			float3 pitchPivot = default)
 		{
 			if (disposed || string.IsNullOrEmpty(modelName))
 				return null;
@@ -251,7 +252,17 @@ namespace OpenRA.Mods.RA2.Traits
 			var yaw = Ra2VoxelMath.FacingIndexToRa2YawRadians(facingIndex, clampedFacings);
 			var rotMat = Ra2Matrix3D.CreateRotationZ(yaw);
 			if (pitchKey != 0)
-				rotMat = Ra2Matrix3D.Multiply(rotMat, Ra2Matrix3D.CreateRotationY(-pitchKey * (MathF.PI / 16f)));
+			{
+				var pitchRot = Ra2Matrix3D.CreateRotationY(-pitchKey * (MathF.PI / 16f));
+				if (pitchPivot.X != 0f || pitchPivot.Y != 0f || pitchPivot.Z != 0f)
+				{
+					pitchRot = Ra2Matrix3D.Multiply(
+						Ra2Matrix3D.CreateTranslation(pitchPivot.X, pitchPivot.Y, pitchPivot.Z),
+						Ra2Matrix3D.Multiply(pitchRot, Ra2Matrix3D.CreateTranslation(-pitchPivot.X, -pitchPivot.Y, -pitchPivot.Z)));
+				}
+
+				rotMat = Ra2Matrix3D.Multiply(rotMat, pitchRot);
+			}
 			if (rollKey != 0)
 				rotMat = Ra2Matrix3D.Multiply(rotMat, Ra2Matrix3D.CreateRotationX(rollKey * (MathF.PI / 16f)));
 

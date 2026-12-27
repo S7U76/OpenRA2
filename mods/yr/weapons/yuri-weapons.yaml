@@ -140,7 +140,7 @@ YrGattlingGround:
 	BurstDelays: 4
 	Range: 6c0
 	ValidTargets: Ground, Water
-	Report: vgatlo1a.wav, vgatlo2a.wav, vgatlo2b.wav, vgatlo2c.wav
+	Report: vgatlo1a.wav, vgatlo2a.wav, vgatlo2b.wav, vgatlo2c.wav, vgatlo3a.wav
 	Warhead@1Dam: SpreadDamage
 		Spread: 128
 		Damage: 25
@@ -158,6 +158,40 @@ YrGattlingGround:
 			Rocket: 50
 		DamageTypes: Prone50Percent, TriggerProne, BulletDeath
 
+YrGattlingGround2:
+	Inherits: YrGattlingGround
+	Report: vgatlo4a.wav, vgatlo5a.wav, vgatlo5b.wav, vgatlo6a.wav
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			None: 100
+			Flak: 80
+			Plate: 80
+			Light: 50
+			Medium: 25
+			Heavy: 25
+			Wood: 75
+			Steel: 50
+			Concrete: 25
+			Drone: 100
+			Rocket: 100
+
+YrGattlingGround3:
+	Inherits: YrGattlingGround2
+	Report: vgatlo7a.wav, vgatlo8a.wav, vgatlo8b.wav, vgatlo9a.wav
+	Warhead@1Dam: SpreadDamage
+		Versus:
+			None: 100
+			Flak: 100
+			Plate: 100
+			Light: 60
+			Medium: 40
+			Heavy: 40
+			Wood: 75
+			Steel: 50
+			Concrete: 25
+			Drone: 100
+			Rocket: 100
+
 YrGattlingAir:
 	Inherits: YrGattlingGround
 	Range: 8c0
@@ -171,12 +205,28 @@ YrGattlingAir:
 		Explosions: piffpiff
 		ValidTargets: Ground, Water, Air
 
+YrGattlingAir2:
+	Inherits: YrGattlingAir
+	Report: vgatlo4a.wav, vgatlo5a.wav, vgatlo5b.wav, vgatlo6a.wav
+
+YrGattlingAir3:
+	Inherits: YrGattlingAir
+	Report: vgatlo7a.wav, vgatlo8a.wav, vgatlo8b.wav, vgatlo9a.wav
+
 YrGattlingCannonAir:
 	Inherits: YrGattlingAir
 	Range: 12c0
 	Warhead@1Dam: SpreadDamage
 		Damage: 30
 		ValidTargets: Air
+
+YrGattlingCannonAir2:
+	Inherits: YrGattlingCannonAir
+	Report: vgatlo4a.wav, vgatlo5a.wav, vgatlo5b.wav, vgatlo6a.wav
+
+YrGattlingCannonAir3:
+	Inherits: YrGattlingCannonAir
+	Report: vgatlo7a.wav, vgatlo8a.wav, vgatlo8b.wav, vgatlo9a.wav
 
 YrChaosGas:
 	ReloadDelay: 45

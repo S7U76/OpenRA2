@@ -19,6 +19,16 @@ ytnk:
 	muzzle:
 		Offset: 0, 0, 24
 		ZOffset: 512
+	muzzle-stage2:
+		Filename: gunfire.shp
+		Length: *
+		Offset: 0, 0, 24
+		ZOffset: 512
+	muzzle-stage3:
+		Filename: vtmuzzle.shp
+		Length: *
+		Offset: 0, 0, 24
+		ZOffset: 512
 	icon:
 		Filename: ytnkicon.shp
 

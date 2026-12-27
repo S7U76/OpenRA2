@@ -63,6 +63,12 @@ namespace OpenRA.Mods.RA2.Traits.Render
 		[Desc("Animate multi-frame turret HVA (e.g. spinning Gattling barrels) while firing.")]
 		public readonly bool AnimateTurretWhileFiring = false;
 
+		[Desc("Tilt the voxel turret upward when aiming at airborne targets (e.g. Yuri Gattling Cannon AA pitch).")]
+		public readonly bool AimTurretPitch = false;
+
+		[Desc("3D voxel-space pivot (X, Y, Z) around which turret pitch rotates so elevated turrets tilt cleanly on their pedestal.")]
+		public readonly float3 TurretPitchPivot = float3.Zero;
+
 		[Desc("Number of quantized facings on flat ground (32 = stock RA2, 64 = extra smooth).")]
 		public readonly int Facings = 64;
 
@@ -262,11 +268,13 @@ namespace OpenRA.Mods.RA2.Traits.Render
 		IFacing facing;
 		Mobile mobile;
 		Turreted turret;
+		AttackTurreted attackTurreted;
 		Aircraft aircraft;
 		Ra2SquidParasiteVictim squidVictim;
 		Armament[] armaments;
 		IReloadModifier[] reloadModifiers;
 		YrGattling yrGattling;
+		Ra2DefenseAim turretAim;
 		string cachedPaletteName;
 		PaletteReference cachedPalette;
 		bool isDocked;
@@ -302,7 +310,13 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			if (Info.AnimateTurretWhileFiring)
 				yrGattling = self.TraitOrDefault<YrGattling>();
 
-			if (Info.AnimateInAir || armaments != null || Info.AnimateTurretWhileFiring)
+			if (Info.AimTurretPitch)
+			{
+				attackTurreted = self.TraitOrDefault<AttackTurreted>();
+				turretAim = new Ra2DefenseAim();
+			}
+
+			if (Info.AnimateInAir || armaments != null || Info.AnimateTurretWhileFiring || Info.AimTurretPitch)
 				self.World.AddActiveTick(self, this);
 		}
 
@@ -377,6 +391,26 @@ namespace OpenRA.Mods.RA2.Traits.Render
 					turretAnimTick = 0;
 					turretAnimFrame = 0;
 				}
+			}
+
+			if (Info.AimTurretPitch && turretAim != null)
+			{
+				var desiredPitch = 16384;
+				if (attackTurreted != null && attackTurreted.IsAiming && !attackTurreted.IsTraitPaused)
+				{
+					var target = attackTurreted.RequestedTarget.IsValidFor(self)
+						? attackTurreted.RequestedTarget
+						: attackTurreted.OpportunityTarget;
+					if (target.IsValidFor(self))
+					{
+						var origin = self.CenterPosition + (turret != null ? turret.Position(self) : WVec.Zero);
+						var delta = attackTurreted.GetTargetPosition(origin, target) - origin;
+						if (delta.Z > 128)
+							desiredPitch = Ra2DefenseAim.AntiAirPitch(delta.X / 4, delta.Y / 4, delta.Z / 4);
+					}
+				}
+
+				turretAim.Aim(desiredPitch, self.World.WorldTick);
 			}
 		}
 
@@ -472,6 +506,13 @@ namespace OpenRA.Mods.RA2.Traits.Render
 				turretFacing = new WAngle((int)spinAngle & 1023);
 			}
 			var pitch = Info.UseActorPitchRoll ? self.Orientation.Pitch : WAngle.Zero;
+			var turretPitch = pitch;
+			if (Info.AimTurretPitch && turretAim != null)
+			{
+				var elevRa2 = 16384 - turretAim.Current(self.World.WorldTick);
+				turretPitch = new WAngle(Math.Clamp(elevRa2 / 64, 0, 192));
+			}
+
 			var roll = (Info.UseActorPitchRoll ? self.Orientation.Roll : WAngle.Zero) + (squidVictim?.CurrentRoll ?? WAngle.Zero);
 			var palette = GetPalette(self, wr);
 			if (Info.SkipBody && turret != null)
@@ -479,7 +520,7 @@ namespace OpenRA.Mods.RA2.Traits.Render
 
 			return BuildRenderables(
 				rendererWorld, Info, CurrentBodyName, CurrentTurretName, animFrame,
-				pos, groundPos, height, bodyFacing, turretFacing, rampIndex, pitch, roll, palette, turretAnimFrame);
+				pos, groundPos, height, bodyFacing, turretFacing, rampIndex, pitch, roll, palette, turretAnimFrame, turretPitch);
 		}
 
 		IEnumerable<Rectangle> IRender.ScreenBounds(Actor self, WorldRenderer wr)
@@ -559,7 +600,8 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			WAngle pitch,
 			WAngle roll,
 			PaletteReference palette,
-			int turretFrame = 0)
+			int turretFrame = 0,
+			WAngle? turretPitchOverride = null)
 		{
 			var facings = rampIndex == 0 ? info.Facings : info.RampFacings;
 			var visualOffset = info.VisualOffset;
@@ -580,7 +622,7 @@ namespace OpenRA.Mods.RA2.Traits.Render
 					shadowSprite = WithOffset(shadowSprite, visualOffset, groundDepth - 0.5f);
 					yield return new SpriteRenderable(
 						shadowSprite, groundPos, WVec.Zero, info.ZOffset - 4, palette,
-						1f, 1f, float3.Ones, TintModifiers.IgnoreWorldTint, false);
+						1f, 1f, float3.Ones, TintModifiers.IgnoreWorldTint, true);
 				}
 			}
 
@@ -602,11 +644,12 @@ namespace OpenRA.Mods.RA2.Traits.Render
 				+ Ra2VoxelMath.ProjectTurretOffsetPx(info.TurretPivotOffset, turretFacing, rampIndex);
 			var barrelOverTurret = Ra2VoxelMath.DrawBarrelOverTurret(turretFacing);
 
+			var effectiveTurretPitch = turretPitchOverride ?? pitch;
 			var turretSprite = hasTurret
-				? rendererWorld.GetSprite(turretName, turretFrame, turretFacing, facings, rampIndex, false, pitch, roll)
+				? rendererWorld.GetSprite(turretName, turretFrame, turretFacing, facings, rampIndex, false, effectiveTurretPitch, roll, info.TurretPitchPivot)
 				: null;
 			var barrelSprite = hasBarrel
-				? rendererWorld.GetSprite(info.Barrel, turretFrame, turretFacing, facings, rampIndex, false, pitch, roll)
+				? rendererWorld.GetSprite(info.Barrel, turretFrame, turretFacing, facings, rampIndex, false, effectiveTurretPitch, roll, info.TurretPitchPivot)
 				: null;
 
 			if (barrelOverTurret)

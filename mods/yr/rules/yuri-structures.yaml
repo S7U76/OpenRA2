@@ -658,29 +658,59 @@ yaggun:
 		Turret: yaggun
 		TurretPivotOffset: -56
 		AnimateTurretWhileFiring: true
+		AimTurretPitch: true
+		TurretPitchPivot: 10, 0, 26.65
 		Facings: 32
 		ShowShadow: false
 		ZOffset: 256
 		DepthOffset: 40
-		VisualOffset: 0, 5
 		RequiresCondition: !build-incomplete
 	AttackTurreted:
 		Voice: Attack
 		PauseOnCondition: power-outage
 		RequiresCondition: !build-incomplete
 	Armament@primary:
+		Name: primary
 		Weapon: YrGattlingGround
 		LocalOffset: 700,240,860, 700,-240,860
 		MuzzleSequence: muzzle
+		RequiresCondition: gattling-s1
+	Armament@primary2:
+		Name: primary
+		Weapon: YrGattlingGround2
+		LocalOffset: 700,240,860, 700,-240,860
+		MuzzleSequence: muzzle-stage2
+		RequiresCondition: gattling-s2
+	Armament@primary3:
+		Name: primary
+		Weapon: YrGattlingGround3
+		LocalOffset: 700,240,860, 700,-240,860
+		MuzzleSequence: muzzle-stage3
+		RequiresCondition: gattling-s3
 	Armament@secondary:
+		Name: secondary
 		Weapon: YrGattlingCannonAir
 		LocalOffset: 700,240,860, 700,-240,860
 		MuzzleSequence: muzzle
+		RequiresCondition: gattling-s1
+	Armament@secondary2:
+		Name: secondary
+		Weapon: YrGattlingCannonAir2
+		LocalOffset: 700,240,860, 700,-240,860
+		MuzzleSequence: muzzle-stage2
+		RequiresCondition: gattling-s2
+	Armament@secondary3:
+		Name: secondary
+		Weapon: YrGattlingCannonAir3
+		LocalOffset: 700,240,860, 700,-240,860
+		MuzzleSequence: muzzle-stage3
+		RequiresCondition: gattling-s3
 	WithMuzzleOverlay:
 	YrGattling:
 		ArmamentNames: primary, secondary
 		StageThresholds: 0, 100, 220
 		StageReloadModifiers: 100, 50, 25
+		StageConditions: gattling-s1, gattling-s2, gattling-s3
 		MaxCharge: 320
 		RateUp: 1
 		RateDown: 1

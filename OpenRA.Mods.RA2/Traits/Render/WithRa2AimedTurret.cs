@@ -155,6 +155,7 @@ namespace OpenRA.Mods.RA2.Traits
 			}
 			var elevation = Elevation(height);
 			if (Elevation(height + 1) < elevation) elevation = -elevation;
+			if (elevation < 0) elevation = 0;
 			angle = (int)((elevation - Math.PI / 2) * -10430.060040584269) & 65535;
 			return true;
 		}

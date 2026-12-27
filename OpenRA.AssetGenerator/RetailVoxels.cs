@@ -301,8 +301,11 @@ static class RetailVoxels
                 var yaw = Ra2VoxelMath.OpenRaAngleToRa2YawRadians(new WAngle(facing * 4));
                 var pitchRad = (8 - pitchStep) * (MathF.PI * 2f / 32f);
                 float recoilDist = recoil == 0 ? 0f : recoil <= 3 ? recoil * (8f / 3f) : recoil <= 10 ? 8f : MathF.Max(0f, 8f * (1f - (recoil - 10) / 36f));
-                var rot = Ra2Matrix3D.Multiply(Ra2Matrix3D.CreateRotationZ(yaw), Ra2Matrix3D.CreateRotationY(-pitchRad));
-                var modelMat = recoilDist > 0f ? Ra2Matrix3D.Multiply(rot, Ra2Matrix3D.CreateTranslation(-recoilDist, 0f, 0f)) : rot;
+                var barrelMat = recoilDist > 0f ? Ra2Matrix3D.CreateTranslation(-recoilDist, 0f, 0f) : Ra2Matrix3D.Identity;
+                var pitchMat = Ra2Matrix3D.Multiply(
+                    Ra2Matrix3D.CreateTranslation(20f, 0f, 34f),
+                    Ra2Matrix3D.Multiply(Ra2Matrix3D.CreateRotationY(-pitchRad), Ra2Matrix3D.CreateTranslation(-20f, 0f, -34f)));
+                var modelMat = Ra2Matrix3D.Multiply(Ra2Matrix3D.CreateRotationZ(yaw), Ra2Matrix3D.Multiply(pitchMat, barrelMat));
                 var worldMat = Ra2Matrix3D.Multiply(Ra2VoxelMath.IsoView, modelMat);
                 return RenderSingle(rasterizers.Value!, barrel, worldMat, vpl, cell, 3, 28);
             });
