@@ -62,24 +62,12 @@ namespace OpenRA.Mods.RA2.Mods
 		static readonly Dictionary<string, string> PrerequisiteMap = new(StringComparer.OrdinalIgnoreCase)
 		{
 			{ "power", "power" },
-			{ "gapowr", "power" },
-			{ "napowr", "power" },
-			{ "yapowr", "power" },
 			{ "barracks", "barracks" },
-			{ "gapile", "barracks" },
-			{ "nahand", "barracks" },
-			{ "yabrck", "barracks" },
 			{ "proc", "refinery" },
 			{ "refinery", "refinery" },
-			{ "garefn", "refinery" },
-			{ "narefn", "refinery" },
-			{ "yarefn", "refinery" },
 			{ "radar", "radar" },
-			{ "gaairc", "radar" },
-			{ "amradr", "radar" },
-			{ "naradr", "radar" },
 			{ "factory", "factory" },
-			{ "weap", "gaweap" },
+			{ "weap", "factory" },
 			{ "tech", "gatech" },
 			{ "gacnst", "structures.allies" },
 			{ "nacnst", "structures.soviets" },
@@ -484,6 +472,11 @@ namespace OpenRA.Mods.RA2.Mods
 			var mergedBaseRules = LoadMergedBaseRules(fs, modData.Manifest.Rules);
 			var baseActorRenderImages = CollectBaseActorRenderImages(mergedBaseRules);
 			var baseActorsWithBuildable = CollectActorsWithTrait(mergedBaseRules, "Buildable");
+			var baseActorsWithFreeActor = CollectActorsWithTrait(mergedBaseRules, "FreeActor");
+			var baseSupportPowerTraitsByActor = CollectBaseSupportPowerTraits(mergedBaseRules);
+			var baseBuildingDimensions = CollectBaseBuildingDimensions(mergedBaseRules);
+			var baseOverlayTraitsByActor = CollectBaseOverlayTraits(mergedBaseRules);
+			var baseFactionKeysByInternal = CollectBaseFactionKeys(mergedBaseRules);
 			var baseActorsWithIdleOverlay = CollectActorsWithTrait(mergedBaseRules, "WithIdleOverlay");
 			foreach (var a in CollectActorsWithTrait(mergedBaseRules, "WithActiveAnimation"))
 				baseActorsWithIdleOverlay.Add(a);
@@ -511,6 +504,13 @@ namespace OpenRA.Mods.RA2.Mods
 				.Distinct(StringComparer.OrdinalIgnoreCase)
 				.ToList();
 
+			var isFullRulesetMod = buildingTypes.Count >= 100
+				&& infantryTypes.Count >= 30
+				&& vehicleTypes.Count >= 30
+				&& mergedRules.GetSectionOrNull("GACNST") != null
+				&& mergedRules.GetSectionOrNull("GAPOWR") != null;
+
+			var customArmorMap = BuildCustomArmorMap(mergedRules);
 			var factionCtx = ParseDynamicFactions(mergedRules, strings, options.BaseModId);
 
 			// Parse Ares [GenericPrerequisites] section (e.g. POWER=GAPOWR,NAPOWR,YAPOWR,FAPOWR)
@@ -657,7 +657,7 @@ namespace OpenRA.Mods.RA2.Mods
 						SuperWeaponAITargeting = swSecForAi?.GetValueOrDefault("SW.AITargeting") ?? "Offensive"
 					});
 
-					compileHints.Add(new RA2ActorCompileHint
+					var compileHint = new RA2ActorCompileHint
 					{
 						ActorId = normalizedId,
 						Category = category,
@@ -669,16 +669,183 @@ namespace OpenRA.Mods.RA2.Mods
 						IsUpgrade = !string.IsNullOrWhiteSpace(sec.GetValueOrDefault("PowersUpBuilding")),
 						TurretAnim = sec.GetValueOrDefault("TurretAnim")?.Trim(),
 						TurretAnimIsVoxel = IsYes(sec.GetValueOrDefault("TurretAnimIsVoxel"))
-					});
+					};
+					compileHints.Add(compileHint);
 
 					// Collect weapon references even for base actors so newly assigned custom weapons get synthesized!
 					CollectWeaponRefs(sec, referencedWeapons);
 
-					// In Overlay mode, skip full synthesis for known base actors, but still apply tech-tree, custom weapons, and Ares/Phobos traits if present
+					// In Overlay mode, skip full synthesis for known base actors, but still apply tech-tree, custom weapons,
+					// custom [ArmorTypes], redesigned art/foundation/voxels, vanilla SW deduplication, and Ares/Phobos traits!
 					if (options.Mode == RA2ExternalModMode.Overlay && isKnownBase)
 					{
 						ApplyOverlayTechTreeRestrictions(normalizedId, sec, category, factionCtx, baseActorsWithBuildable, actorNodes, playerTraitNodes);
 						var overlayTraits = new List<MiniYamlNode>();
+
+						// 1. Eliminate duplicate superweapons: strip vanilla SupportPower traits from known base actors whenever
+						//    this is a full-ruleset mod OR the actor overrides SuperWeapon/SuperWeapon2 in INI.
+						var hasIniSw = !string.IsNullOrWhiteSpace(sec.GetValueOrDefault("SuperWeapon"))
+							|| !string.IsNullOrWhiteSpace(sec.GetValueOrDefault("SuperWeapon2"));
+						if ((isFullRulesetMod || hasIniSw)
+							&& baseSupportPowerTraitsByActor.TryGetValue(normalizedId, out var baseSwTraits))
+						{
+							foreach (var oldSwTrait in baseSwTraits)
+								overlayTraits.Add(new MiniYamlNode("-" + oldSwTrait, ""));
+						}
+
+						// 2. Recompute exact Buildable.Prerequisites for Overlay actors when mod uses [GenericPrerequisites] or custom factions
+						//    (MprRulesOverrideMapper cannot resolve [GenericPrerequisites] like SOVTECH/ALLWEAP/SOVWEAP/ANYPLUG/ALLT2).
+						if ((isFullRulesetMod || factionCtx.HasExplicitSidesOrCountries || factionCtx.GenericPrerequisites.Count > 0)
+							&& baseActorsWithBuildable.Contains(normalizedId))
+						{
+							var tl = ParseInt(sec.GetValueOrDefault("TechLevel"), -1);
+							var costVal = ParseInt(sec.GetValueOrDefault("Cost"), 0);
+							var explUnbuild = IsNo(sec.GetValueOrDefault("Buildable"));
+							if (tl >= 1 && tl <= 10 && costVal > 0 && !isCivilian && !explUnbuild)
+							{
+								var fullPrereqs = BuildPrerequisiteList(normalizedId, sec, category, tl, factionCtx, playerTraitNodes);
+								var existingActorNode = actorNodes.FirstOrDefault(n => n.Key.Equals(normalizedId, StringComparison.OrdinalIgnoreCase));
+								var existingBuildable = existingActorNode?.Value?.Nodes?.FirstOrDefault(n => n.Key.Equals("Buildable", StringComparison.OrdinalIgnoreCase));
+								var bChildren = existingBuildable?.Value?.Nodes != null
+									? new List<MiniYamlNode>(existingBuildable.Value.Nodes)
+									: new List<MiniYamlNode>();
+
+								if (fullPrereqs.Count > 0)
+								{
+									bChildren.RemoveAll(n => n.Key.Equals("Prerequisites", StringComparison.OrdinalIgnoreCase));
+									bChildren.Add(new MiniYamlNode("Prerequisites", string.Join(", ", fullPrereqs)));
+								}
+
+								if (category == RA2ActorCategory.Building)
+								{
+									var bc = sec.GetValueOrDefault("BuildCat")?.Trim();
+									if (!string.IsNullOrWhiteSpace(bc))
+									{
+										var q = bc.Equals("Combat", StringComparison.OrdinalIgnoreCase) ? "Support" : "Building";
+										bChildren.RemoveAll(n => n.Key.Equals("Queue", StringComparison.OrdinalIgnoreCase));
+										bChildren.Add(new MiniYamlNode("Queue", q));
+									}
+								}
+
+								if (bChildren.Count > 0)
+									overlayTraits.Add(new MiniYamlNode("Buildable", new MiniYaml("", bChildren)));
+							}
+						}
+
+						// 3. Resolve custom [ArmorTypes] on Overlay actors (e.g. Mental Omega's 170+ custom armors)
+						var rawOvArmor = sec.GetValueOrDefault("Armor")?.Trim();
+						if (!string.IsNullOrEmpty(rawOvArmor))
+						{
+							var resolvedOvArmor = ResolveArmorType(rawOvArmor, customArmorMap);
+							overlayTraits.Add(new MiniYamlNode("Armor", new MiniYaml("", new List<MiniYamlNode> { new("Type", resolvedOvArmor) })));
+						}
+
+						// 4. Handle redesigned vanilla buildings (changed Foundation or Image= pointing to a new mod SHP,
+						//    e.g. GAAIRC 3x5 ggairf.shp, NARADR 2x3 ngpris.shp, NANRCT Custom, CAAIRP 3x5 cgairf.shp, NACLON ygclon.shp)
+						var ovArtKey = !string.IsNullOrWhiteSpace(imageOverride) ? imageOverride.Trim() : normalizedId;
+						artIndex.TryGet(ovArtKey, out var ovArt);
+						if (ovArt == null && !ovArtKey.Equals(normalizedId, StringComparison.OrdinalIgnoreCase))
+							artIndex.TryGet(normalizedId, out ovArt);
+
+						if (category == RA2ActorCategory.Building && !isWall && ovArt != null)
+						{
+							var foundationChanged = false;
+							if (ovArt.IsCustomFoundation)
+							{
+								foundationChanged = true;
+							}
+							else if (ovArt.FoundationRaw != null
+								&& baseBuildingDimensions.TryGetValue(normalizedId, out var baseDim)
+								&& (ovArt.FoundationW != baseDim.W || ovArt.FoundationH != baseDim.H))
+							{
+								foundationChanged = true;
+							}
+
+							var imgStemOv = artIndex.ResolveArtImageStem(normalizedId, imageOverride);
+							var explicitNewImg = !string.IsNullOrWhiteSpace(imageOverride)
+								&& !imageOverride.Trim().Equals(normalizedId, StringComparison.OrdinalIgnoreCase)
+								&& !baseActorRenderImages.TryGetValue(normalizedId, out _);
+							var newImgInExternalMod = explicitNewImg && fs != null
+								&& ((fs.TryGetPackageContaining(imgStemOv + ".shp", out var p1, out _) && RA2ExternalModManager.IsExternalModPackage(p1))
+									|| (imgStemOv.Length >= 3 && fs.TryGetPackageContaining($"{imgStemOv[0]}g{imgStemOv[2..]}.shp", out var p2, out _) && RA2ExternalModManager.IsExternalModPackage(p2)));
+
+							if (foundationChanged)
+							{
+								var bw = ovArt.FoundationW;
+								var bh = ovArt.FoundationH;
+								overlayTraits.Add(new MiniYamlNode("Building", new MiniYaml("", new List<MiniYamlNode>
+								{
+									new("Dimensions", $"{bw},{bh}"),
+									new("Footprint", ovArt.BuildOpenRaFootprint())
+								})));
+							}
+
+							if (foundationChanged || newImgInExternalMod)
+							{
+								compileHint.ForceRebuildSequence = true;
+								baseActorsWithIdleOverlay.Remove(normalizedId);
+								if (baseActorRenderImages.TryGetValue(normalizedId, out var prevRenderImg)
+									&& !prevRenderImg.Equals(normalizedId, StringComparison.OrdinalIgnoreCase))
+								{
+									overlayTraits.Add(new MiniYamlNode("RenderSprites", new MiniYaml("", new List<MiniYamlNode> { new("Image", normalizedId) })));
+								}
+								if (baseOverlayTraitsByActor.TryGetValue(normalizedId, out var oldOverlays))
+								{
+									foreach (var oldOv in oldOverlays)
+										overlayTraits.Add(new MiniYamlNode("-" + oldOv, ""));
+								}
+							}
+						}
+						else if (category is RA2ActorCategory.Vehicle or RA2ActorCategory.Ship or RA2ActorCategory.Aircraft)
+						{
+							// 5. Handle redesigned vanilla voxel units (e.g. APOC -> cata.vxl, MTNK -> gtnk.vxl, SAPC -> trs.vxl)
+							var vxlStemOv = artIndex.ResolveArtImageStem(normalizedId, imageOverride);
+							var imageChangedToModVxl = !string.IsNullOrWhiteSpace(imageOverride)
+								&& !imageOverride.Trim().Equals(normalizedId, StringComparison.OrdinalIgnoreCase)
+								&& fs != null
+								&& fs.TryGetPackageContaining(vxlStemOv + ".vxl", out var vp, out _)
+								&& RA2ExternalModManager.IsExternalModPackage(vp);
+
+							if (imageChangedToModVxl && !baseActorsWithIdleOverlay.Contains(normalizedId))
+							{
+								var vxlOvChildren = new List<MiniYamlNode>
+								{
+									new("Body", vxlStemOv)
+								};
+								if (hasTurret)
+								{
+									if (fs.Exists(vxlStemOv + "tur.vxl"))
+										vxlOvChildren.Add(new MiniYamlNode("Turret", vxlStemOv + "tur"));
+									if (fs.Exists(vxlStemOv + "barl.vxl"))
+										vxlOvChildren.Add(new MiniYamlNode("Barrel", vxlStemOv + "barl"));
+									if (ovArt != null && ovArt.TurretOffset != 0)
+										vxlOvChildren.Add(new MiniYamlNode("TurretOffset", ovArt.TurretOffset.ToString(CultureInfo.InvariantCulture)));
+								}
+								overlayTraits.Add(new MiniYamlNode("WithRa2VoxelUnit", new MiniYaml("", vxlOvChildren)));
+							}
+						}
+						else if (category == RA2ActorCategory.Infantry
+							&& !normalizedId.Equals("jumpjet", StringComparison.OrdinalIgnoreCase)
+							&& !string.IsNullOrWhiteSpace(imageOverride)
+							&& !imageOverride.Trim().Equals(normalizedId, StringComparison.OrdinalIgnoreCase))
+						{
+							// 6. Handle redesigned vanilla infantry (e.g. TANY -> tanyc.shp, SNIPE -> sniped.shp, IVAN -> trst.shp)
+							var infStemOv = artIndex.ResolveArtImageStem(normalizedId, imageOverride);
+							if (fs != null && fs.TryGetPackageContaining(infStemOv + ".shp", out var ip, out _)
+								&& RA2ExternalModManager.IsExternalModPackage(ip))
+							{
+								compileHint.ForceRebuildSequence = true;
+							}
+						}
+
+						// Ensure every Overlay building (e.g. gapowr, napowr, nanrct, naindp, naclon) satisfies Prerequisite=<its own ID>
+						if (category == RA2ActorCategory.Building && !isWall && !isCivilian)
+						{
+							overlayTraits.Add(new MiniYamlNode("ProvidesPrerequisite@self", new MiniYaml("", new List<MiniYamlNode>
+							{
+								new("Prerequisite", normalizedId)
+							})));
+						}
 
 						// Apply Factory.ExplicitOnly on vanilla factories & custom Primary/Secondary weapon reassignments on vanilla actors
 						if (category == RA2ActorCategory.Building && IsYes(sec.GetValueOrDefault("Factory.ExplicitOnly")))
@@ -706,7 +873,7 @@ namespace OpenRA.Mods.RA2.Mods
 							overlayTraits.Add(new MiniYamlNode("Armament@secondary", new MiniYaml("", new List<MiniYamlNode> { new("Weapon", customSecondary) })));
 						}
 
-						RA2AresPhobosCompiler.AppendActorAresPhobosTraits(normalizedId, sec, mergedRules, strings, overlayTraits, weaponNodes, emittedWeaponKeys, fs, swIconSeqNodes, emittedSwIconKeys, artIndex, soundIndex, spawnedChildActors);
+						RA2AresPhobosCompiler.AppendActorAresPhobosTraits(normalizedId, sec, mergedRules, strings, overlayTraits, weaponNodes, emittedWeaponKeys, fs, swIconSeqNodes, emittedSwIconKeys, artIndex, soundIndex, spawnedChildActors, isKnownBaseOverlay: true, baseActorsWithFreeActor: baseActorsWithFreeActor);
 
 						if (overlayTraits.Count > 0)
 						{
@@ -750,7 +917,9 @@ namespace OpenRA.Mods.RA2.Mods
 						emittedSwIconKeys,
 						soundIndex,
 						explicitOnlyFactories,
-						spawnedChildActors);
+						spawnedChildActors,
+						customArmorMap,
+						catalog);
 
 					if (synthNode != null)
 					{
@@ -765,14 +934,8 @@ namespace OpenRA.Mods.RA2.Mods
 			ProcessActorCategory(buildingTypes, RA2ActorCategory.Building);
 			ProcessActorCategory(aircraftTypes, RA2ActorCategory.Aircraft);
 
-			// buildable actors that were completely removed from the mod's rules*.ini (e.g. gadept, garobo, gaspysat,
+			// Hide buildable actors that were completely removed from the mod's rules*.ini (e.g. gadept, garobo, gaspysat,
 			// natech, nadept, yarefn) so removed vanilla buildings/units don't leak into the sidebar with broken cameos.
-			var isFullRulesetMod = buildingTypes.Count >= 100
-				&& infantryTypes.Count >= 30
-				&& vehicleTypes.Count >= 30
-				&& mergedRules.GetSectionOrNull("GACNST") != null
-				&& mergedRules.GetSectionOrNull("GAPOWR") != null;
-
 			if (options.Mode == RA2ExternalModMode.Overlay && isFullRulesetMod)
 			{
 				var activeModActorIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -807,7 +970,19 @@ namespace OpenRA.Mods.RA2.Mods
 
 			RA2AresPhobosCompiler.EmitBaseReceiverTemplates(actorNodes);
 			RA2AresPhobosCompiler.EmitCustomRadiationWorldLayers(mergedRules, worldTraitNodes, weaponNodes, emittedWeaponKeys);
-			RA2AresPhobosCompiler.EmitBuildingUpgrades(mergedRules, actorNodes, buildingTypes);
+			RA2AresPhobosCompiler.EmitBuildingUpgrades(
+				mergedRules,
+				actorNodes,
+				buildingTypes,
+				factionCtx.GenericPrerequisiteProviders,
+				strings,
+				weaponNodes,
+				emittedWeaponKeys,
+				fs,
+				swIconSeqNodes,
+				emittedSwIconKeys,
+				artIndex,
+				soundIndex);
 
 			// Emit ProvidesPrerequisite@gen_* on every actor listed under [GenericPrerequisites]
 			foreach (var (providerActor, genTokens) in factionCtx.GenericPrerequisiteProviders)
@@ -827,7 +1002,7 @@ namespace OpenRA.Mods.RA2.Mods
 				}
 			}
 
-			FinalizeAndEmitDynamicFactions(factionCtx, options, baseWorldTraitNodes, worldTraitNodes, playerTraitNodes);
+			FinalizeAndEmitDynamicFactions(factionCtx, options, baseWorldTraitNodes, worldTraitNodes, playerTraitNodes, baseFactionKeysByInternal);
 
 			var parsedAiDoc = RA2ModAiCompiler.ParseAiIni(aiDocs);
 			RA2ModAiCompiler.EmitModAiPlayerTraits(aiProfiles, parsedAiDoc, options.Mode, options.BaseModId, playerTraitNodes);
@@ -839,9 +1014,15 @@ namespace OpenRA.Mods.RA2.Mods
 			if (playerTraitNodes.Count > 0)
 				actorNodes.Add(new MiniYamlNode("Player", new MiniYaml("", playerTraitNodes)));
 
-			// Guard against any Overlay '-Trait' removal targeting a trait absent in the merged base YAML (e.g. YR overrides)
+			EnsureArmamentDependencies(actorNodes, mergedBaseRules);
+
+			// Canonicalize Overlay actor keys to match exact base YAML casing (e.g. INORANLAMP, NEGLAMP, TREE01)
+			// so MiniYaml.Merge merges into the base definition instead of creating a case-variant duplicate key.
 			if (options.Mode == RA2ExternalModMode.Overlay)
+			{
+				CanonicalizeOverlayActorNodes(actorNodes, mergedBaseRules);
 				SanitizeOverlayRemovals(fs, modData.Manifest.Rules, actorNodes);
+			}
 
 			foreach (var swId in superWeaponTypes)
 			{
@@ -1142,6 +1323,9 @@ namespace OpenRA.Mods.RA2.Mods
 				}
 			}
 
+			if (options.Mode == RA2ExternalModMode.Overlay)
+				CanonicalizeOverlayActorNodes(actorNodes, mergedBaseRules);
+
 			var allSequenceNodes = swIconSeqNodes.Count > 0
 				? artResult.SequenceNodes.Concat(swIconSeqNodes).ToList()
 				: artResult.SequenceNodes;
@@ -1192,6 +1376,138 @@ namespace OpenRA.Mods.RA2.Mods
 			if (t.Equals("none", StringComparison.OrdinalIgnoreCase) || t.Equals("<none>", StringComparison.OrdinalIgnoreCase))
 				return null;
 			return t;
+		}
+
+		static bool IsAttackBaseTraitKey(string traitKey)
+		{
+			if (string.IsNullOrEmpty(traitKey))
+				return false;
+
+			var at = traitKey.IndexOf('@');
+			var name = at >= 0 ? traitKey[..at] : traitKey;
+			return name.Equals("AttackOmni", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackTurreted", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackFrontal", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackAircraft", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackFollow", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackTesla", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackPrism", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackCharges", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackLeap", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackSwallow", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackPopUp", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackGarrisoned", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackBomber", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("AttackMedic", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("RocketeerAttack", StringComparison.OrdinalIgnoreCase);
+		}
+
+		static void EnsureArmamentDependencies(List<MiniYamlNode> actorNodes, IReadOnlyList<MiniYamlNode> mergedBaseRules)
+		{
+			if (actorNodes == null || actorNodes.Count == 0)
+				return;
+
+			var baseTraitsByActor = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+			if (mergedBaseRules != null)
+			{
+				foreach (var baseNode in mergedBaseRules)
+				{
+					if (string.IsNullOrEmpty(baseNode.Key) || baseNode.Key.StartsWith('^') || baseNode.Value?.Nodes == null)
+						continue;
+					baseTraitsByActor[baseNode.Key] = new HashSet<string>(
+						baseNode.Value.Nodes.Select(n => n.Key),
+						StringComparer.OrdinalIgnoreCase);
+				}
+			}
+
+			foreach (var node in actorNodes)
+			{
+				if (string.IsNullOrEmpty(node.Key) || node.Key.StartsWith('^')
+					|| node.Key.Equals("World", StringComparison.OrdinalIgnoreCase)
+					|| node.Key.Equals("Player", StringComparison.OrdinalIgnoreCase)
+					|| node.Value?.Nodes == null)
+					continue;
+
+				var children = node.Value.Nodes;
+				var hasArmament = children.Any(c =>
+					c.Key.Equals("Armament", StringComparison.OrdinalIgnoreCase)
+					|| c.Key.StartsWith("Armament@", StringComparison.OrdinalIgnoreCase));
+				if (!hasArmament)
+					continue;
+
+				baseTraitsByActor.TryGetValue(node.Key, out var baseTraits);
+				var hasAttackBase = children.Any(c => IsAttackBaseTraitKey(c.Key))
+					|| (baseTraits != null && baseTraits.Any(IsAttackBaseTraitKey));
+				if (hasAttackBase)
+					continue;
+
+				var isAircraft = children.Any(c => c.Key.Equals("Aircraft", StringComparison.OrdinalIgnoreCase))
+					|| (baseTraits != null && baseTraits.Contains("Aircraft"));
+				var isBuilding = children.Any(c =>
+						c.Key.Equals("Building", StringComparison.OrdinalIgnoreCase)
+						|| (c.Key.StartsWith("Inherits", StringComparison.OrdinalIgnoreCase)
+							&& (c.Value?.Value?.Contains("Building", StringComparison.OrdinalIgnoreCase) ?? false)))
+					|| (baseTraits != null && baseTraits.Contains("Building"));
+				var hasTurreted = children.Any(c =>
+						c.Key.Equals("Turreted", StringComparison.OrdinalIgnoreCase)
+						|| c.Key.StartsWith("Turreted@", StringComparison.OrdinalIgnoreCase))
+					|| (baseTraits != null && baseTraits.Any(t => t.Equals("Turreted", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Turreted@", StringComparison.OrdinalIgnoreCase)));
+
+				var attackTrait = isAircraft
+					? "AttackAircraft"
+					: hasTurreted
+						? "AttackTurreted"
+						: isBuilding
+							? "AttackOmni"
+							: "AttackFrontal";
+				children.Add(new MiniYamlNode(attackTrait, ""));
+			}
+		}
+
+		static void CanonicalizeOverlayActorNodes(List<MiniYamlNode> actorNodes, IReadOnlyList<MiniYamlNode> mergedBaseRules)
+		{
+			if (actorNodes == null || actorNodes.Count == 0)
+				return;
+
+			var baseCanonicalKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			if (mergedBaseRules != null)
+			{
+				foreach (var baseNode in mergedBaseRules)
+				{
+					if (!string.IsNullOrEmpty(baseNode.Key) && !baseCanonicalKeys.ContainsKey(baseNode.Key))
+						baseCanonicalKeys[baseNode.Key] = baseNode.Key;
+				}
+			}
+
+			var merged = new List<MiniYamlNode>(actorNodes.Count);
+			var byKey = new Dictionary<string, MiniYamlNode>(StringComparer.OrdinalIgnoreCase);
+			foreach (var node in actorNodes)
+			{
+				if (string.IsNullOrEmpty(node.Key))
+					continue;
+
+				var canonKey = baseCanonicalKeys.TryGetValue(node.Key, out var baseKey) ? baseKey : node.Key;
+				if (!byKey.TryGetValue(canonKey, out var target))
+				{
+					var cloned = canonKey == node.Key
+						? node
+						: new MiniYamlNode(canonKey, node.Value ?? new MiniYaml("", new List<MiniYamlNode>()));
+					merged.Add(cloned);
+					byKey[canonKey] = cloned;
+				}
+				else if (node.Value?.Nodes != null)
+				{
+					var targetChildren = target.Value?.Nodes ?? new List<MiniYamlNode>();
+					foreach (var child in node.Value.Nodes)
+					{
+						targetChildren.RemoveAll(n => n.Key.Equals(child.Key, StringComparison.OrdinalIgnoreCase));
+						targetChildren.Add(child);
+					}
+				}
+			}
+
+			actorNodes.Clear();
+			actorNodes.AddRange(merged);
 		}
 
 		static void SanitizeOverlayRemovals(IReadOnlyFileSystem fs, string[] baseRulesFiles, List<MiniYamlNode> actorNodes)
@@ -1360,6 +1676,208 @@ namespace OpenRA.Mods.RA2.Mods
 			}
 
 			return images;
+		}
+
+		static readonly string[] BaseSupportPowerTraitPrefixes =
+		{
+			"WeatherControlSupportPower",
+			"ChronoshiftPower",
+			"GrantExternalConditionPower",
+			"Ra2NukePower",
+			"NukePower",
+			"YrGeneticMutatorPower",
+			"YrPsychicDominatorPower",
+			"YrForceShieldPower",
+			"AirstrikePower",
+			"SpawnActorPower",
+			"ParatroopersPower"
+		};
+
+		static Dictionary<string, List<string>> CollectBaseSupportPowerTraits(IReadOnlyList<MiniYamlNode> mergedRules)
+		{
+			var map = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+			if (mergedRules == null)
+				return map;
+
+			foreach (var node in mergedRules)
+			{
+				if (string.IsNullOrEmpty(node.Key) || node.Key.StartsWith('^') || node.Value?.Nodes == null)
+					continue;
+
+				foreach (var trait in node.Value.Nodes)
+				{
+					var tk = trait.Key ?? "";
+					var matched = false;
+					foreach (var prefix in BaseSupportPowerTraitPrefixes)
+					{
+						if (tk.Equals(prefix, StringComparison.OrdinalIgnoreCase)
+							|| tk.StartsWith(prefix + "@", StringComparison.OrdinalIgnoreCase))
+						{
+							matched = true;
+							break;
+						}
+					}
+
+					if (!matched)
+						continue;
+
+					if (!map.TryGetValue(node.Key, out var list))
+					{
+						list = new List<string>();
+						map[node.Key] = list;
+					}
+					if (!list.Contains(tk, StringComparer.OrdinalIgnoreCase))
+						list.Add(tk);
+				}
+			}
+
+			return map;
+		}
+
+		static Dictionary<string, (int W, int H)> CollectBaseBuildingDimensions(IReadOnlyList<MiniYamlNode> mergedRules)
+		{
+			var map = new Dictionary<string, (int W, int H)>(StringComparer.OrdinalIgnoreCase);
+			if (mergedRules == null)
+				return map;
+
+			foreach (var node in mergedRules)
+			{
+				if (string.IsNullOrEmpty(node.Key) || node.Key.StartsWith('^') || node.Value?.Nodes == null)
+					continue;
+
+				var bld = node.Value.Nodes.FirstOrDefault(n => n.Key.Equals("Building", StringComparison.OrdinalIgnoreCase));
+				var dimVal = bld?.Value?.Nodes?.FirstOrDefault(c => c.Key.Equals("Dimensions", StringComparison.OrdinalIgnoreCase))?.Value?.Value;
+				if (string.IsNullOrWhiteSpace(dimVal))
+					continue;
+
+				var parts = dimVal.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+				if (parts.Length == 2
+					&& int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var w)
+					&& int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var h))
+				{
+					map[node.Key] = (w, h);
+				}
+			}
+
+			return map;
+		}
+
+		static Dictionary<string, List<string>> CollectBaseOverlayTraits(IReadOnlyList<MiniYamlNode> mergedRules)
+		{
+			var map = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+			if (mergedRules == null)
+				return map;
+
+			foreach (var node in mergedRules)
+			{
+				if (string.IsNullOrEmpty(node.Key) || node.Key.StartsWith('^') || node.Value?.Nodes == null)
+					continue;
+
+				foreach (var trait in node.Value.Nodes)
+				{
+					var tk = trait.Key ?? "";
+					if (tk.Equals("WithIdleOverlay", StringComparison.OrdinalIgnoreCase)
+						|| tk.StartsWith("WithIdleOverlay@", StringComparison.OrdinalIgnoreCase)
+						|| tk.Equals("WithActiveAnimation", StringComparison.OrdinalIgnoreCase)
+						|| tk.StartsWith("WithActiveAnimation@", StringComparison.OrdinalIgnoreCase)
+						|| tk.Equals("WithSuperweaponAnimation", StringComparison.OrdinalIgnoreCase)
+						|| tk.StartsWith("WithSuperweaponAnimation@", StringComparison.OrdinalIgnoreCase))
+					{
+						if (!map.TryGetValue(node.Key, out var list))
+						{
+							list = new List<string>();
+							map[node.Key] = list;
+						}
+						if (!list.Contains(tk, StringComparer.OrdinalIgnoreCase))
+							list.Add(tk);
+					}
+				}
+			}
+
+			return map;
+		}
+
+		static Dictionary<string, string> CollectBaseFactionKeys(IReadOnlyList<MiniYamlNode> mergedRules)
+		{
+			var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			if (mergedRules == null)
+				return map;
+
+			var bw = mergedRules.FirstOrDefault(n => n.Key.Equals("^BaseWorld", StringComparison.OrdinalIgnoreCase));
+			if (bw?.Value?.Nodes == null)
+				return map;
+
+			foreach (var trait in bw.Value.Nodes)
+			{
+				if (!trait.Key.StartsWith("Faction@", StringComparison.OrdinalIgnoreCase) || trait.Value?.Nodes == null)
+					continue;
+
+				var internalName = trait.Value.Nodes
+					.FirstOrDefault(c => c.Key.Equals("InternalName", StringComparison.OrdinalIgnoreCase))
+					?.Value?.Value?.Trim();
+				if (!string.IsNullOrEmpty(internalName))
+					map[internalName] = trait.Key;
+			}
+
+			return map;
+		}
+
+		static Dictionary<string, string> BuildCustomArmorMap(MprIniDocument mergedRules)
+		{
+			var raw = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			var sec = mergedRules?.GetSectionOrNull("ArmorTypes");
+			if (sec == null)
+				return raw;
+
+			foreach (var entry in sec.Entries)
+			{
+				var k = entry.Key?.Trim();
+				var v = entry.Value?.Trim();
+				if (!string.IsNullOrEmpty(k) && !string.IsNullOrEmpty(v))
+					raw[k] = v;
+			}
+
+			var resolved = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			foreach (var key in raw.Keys)
+			{
+				var cur = key;
+				for (var depth = 0; depth < 8; depth++)
+				{
+					if (ArmorMap.TryGetValue(cur, out var canonical))
+					{
+						resolved[key] = canonical;
+						break;
+					}
+
+					if (!raw.TryGetValue(cur, out var next) || string.IsNullOrEmpty(next))
+						break;
+
+					if (next.EndsWith('%'))
+					{
+						resolved[key] = "Concrete";
+						break;
+					}
+
+					cur = next;
+				}
+			}
+
+			return resolved;
+		}
+
+		static string ResolveArmorType(string rawArmor, Dictionary<string, string> customArmorMap)
+		{
+			if (string.IsNullOrWhiteSpace(rawArmor))
+				return "None";
+
+			var trimmed = rawArmor.Trim();
+			if (ArmorMap.TryGetValue(trimmed, out var canonical))
+				return canonical;
+
+			if (customArmorMap != null && customArmorMap.TryGetValue(trimmed, out var mapped))
+				return mapped;
+
+			return "None";
 		}
 
 		static HashSet<string> CollectActorsWithTrait(IReadOnlyList<MiniYamlNode> mergedRules, string traitName)

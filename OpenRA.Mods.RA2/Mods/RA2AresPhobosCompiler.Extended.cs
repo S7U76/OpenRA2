@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using OpenRA.FileSystem;
+using OpenRA.Mods.RA2.FileFormats;
 using OpenRA.Mods.RA2.FileFormats.Mpr;
 using OpenRA.Mods.RA2.Traits.AresPhobos;
 
@@ -40,7 +41,9 @@ namespace OpenRA.Mods.RA2.Mods
 			List<MiniYamlNode> targetTraitNodes,
 			IReadOnlyFileSystem fs,
 			RA2ArtIniIndex artIndex,
-			HashSet<string> spawnedChildActors)
+			HashSet<string> spawnedChildActors,
+			bool isKnownBaseOverlay = false,
+			HashSet<string> baseActorsWithFreeActor = null)
 		{
 			var count = 0;
 
@@ -65,9 +68,10 @@ namespace OpenRA.Mods.RA2.Mods
 				count++;
 			}
 
-			// 2. Ares/RA2 FreeUnit=
+			// 2. Ares/RA2 FreeUnit= (skip vanilla Overlay refineries that already carry FreeActor in base YAML so we never spawn 2 harvesters!)
 			var freeUnit = sec.GetValueOrDefault("FreeUnit")?.Trim();
-			if (!string.IsNullOrWhiteSpace(freeUnit) && !freeUnit.Equals("none", StringComparison.OrdinalIgnoreCase))
+			var alreadyHasBaseFreeActor = isKnownBaseOverlay && baseActorsWithFreeActor != null && baseActorsWithFreeActor.Contains(actorId);
+			if (!alreadyHasBaseFreeActor && !string.IsNullOrWhiteSpace(freeUnit) && !freeUnit.Equals("none", StringComparison.OrdinalIgnoreCase))
 			{
 				ReplaceOrAddTrait(targetTraitNodes, new MiniYamlNode("AresFreeUnit", new MiniYaml("", new List<MiniYamlNode>
 				{
@@ -241,8 +245,10 @@ namespace OpenRA.Mods.RA2.Mods
 			}
 
 			// 9. Phobos Generic Spawner (Spawns, SpawnsNumber, SpawnRegenRate, SpawnReloadRate, NoSpawnAlt)
+			// Skip injecting CarrierParent/CarrierChild onto vanilla Overlay actors (v3, dred, dest, carrier, bsub, v3rocket, dmisl, asw, hornet)
+			// because they already carry native OpenRA2 spawner/missile/voxel traits in base YAML.
 			var spawnsRaw = sec.GetValueOrDefault("Spawns")?.Trim();
-			if (!string.IsNullOrWhiteSpace(spawnsRaw) && !spawnsRaw.Equals("none", StringComparison.OrdinalIgnoreCase))
+			if (!isKnownBaseOverlay && !string.IsNullOrWhiteSpace(spawnsRaw) && !spawnsRaw.Equals("none", StringComparison.OrdinalIgnoreCase))
 			{
 				var childId = MprMapMapper.NormalizeActorAlias(spawnsRaw).ToLowerInvariant();
 				var spawnsNum = Math.Clamp(ParseInt(sec.GetValueOrDefault("SpawnsNumber"), 3), 1, 20);
@@ -258,7 +264,13 @@ namespace OpenRA.Mods.RA2.Mods
 				};
 				ReplaceOrAddTrait(targetTraitNodes, new MiniYamlNode("CarrierParent", new MiniYaml("", cpChildren)));
 				if (!targetTraitNodes.Any(n => n.Key.Equals("WithCarrierParentPipsDecoration", StringComparison.OrdinalIgnoreCase)))
-					targetTraitNodes.Add(new MiniYamlNode("WithCarrierParentPipsDecoration", ""));
+				{
+					targetTraitNodes.Add(new MiniYamlNode("WithCarrierParentPipsDecoration", new MiniYaml("", new List<MiniYamlNode>
+					{
+						new("Position", "BottomLeft"),
+						new("Palette", "pips")
+					})));
+				}
 				if (!targetTraitNodes.Any(n => n.Key.Equals("Exit", StringComparison.OrdinalIgnoreCase)))
 					targetTraitNodes.Add(new MiniYamlNode("Exit", new MiniYaml("", new List<MiniYamlNode> { new("SpawnOffset", "0,0,256") })));
 
@@ -284,7 +296,7 @@ namespace OpenRA.Mods.RA2.Mods
 				count++;
 			}
 
-			if (spawnedChildActors != null && spawnedChildActors.Contains(actorId))
+			if (!isKnownBaseOverlay && spawnedChildActors != null && spawnedChildActors.Contains(actorId))
 			{
 				if (!targetTraitNodes.Any(n => n.Key.Equals("CarrierChild", StringComparison.OrdinalIgnoreCase)))
 					targetTraitNodes.Add(new MiniYamlNode("CarrierChild", ""));
@@ -598,12 +610,22 @@ namespace OpenRA.Mods.RA2.Mods
 
 		/// <summary>
 		/// Compiles Ares PowersUpBuilding + PowersUpToLevel upgrade relationships into Plug + Pluggable traits
-		/// with conditional Power, ProvidesPrerequisite, Armament, and ProvidesRadar grants on host structures.
+		/// with conditional Power, ProvidesPrerequisite (including GenericPrerequisites), SuperWeapons, Armament,
+		/// and ProvidesRadar grants on host structures.
 		/// </summary>
 		public static void EmitBuildingUpgrades(
 			MprIniDocument mergedRules,
 			List<MiniYamlNode> actorNodes,
-			IReadOnlyList<string> buildingTypes)
+			IReadOnlyList<string> buildingTypes,
+			Dictionary<string, List<string>> genericPrerequisiteProviders = null,
+			RA2CsfStringTable strings = null,
+			List<MiniYamlNode> extraWeaponNodes = null,
+			HashSet<string> emittedWeaponKeys = null,
+			IReadOnlyFileSystem fs = null,
+			List<MiniYamlNode> extraSequenceNodes = null,
+			HashSet<string> emittedSwIconKeys = null,
+			RA2ArtIniIndex artIndex = null,
+			RA2SoundIniIndex soundIndex = null)
 		{
 			if (mergedRules == null || actorNodes == null || buildingTypes == null)
 				return;
@@ -636,7 +658,8 @@ namespace OpenRA.Mods.RA2.Mods
 					continue;
 
 				var upgId = MprMapMapper.NormalizeActorAlias(rawId).ToLowerInvariant();
-				var upgLevel = Math.Clamp(ParseInt(upgSec.GetValueOrDefault("PowersUpToLevel"), 1), 1, 5);
+				var rawLvl = ParseInt(upgSec.GetValueOrDefault("PowersUpToLevel"), 1);
+				var upgLevel = rawLvl <= 0 ? 1 : Math.Clamp(rawLvl, 1, 5);
 				var upgPower = ParseInt(upgSec.GetValueOrDefault("Power"), 0);
 				var upgPrimary = upgSec.GetValueOrDefault("Primary")?.Trim();
 				var hasRadar = IsYes(upgSec.GetValueOrDefault("Radar"));
@@ -669,17 +692,18 @@ namespace OpenRA.Mods.RA2.Mods
 					{
 						var cond = $"plug_{upgId}_{lv}";
 						var plugKey = $"Pluggable@{upgId}_{lv}";
+						var reqExpr = lv > 1 ? $"plug_{upgId}_{lv - 1} && !{cond}" : $"!{cond}";
 						var plugChildren = new List<MiniYamlNode>
 						{
 							new("Conditions", new MiniYaml("", new List<MiniYamlNode>
 							{
 								new(upgId, cond)
+							})),
+							new("Requirements", new MiniYaml("", new List<MiniYamlNode>
+							{
+								new(upgId, reqExpr)
 							}))
 						};
-						if (lv > 1)
-							plugChildren.Add(new MiniYamlNode("Requirements", $"plug_{upgId}_{lv - 1} && !{cond}"));
-						else
-							plugChildren.Add(new MiniYamlNode("Requirements", $"!{cond}"));
 
 						ReplaceOrAddTrait(hostNode.Value.Nodes, new MiniYamlNode(plugKey, new MiniYaml("", plugChildren)));
 
@@ -688,6 +712,39 @@ namespace OpenRA.Mods.RA2.Mods
 							new("Prerequisite", upgId),
 							new("RequiresCondition", cond)
 						})));
+
+						// Forward any [GenericPrerequisites] provided by this plug (e.g. ANYPLUG, TWOPLUG, FOETECH) onto the host!
+						if (lv == 1 && genericPrerequisiteProviders != null
+							&& genericPrerequisiteProviders.TryGetValue(upgId, out var genTokens))
+						{
+							foreach (var gt in genTokens)
+							{
+								ReplaceOrAddTrait(hostNode.Value.Nodes, new MiniYamlNode($"ProvidesPrerequisite@upg_{upgId}_{gt.Replace('.', '_')}", new MiniYaml("", new List<MiniYamlNode>
+								{
+									new("Prerequisite", gt),
+									new("RequiresCondition", cond)
+								})));
+							}
+						}
+
+						// Forward SuperWeapon / SuperWeapon2 declared on the plug (e.g. YAGVLT, YAPVLT, YACVLT, FACYBR_B, FACLDP_B, FANANO_B, GAAIRC_D, FABARR_B)
+						// onto the host building gated by RequiresCondition: <cond>!
+						if (lv == 1)
+						{
+							foreach (var swKey in new[] { "SuperWeapon", "SuperWeapon2" })
+							{
+								var swId = upgSec.GetValueOrDefault(swKey)?.Trim();
+								if (string.IsNullOrWhiteSpace(swId) || swId.Equals("none", StringComparison.OrdinalIgnoreCase))
+									continue;
+
+								var swNode = TryBuildAresSuperweaponNode(swId, mergedRules, strings, extraWeaponNodes, emittedWeaponKeys, fs, extraSequenceNodes, emittedSwIconKeys, artIndex, upgPrimary, soundIndex);
+								if (swNode != null)
+								{
+									SetOrReplaceChild(swNode.Value.Nodes, "RequiresCondition", cond);
+									ReplaceOrAddTrait(hostNode.Value.Nodes, swNode);
+								}
+							}
+						}
 
 						if (upgPower != 0)
 						{

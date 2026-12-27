@@ -46,7 +46,9 @@ namespace OpenRA.Mods.RA2.Mods
 			public Dictionary<string, List<(string ActorId, int TechLevel)>> FallbackStartingInfantry { get; } = new(StringComparer.OrdinalIgnoreCase);
 			public Dictionary<string, string> GenericPrerequisites { get; } = new(StringComparer.OrdinalIgnoreCase);
 			public Dictionary<string, List<string>> GenericPrerequisiteProviders { get; } = new(StringComparer.OrdinalIgnoreCase);
+			public HashSet<string> AbsentVanillaCountries { get; } = new(StringComparer.OrdinalIgnoreCase);
 			public bool HasExplicitSidesOrCountries { get; set; }
+			public bool ReplacesVanillaCountries { get; set; }
 
 			public bool TryGetSideByConstructionYard(string actorId, out RA2SideDefinition side)
 			{
@@ -283,6 +285,7 @@ namespace OpenRA.Mods.RA2.Mods
 				return null;
 			}
 
+			var explicitPlayableInternalNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 			foreach (var countryIniName in orderedCountryNames)
 			{
 				var sec = mergedRules.GetSectionOrNull(countryIniName);
@@ -434,8 +437,25 @@ namespace OpenRA.Mods.RA2.Mods
 				}
 
 				ctx.CountriesByIniName[countryIniName] = countryDef;
+				explicitPlayableInternalNames.Add(internalName);
 				if (!sideDef.Countries.Contains(internalName, StringComparer.OrdinalIgnoreCase))
 					sideDef.Countries.Add(internalName);
+			}
+
+			// Detect full country-roster replacement mods (e.g. Mental Omega defining 12 completely new countries
+			// with none of the vanilla 10 present): strip defunct vanilla countries so only playable mod countries appear!
+			var presentVanillaCount = BuiltInVanillaCountries.Count(vc => explicitPlayableInternalNames.Contains(vc));
+			if (countriesSec != null && explicitPlayableInternalNames.Count >= 6 && presentVanillaCount == 0)
+			{
+				ctx.ReplacesVanillaCountries = true;
+				foreach (var vc in BuiltInVanillaCountries)
+				{
+					ctx.AbsentVanillaCountries.Add(vc);
+					if (ctx.CountriesByInternal.TryGetValue(vc, out var defunct))
+						defunct.Multiplay = false;
+					foreach (var side in ctx.SidesById.Values)
+						side.Countries.RemoveAll(c => c.Equals(vc, StringComparison.OrdinalIgnoreCase));
+				}
 			}
 
 			// Second pass: ensure every side's BaseUnit / ConstructionYard is linked if BaseUnit was declared on a building or vehicle
@@ -588,7 +608,8 @@ namespace OpenRA.Mods.RA2.Mods
 			RA2IniCompilationOptions options,
 			List<MiniYamlNode> baseWorldTraitNodes,
 			List<MiniYamlNode> worldTraitNodes,
-			List<MiniYamlNode> playerTraitNodes)
+			List<MiniYamlNode> playerTraitNodes,
+			Dictionary<string, string> baseFactionKeysByInternal = null)
 		{
 			// Ensure every dynamic side has at least one fallback starting tank & infantry if none explicitly flagged AllowedToStartInMultiplayer
 			foreach (var side in factionCtx.SidesById.Values.Where(s => !s.IsBuiltIn))
@@ -598,6 +619,16 @@ namespace OpenRA.Mods.RA2.Mods
 
 				if (side.StartingInfantry.Count == 0 && factionCtx.FallbackStartingInfantry.TryGetValue(side.Id, out var infCands) && infCands.Count > 0)
 					side.StartingInfantry.Add(infCands.OrderBy(c => c.TechLevel).First().ActorId);
+			}
+
+			// Remove defunct vanilla Faction@* traits on ^BaseWorld when a full-conversion mod replaces the entire country roster
+			if (factionCtx.ReplacesVanillaCountries && baseFactionKeysByInternal != null)
+			{
+				foreach (var absent in factionCtx.AbsentVanillaCountries)
+				{
+					if (baseFactionKeysByInternal.TryGetValue(absent, out var baseTraitKey))
+						baseWorldTraitNodes.Add(new MiniYamlNode($"-{baseTraitKey}", ""));
+				}
 			}
 
 			// Collect newly added playable countries (not in vanilla 10)
@@ -667,12 +698,14 @@ namespace OpenRA.Mods.RA2.Mods
 			if (newSides.Count > 0 || newCountries.Count > 0)
 			{
 				var randomMembers = new List<string> { "random-allies", "random-soviets" };
-				if (string.Equals(options.BaseModId, "yr", StringComparison.OrdinalIgnoreCase)
-					|| factionCtx.CountriesByInternal.ContainsKey("yuri"))
+				if (!factionCtx.ReplacesVanillaCountries
+					&& (string.Equals(options.BaseModId, "yr", StringComparison.OrdinalIgnoreCase)
+						|| factionCtx.CountriesByInternal.ContainsKey("yuri")))
 					randomMembers.Add("yuri");
 
-				// If an Allied or Soviet side gained new countries, extend their random-allies / random-soviets pools
-				if (factionCtx.SidesById.TryGetValue("Allies", out var alliesSide) && alliesSide.Countries.Any(c => !BuiltInVanillaCountries.Contains(c)))
+				// If an Allied or Soviet side gained new countries, update their random-allies / random-soviets pools
+				if (factionCtx.SidesById.TryGetValue("Allies", out var alliesSide) && alliesSide.Countries.Count > 0
+					&& (factionCtx.ReplacesVanillaCountries || alliesSide.Countries.Any(c => !BuiltInVanillaCountries.Contains(c))))
 				{
 					baseWorldTraitNodes.Add(new MiniYamlNode("Faction@allies", new MiniYaml("", new List<MiniYamlNode>
 					{
@@ -680,7 +713,8 @@ namespace OpenRA.Mods.RA2.Mods
 					})));
 				}
 
-				if (factionCtx.SidesById.TryGetValue("Soviets", out var sovietsSide) && sovietsSide.Countries.Any(c => !BuiltInVanillaCountries.Contains(c)))
+				if (factionCtx.SidesById.TryGetValue("Soviets", out var sovietsSide) && sovietsSide.Countries.Count > 0
+					&& (factionCtx.ReplacesVanillaCountries || sovietsSide.Countries.Any(c => !BuiltInVanillaCountries.Contains(c))))
 				{
 					baseWorldTraitNodes.Add(new MiniYamlNode("Faction@soviets", new MiniYaml("", new List<MiniYamlNode>
 					{
@@ -688,14 +722,30 @@ namespace OpenRA.Mods.RA2.Mods
 					})));
 				}
 
-				if (factionCtx.SidesById.TryGetValue("Yuri", out var yuriSide) && yuriSide.Countries.Any(c => !BuiltInVanillaCountries.Contains(c)))
+				if (factionCtx.SidesById.TryGetValue("Yuri", out var yuriSide) && yuriSide.Countries.Count > 0
+					&& (factionCtx.ReplacesVanillaCountries || yuriSide.Countries.Any(c => !BuiltInVanillaCountries.Contains(c))))
 				{
-					foreach (var yc in yuriSide.Countries.Where(c => !BuiltInVanillaCountries.Contains(c)))
-						randomMembers.Add(yc);
+					if (yuriSide.Countries.Count > 1)
+					{
+						baseWorldTraitNodes.Add(new MiniYamlNode("Faction@random_yuri", new MiniYaml("", new List<MiniYamlNode>
+						{
+							new("Name", "Epsilon / Yuri"),
+							new("InternalName", "random-yuri"),
+							new("RandomFactionMembers", string.Join(", ", yuriSide.Countries)),
+							new("Side", "Randoms"),
+							new("Description", "Random Yuri / Epsilon Country\\nA random country from this side will be chosen when the game starts.")
+						})));
+						randomMembers.Add("random-yuri");
+					}
+					else
+					{
+						foreach (var yc in yuriSide.Countries)
+							randomMembers.Add(yc);
+					}
 				}
 
-				// Emit StartingUnits@mod_<side>_none for EVERY side (existing or new) that has non-vanilla countries
-				// so RA2SpawnStartingUnits / SpawnStartingUnits always resolves the side's MCV cleanly.
+				// Emit StartingUnits@mod_<side>_* for EVERY side (existing or new) that has non-vanilla countries
+				// so RA2SpawnStartingUnits / SpawnStartingUnits always resolves the side's MCV cleanly across all classes.
 				foreach (var side in factionCtx.SidesById.Values)
 				{
 					if (string.IsNullOrWhiteSpace(side.BaseUnit))
@@ -709,17 +759,27 @@ namespace OpenRA.Mods.RA2.Mods
 						continue;
 
 					var sideLower = RA2SideRegistry.SanitizeIdentifier(side.Id);
-					worldTraitNodes.Add(new MiniYamlNode($"StartingUnits@mod_{sideLower}_none", new MiniYaml("", new List<MiniYamlNode>
+					var factionCsv = string.Join(", ", extraCountries);
+					foreach (var (cls, clsName) in new[]
 					{
-						new("Class", "none"),
-						new("ClassName", "options-starting-units.mcv-only"),
-						new("Factions", string.Join(", ", extraCountries)),
-						new("BaseActor", side.BaseUnit),
-						new("BaseActorFacing", "896"),
-						new("SupportActorsFacing", "896"),
-						new("InnerSupportRadius", "3"),
-						new("OuterSupportRadius", "5")
-					})));
+						("none", "options-starting-units.mcv-only"),
+						("light", "options-starting-units.light"),
+						("medium", "options-starting-units.medium"),
+						("heavy", "options-starting-units.heavy")
+					})
+					{
+						worldTraitNodes.Add(new MiniYamlNode($"StartingUnits@mod_{sideLower}_{cls}", new MiniYaml("", new List<MiniYamlNode>
+						{
+							new("Class", cls),
+							new("ClassName", clsName),
+							new("Factions", factionCsv),
+							new("BaseActor", side.BaseUnit),
+							new("BaseActorFacing", "896"),
+							new("SupportActorsFacing", "896"),
+							new("InnerSupportRadius", "3"),
+							new("OuterSupportRadius", "5")
+						})));
+					}
 				}
 
 				foreach (var side in newSides)

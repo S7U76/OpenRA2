@@ -104,7 +104,9 @@ namespace OpenRA.Mods.RA2.Mods
 			HashSet<string> emittedSwIconKeys = null,
 			RA2SoundIniIndex soundIndex = null,
 			HashSet<string> explicitOnlyFactories = null,
-			HashSet<string> spawnedChildActors = null)
+			HashSet<string> spawnedChildActors = null,
+			Dictionary<string, string> customArmorMap = null,
+			MprRulesCatalog catalog = null)
 		{
 			var nodes = new List<MiniYamlNode>();
 
@@ -150,7 +152,7 @@ namespace OpenRA.Mods.RA2.Mods
 			})));
 
 			var rawArmor = sec.GetValueOrDefault("Armor") ?? "none";
-			var openRaArmor = ArmorMap.TryGetValue(rawArmor.Trim(), out var mappedArmor) ? mappedArmor : "None";
+			var openRaArmor = ResolveArmorType(rawArmor, customArmorMap);
 			nodes.Add(new MiniYamlNode("Armor", new MiniYaml("", new List<MiniYamlNode>
 			{
 				new("Type", openRaArmor)
@@ -196,6 +198,15 @@ namespace OpenRA.Mods.RA2.Mods
 					})));
 				}
 
+				// Every building in RA2/YR/Ares naturally satisfies Prerequisite=<its own INI ID> (e.g. fabarr, fanano, facybr, gascea)
+				if (!isWall)
+				{
+					nodes.Add(new MiniYamlNode("ProvidesPrerequisite@self", new MiniYaml("", new List<MiniYamlNode>
+					{
+						new("Prerequisite", actorId)
+					})));
+				}
+
 				var factory = sec.GetValueOrDefault("Factory")?.Trim();
 				if (!string.IsNullOrEmpty(factory))
 				{
@@ -214,6 +225,47 @@ namespace OpenRA.Mods.RA2.Mods
 						if (IsYes(sec.GetValueOrDefault("Factory.ExplicitOnly")))
 							prodChildren.Add(new MiniYamlNode("ExplicitOnly", "true"));
 						nodes.Add(new MiniYamlNode("Production", new MiniYaml("", prodChildren)));
+
+						// Every unit-producing factory (Infantry/Vehicle/Ship/Aircraft) MUST have Exit + RallyPoint + PrimaryBuilding
+						// so OpenRA can spawn produced units out of synthesized factories (e.g. Foehn fabarr/faweap/fayard)!
+						if (!produces.Contains(','))
+						{
+							var ew = art?.FoundationW ?? 2;
+							var eh = art?.FoundationH ?? 2;
+							nodes.Add(new MiniYamlNode("Exit@south", new MiniYaml("", new List<MiniYamlNode>
+							{
+								new("SpawnOffset", "0,0,0"),
+								new("ExitCell", $"{ew / 2},{eh}")
+							})));
+							nodes.Add(new MiniYamlNode("Exit@east", new MiniYaml("", new List<MiniYamlNode>
+							{
+								new("SpawnOffset", "0,0,0"),
+								new("ExitCell", $"{ew},{eh / 2}")
+							})));
+							nodes.Add(new MiniYamlNode("Exit@north", new MiniYaml("", new List<MiniYamlNode>
+							{
+								new("SpawnOffset", "0,0,0"),
+								new("ExitCell", $"{ew / 2},-1")
+							})));
+							nodes.Add(new MiniYamlNode("Exit@west", new MiniYaml("", new List<MiniYamlNode>
+							{
+								new("SpawnOffset", "0,0,0"),
+								new("ExitCell", $"-1,{eh / 2}")
+							})));
+							nodes.Add(new MiniYamlNode("RallyPoint", new MiniYaml("", new List<MiniYamlNode>
+							{
+								new("Cursor", "move"),
+								new("Image", ""),
+								new("LineWidth", "0"),
+								new("Notification", "NewRallyPointEstablished")
+							})));
+							nodes.Add(new MiniYamlNode("WithRa2RallyPointLines", ""));
+							nodes.Add(new MiniYamlNode("PrimaryBuilding", ""));
+							nodes.Add(new MiniYamlNode("ProductionBar", new MiniYaml("", new List<MiniYamlNode>
+							{
+								new("ProductionType", produces)
+							})));
+						}
 					}
 
 					if (factory.Equals("InfantryType", StringComparison.OrdinalIgnoreCase))
@@ -480,10 +532,24 @@ namespace OpenRA.Mods.RA2.Mods
 			}
 
 			// Armaments & Attack behavior (including Phobos TurretCount / Turret0..N & EliteSecondary)
-			var primary = CleanWeaponRef(sec.GetValueOrDefault("Primary")) ?? CleanWeaponRef(sec.GetValueOrDefault("Weapon1"));
-			var secondary = CleanWeaponRef(sec.GetValueOrDefault("Secondary")) ?? CleanWeaponRef(sec.GetValueOrDefault("Weapon2"));
-			var elitePrimary = CleanWeaponRef(sec.GetValueOrDefault("ElitePrimary")) ?? CleanWeaponRef(sec.GetValueOrDefault("EliteWeapon1"));
-			var eliteSecondary = CleanWeaponRef(sec.GetValueOrDefault("EliteSecondary")) ?? CleanWeaponRef(sec.GetValueOrDefault("EliteWeapon2"));
+			string ResolveExistingWeapon(string raw)
+			{
+				var w = CleanWeaponRef(raw);
+				if (w == null)
+					return null;
+				if (mergedRules?.GetSectionOrNull(w) != null)
+					return w;
+				if (catalog != null && catalog.TryGetWeaponProfile(w, out var prof))
+					return prof.YamlKey;
+				if (emittedWeaponKeys != null && emittedWeaponKeys.Contains(w))
+					return w;
+				return null;
+			}
+
+			var primary = ResolveExistingWeapon(sec.GetValueOrDefault("Primary")) ?? ResolveExistingWeapon(sec.GetValueOrDefault("Weapon1"));
+			var secondary = ResolveExistingWeapon(sec.GetValueOrDefault("Secondary")) ?? ResolveExistingWeapon(sec.GetValueOrDefault("Weapon2"));
+			var elitePrimary = ResolveExistingWeapon(sec.GetValueOrDefault("ElitePrimary")) ?? ResolveExistingWeapon(sec.GetValueOrDefault("EliteWeapon1"));
+			var eliteSecondary = ResolveExistingWeapon(sec.GetValueOrDefault("EliteSecondary")) ?? ResolveExistingWeapon(sec.GetValueOrDefault("EliteWeapon2"));
 			var turretCount = Math.Clamp(ParseInt(sec.GetValueOrDefault("TurretCount"), hasTurret ? 1 : 0), 0, 8);
 			var usesAmmo = ParseInt(sec.GetValueOrDefault("Ammo"), 0) > 0;
 

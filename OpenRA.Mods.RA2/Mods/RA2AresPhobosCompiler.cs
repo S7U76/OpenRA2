@@ -68,7 +68,9 @@ namespace OpenRA.Mods.RA2.Mods
 			HashSet<string> emittedSwIconKeys = null,
 			RA2ArtIniIndex artIndex = null,
 			RA2SoundIniIndex soundIndex = null,
-			HashSet<string> spawnedChildActors = null)
+			HashSet<string> spawnedChildActors = null,
+			bool isKnownBaseOverlay = false,
+			HashSet<string> baseActorsWithFreeActor = null)
 		{
 			var count = 0;
 
@@ -227,7 +229,7 @@ namespace OpenRA.Mods.RA2.Mods
 				}
 			}
 
-			count += AppendExtendedActorAresPhobosTraits(actorId, sec, mergedRules, targetTraitNodes, fs, artIndex, spawnedChildActors);
+			count += AppendExtendedActorAresPhobosTraits(actorId, sec, mergedRules, targetTraitNodes, fs, artIndex, spawnedChildActors, isKnownBaseOverlay, baseActorsWithFreeActor);
 
 			return count;
 		}
@@ -701,11 +703,19 @@ namespace OpenRA.Mods.RA2.Mods
 				return null;
 
 			// Skip hidden internal Ares/Mental Omega helper SWs (e.g. SW.ShowCameo=false / SW.AllowPlayer=no like
-			// CraneSpecial, FakeChemplugSpawn, ReproCashFix) so they don't show broken xxicon buttons in the sidebar.
+			// CraneSpecial, FakeChemplugSpawn, ReproCashFix, or Type=ChronoWarp secondary helpers like ChronoWarpSpecial / PostliftSpecial).
 			if (IsNo(swSec.GetValueOrDefault("SW.ShowCameo")) || IsNo(swSec.GetValueOrDefault("SW.AllowPlayer")))
 				return null;
 
 			var rawType = (swSec.GetValueOrDefault("SW.Type") ?? swSec.GetValueOrDefault("Type") ?? "GenericWarhead").Trim();
+			if (rawType.Equals("ChronoWarp", StringComparison.OrdinalIgnoreCase))
+				return null;
+
+			var rawSidebarImgCheck = (swSec.GetValueOrDefault("SidebarImage") ?? "").Trim();
+			if (string.IsNullOrWhiteSpace(swSec.GetValueOrDefault("SidebarPCX"))
+				&& rawSidebarImgCheck.Equals("XXXXICON", StringComparison.OrdinalIgnoreCase))
+				return null;
+
 			var swType = MapSuperweaponType(rawType);
 			var isEmPulse = rawType.Equals("EMPulse", StringComparison.OrdinalIgnoreCase);
 			var actionRaw = (swSec.GetValueOrDefault("Action") ?? "").Trim();
@@ -850,6 +860,13 @@ namespace OpenRA.Mods.RA2.Mods
 			var auxPower = ParseInt(swSec.GetValueOrDefault("SW.AuxPower"), 0);
 			if (auxPower != 0)
 				children.Add(new MiniYamlNode("AuxPower", Math.Clamp(auxPower, -100000, 100000).ToString(CultureInfo.InvariantCulture)));
+
+			if (IsYes(swSec.GetValueOrDefault("EMPulse.TargetSelf")))
+				children.Add(new MiniYamlNode("TargetSelf", "true"));
+
+			if (rawType.Equals("HunterSeeker", StringComparison.OrdinalIgnoreCase)
+				&& ParseDouble(swSec.GetValueOrDefault("SW.Range") ?? swSec.GetValueOrDefault("Range"), 0.0) <= 0.0)
+				children.Add(new MiniYamlNode("DeliverAtOwner", "true"));
 
 			// DeliverTypes from SW.DeliverTypes / Deliver.Types / DropPod.Types / ParaDrop.Types (+Num) / SpyPlane.Type / HunterSeeker.Type
 			var deliveredList = new List<string>();
@@ -1192,6 +1209,13 @@ namespace OpenRA.Mods.RA2.Mods
 					rawAnimArt?.Report,
 					mainAnimArt?.StartSound,
 					mainAnimArt?.Report);
+				if (string.IsNullOrEmpty(launchWav) && fs != null)
+				{
+					if (rawType.Equals("IronCurtain", StringComparison.OrdinalIgnoreCase) && fs.Exists("sironst.wav"))
+						launchWav = "sironst.wav";
+					else if (rawType.Equals("ForceShield", StringComparison.OrdinalIgnoreCase) && fs.Exists("sforshld.wav"))
+						launchWav = "sforshld.wav";
+				}
 				if (!string.IsNullOrEmpty(launchWav))
 					children.Add(new MiniYamlNode("LaunchSound", launchWav));
 

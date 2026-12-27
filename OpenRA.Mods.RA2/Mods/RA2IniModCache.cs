@@ -104,7 +104,7 @@ namespace OpenRA.Mods.RA2.Mods
 	public static class RA2IniModCache
 	{
 		// Bump whenever compilation output semantics change so stale caches auto-invalidate.
-		public const string CompilerVersion = "ra2-ini-compiler-v26";
+		public const string CompilerVersion = "ra2-ini-compiler-v33";
 
 		public static string ComputeInputHash(
 			string baseModId,
