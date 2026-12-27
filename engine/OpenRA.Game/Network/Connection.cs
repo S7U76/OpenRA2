@@ -293,7 +293,8 @@ namespace OpenRA.Network
 			while (sentImmediateOrders.TryDequeue(out var i))
 			{
 				orderManager.ReceiveImmediateOrders(clientId, i);
-				Recorder?.Receive(clientId, i.Serialize(0));
+				if (Recorder != null && !MapTransferProtocol.PacketContainsTransferOrder(i))
+					Recorder.Receive(clientId, i.Serialize(0));
 
 				// An immediate order may trigger a chain of actions that disposes the OrderManager and connection.
 				// Bail out to avoid potential problems from acting on disposed objects.
@@ -356,7 +357,8 @@ namespace OpenRA.Network
 					else
 						orderManager.ReceiveOrders(p.FromClient, orders);
 
-					Recorder?.Receive(p.FromClient, p.Data);
+					if (Recorder != null && (orders.Frame != 0 || !MapTransferProtocol.PacketContainsTransferOrder(orders.Orders)))
+						Recorder.Receive(p.FromClient, p.Data);
 				}
 				else
 					throw new InvalidDataException($"Received unknown packet from client {p.FromClient} with length {p.Data.Length}");

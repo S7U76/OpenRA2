@@ -95,13 +95,28 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 				var install = download.GetOrNull<ButtonWidget>("MAP_INSTALL");
 				if (install != null)
 				{
+					install.GetText = () =>
+					{
+						var m = getMap().Map;
+						if (m.DirectDownloadAvailable && m.DownloadBytes > 0)
+							return $"Download ({MapTransferProtocol.FormatByteSize(m.DownloadBytes)})";
+
+						return "Download Map";
+					};
+
 					install.OnClick = () =>
 					{
-						getMap().Map.Install(mapRepository, () =>
+						var m = getMap().Map;
+						void OnInstalled()
 						{
 							if (orderManager != null)
 								Game.RunAfterTick(() => orderManager.IssueOrder(Order.Command($"state {Session.ClientState.NotReady}")));
-						});
+						}
+
+						if (orderManager != null && m.DirectDownloadAvailable)
+							orderManager.MapTransfer.StartDownload(m, OnInstalled);
+						else
+							m.Install(mapRepository, OnInstalled);
 					};
 
 					install.IsHighlighted = () => installHighlighted;
@@ -156,10 +171,22 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 
 						// Server does not provide the total file length
 						if (map.DownloadPercentage == 0)
-							TranslationProvider.GetString(Downloading, Translation.Arguments("size", map.DownloadBytes / 1024));
+							return TranslationProvider.GetString(Downloading, Translation.Arguments("size", map.DownloadBytes / 1024));
 
 						return TranslationProvider.GetString(DownloadingPercentage, Translation.Arguments("size", map.DownloadBytes / 1024, "progress", map.DownloadPercentage));
 					};
+				}
+
+				var cancel = progress.GetOrNull<ButtonWidget>("MAP_CANCEL");
+				if (cancel != null)
+				{
+					cancel.IsVisible = () =>
+					{
+						var (map, _) = getMap();
+						return orderManager != null && orderManager.MapTransfer.IsDownloading && map.Status == MapStatus.Downloading;
+					};
+
+					cancel.OnClick = () => orderManager?.MapTransfer.CancelDownload(sendCancelCommand: true);
 				}
 
 				var retry = progress.GetOrNull<ButtonWidget>("MAP_RETRY");
@@ -175,16 +202,40 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 					{
 						modData.MapCache.UpdateMaps();
 						var (map, _) = getMap();
+						void OnInstalled()
+						{
+							if (orderManager != null)
+								Game.RunAfterTick(() => orderManager.IssueOrder(Order.Command($"state {Session.ClientState.NotReady}")));
+						}
+
 						if (map.Status == MapStatus.DownloadError)
 						{
-							map.Install(mapRepository, () =>
-							{
-								if (orderManager != null)
-									Game.RunAfterTick(() => orderManager.IssueOrder(Order.Command($"state {Session.ClientState.NotReady}")));
-							});
+							if (orderManager != null && map.DirectDownloadAvailable)
+								orderManager.MapTransfer.StartDownload(map, OnInstalled);
+							else if (orderManager != null && orderManager.MapTransfer.ServerSupportsDirectTransfer)
+								orderManager.MapTransfer.QueryMapInfo(map, () =>
+								{
+									if (Game.Settings.Game.AllowDownloading)
+										modData.MapCache.QueryRemoteMapDetails(mapRepository, new[] { map.Uid });
+									else
+										map.ResetDirectDownloadToUnavailable();
+								});
+							else
+								map.Install(mapRepository, OnInstalled);
 						}
 						else if (map.Status == MapStatus.Unavailable)
-							modData.MapCache.QueryRemoteMapDetails(mapRepository, new[] { map.Uid });
+						{
+							if (orderManager != null && orderManager.MapTransfer.ServerSupportsDirectTransfer)
+								orderManager.MapTransfer.QueryMapInfo(map, () =>
+								{
+									if (Game.Settings.Game.AllowDownloading)
+										modData.MapCache.QueryRemoteMapDetails(mapRepository, new[] { map.Uid });
+									else
+										map.ResetDirectDownloadToUnavailable();
+								});
+							else if (Game.Settings.Game.AllowDownloading)
+								modData.MapCache.QueryRemoteMapDetails(mapRepository, new[] { map.Uid });
+						}
 					};
 
 					retry.GetText = () => getMap().Map.Status == MapStatus.DownloadError

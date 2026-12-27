@@ -76,10 +76,38 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				state.Bounds = new Rectangle(0, 0, 144, 205);
 				RA2NetworkMenu.Place(state, "MAP_BG", 0, 0, 144, 120);
 				RA2NetworkMenu.Place(state, "MAP_PREVIEW", 1, 1, 142, 118);
-				RA2NetworkMenu.Place(state, "MAP_TYPE", 0, 128, 144, 22);
-				RA2NetworkMenu.Place(state, "MAP_TITLE", 0, 150, 144, 24);
-				if (state.GetOrNull<LabelWidget>("MAP_TYPE") is { } mapType)
-					mapType.GetText = () => RA2CustomizeBattleLogic.ModeDisplayName(battleMode);
+				if (state.Id == "MAP_DOWNLOADABLE")
+				{
+					RA2NetworkMenu.Place(state, "MAP_TITLE", 0, 124, 144, 20);
+					if (state.GetOrNull("MAP_TYPE") is { } dlType)
+						dlType.Visible = false;
+					RA2NetworkMenu.Place(state, "MAP_INSTALL", 0, 148, 144, 24);
+				}
+				else if (state.Id == "MAP_PROGRESS")
+				{
+					RA2NetworkMenu.Place(state, "MAP_TITLE", 0, 122, 144, 20);
+					RA2NetworkMenu.Place(state, "MAP_STATUS_SEARCHING", 0, 142, 144, 18);
+					RA2NetworkMenu.Place(state, "MAP_STATUS_ERROR", 0, 142, 144, 18);
+					RA2NetworkMenu.Place(state, "MAP_STATUS_DOWNLOADING", 0, 142, 144, 18);
+					if (state.GetOrNull("MAP_STATUS_UNAVAILABLE") is { } unavail)
+					{
+						unavail.Bounds = new Rectangle(0, 142, 144, 32);
+						RA2NetworkMenu.Place(unavail, "a", 0, 0, 144, 16);
+						RA2NetworkMenu.Place(unavail, "b", 0, 16, 144, 16);
+					}
+
+					RA2NetworkMenu.Place(state, "MAP_PROGRESSBAR", 0, 162, 144, 14);
+					RA2NetworkMenu.Place(state, "MAP_CANCEL", 0, 179, 144, 22);
+					RA2NetworkMenu.Place(state, "MAP_RETRY", 0, 179, 144, 22);
+				}
+				else
+				{
+					RA2NetworkMenu.Place(state, "MAP_TYPE", 0, 128, 144, 22);
+					RA2NetworkMenu.Place(state, "MAP_TITLE", 0, 150, 144, 24);
+					if (state.GetOrNull<LabelWidget>("MAP_TYPE") is { } mapType)
+						mapType.GetText = () => RA2CustomizeBattleLogic.ModeDisplayName(battleMode);
+				}
+
 				RA2NetworkMenu.Place(state, "MAP_AUTHOR", -632, 540, 610, 18);
 			}
 			RA2NetworkMenu.Place(root, "START_GAME_BUTTON", 632, 241, 168, 42);
@@ -96,6 +124,9 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				IsVisible = () =>
 				{
 					var currentMap = preview.Preview();
+					if (currentMap.Status == MapStatus.Downloading || currentMap.Status == MapStatus.DownloadError || currentMap.Status == MapStatus.Unavailable)
+						return false;
+
 					return currentMap.Status == MapStatus.Available
 						? mapHasCustomRules
 						: (orders.LobbyInfo.GlobalSettings.MapStatus & Session.MapStatus.UnsafeCustomRules) != 0;

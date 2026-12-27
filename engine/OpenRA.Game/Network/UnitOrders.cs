@@ -159,6 +159,8 @@ namespace OpenRA.Network
 						if (!IsOrderFromServerOrReplay(clientId, world))
 							break;
 
+						orderManager.MapTransfer.OnGameStarting();
+
 						if (Game.ModData.MapCache[orderManager.LobbyInfo.GlobalSettings.Map].Status != MapStatus.Available)
 						{
 							Game.Disconnect();
@@ -428,6 +430,60 @@ namespace OpenRA.Network
 							}
 						}
 
+						break;
+					}
+
+				case MapTransferProtocol.ReadyOrder:
+					{
+						if (OrderNotFromServerOrWorldIsReplay(clientId, world))
+							break;
+
+						orderManager.MapTransfer.OnServerReady();
+						break;
+					}
+
+				case MapTransferProtocol.InfoOrder:
+					{
+						if (OrderNotFromServerOrWorldIsReplay(clientId, world))
+							break;
+
+						orderManager.MapTransfer.HandleInfo(order.TargetString);
+						break;
+					}
+
+				case MapTransferProtocol.UnavailableOrder:
+					{
+						if (OrderNotFromServerOrWorldIsReplay(clientId, world))
+							break;
+
+						orderManager.MapTransfer.HandleUnavailable(order.TargetString);
+						break;
+					}
+
+				case MapTransferProtocol.StartOrder:
+					{
+						if (OrderNotFromServerOrWorldIsReplay(clientId, world))
+							break;
+
+						orderManager.MapTransfer.HandleStart(order.TargetString);
+						break;
+					}
+
+				case MapTransferProtocol.ChunkOrder:
+					{
+						if (OrderNotFromServerOrWorldIsReplay(clientId, world))
+							break;
+
+						orderManager.MapTransfer.HandleChunk(order.TargetString);
+						break;
+					}
+
+				case MapTransferProtocol.AbortOrder:
+					{
+						if (OrderNotFromServerOrWorldIsReplay(clientId, world))
+							break;
+
+						orderManager.MapTransfer.HandleAbort(order.TargetString);
 						break;
 					}
 

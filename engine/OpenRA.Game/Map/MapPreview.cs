@@ -252,6 +252,9 @@ namespace OpenRA
 
 		public long DownloadBytes { get; private set; }
 		public int DownloadPercentage { get; private set; }
+		public bool DirectDownloadAvailable { get; private set; }
+		public string DirectDownloadExtension { get; private set; }
+		public string DirectDownloadError { get; private set; }
 
 		/// <summary>
 		/// Functionality mirrors <see cref="TranslationProvider.GetString"/>, except instead of using
@@ -559,14 +562,107 @@ namespace OpenRA
 			innerData = newData;
 		}
 
+		public void UpdateDirectDownloadInfo(MapTransferInfoPayload info)
+		{
+			var newData = innerData.Clone();
+			newData.Status = MapStatus.DownloadAvailable;
+			newData.Class = MapClassification.Remote;
+			newData.Title = string.IsNullOrWhiteSpace(info.Title) ? "Unknown Map" : info.Title;
+			newData.Author = string.IsNullOrWhiteSpace(info.Author) ? "Unknown Author" : info.Author;
+			newData.Categories = info.Categories != null && info.Categories.Length > 0 ? info.Categories : new[] { "Unknown" };
+			newData.PlayerCount = info.Players;
+			newData.TileSet = string.IsNullOrWhiteSpace(info.TileSet) ? "unknown" : info.TileSet;
+
+			DownloadBytes = info.TransferBytes;
+			DownloadPercentage = 0;
+			DirectDownloadAvailable = true;
+			DirectDownloadExtension = info.Extension;
+			DirectDownloadError = null;
+			innerData = newData;
+		}
+
+		public void RestoreDirectDownloadAvailable()
+		{
+			if (!DirectDownloadAvailable || innerData.Status == MapStatus.Available)
+				return;
+
+			var newData = innerData.Clone();
+			newData.Status = MapStatus.DownloadAvailable;
+			DownloadPercentage = 0;
+			DirectDownloadError = null;
+			innerData = newData;
+		}
+
+		public void SetDirectDownloadSearching()
+		{
+			if (innerData.Status == MapStatus.Available)
+				return;
+
+			var newData = innerData.Clone();
+			newData.Status = MapStatus.Searching;
+			newData.Class = MapClassification.Remote;
+			DirectDownloadAvailable = false;
+			DirectDownloadError = null;
+			DownloadPercentage = 0;
+			innerData = newData;
+		}
+
+		public void SetDirectDownloadProgress(long totalBytes, long receivedBytes)
+		{
+			var newData = innerData.Clone();
+			newData.Status = MapStatus.Downloading;
+			DownloadBytes = totalBytes;
+			DownloadPercentage = totalBytes > 0
+				? (int)Math.Clamp((receivedBytes * 100L) / totalBytes, 0, 100)
+				: 0;
+			DirectDownloadError = null;
+			innerData = newData;
+		}
+
+		public void SetDirectDownloadError(string error)
+		{
+			if (innerData.Status == MapStatus.Available)
+				return;
+
+			var newData = innerData.Clone();
+			newData.Status = MapStatus.DownloadError;
+			DownloadPercentage = 0;
+			DirectDownloadError = error;
+			innerData = newData;
+		}
+
+		public void ResetDirectDownloadToUnavailable()
+		{
+			if (innerData.Status == MapStatus.Available)
+				return;
+
+			var newData = innerData.Clone();
+			newData.Status = MapStatus.Unavailable;
+			DirectDownloadAvailable = false;
+			DirectDownloadExtension = null;
+			DirectDownloadError = null;
+			DownloadBytes = 0;
+			DownloadPercentage = 0;
+			innerData = newData;
+		}
+
+		public void CompleteDirectInstall(IReadOnlyPackage mapPackage, IReadOnlyPackage parent)
+		{
+			UpdateFromMap(mapPackage, parent, MapClassification.User, null, GridType, null);
+			DirectDownloadAvailable = false;
+			DirectDownloadExtension = null;
+			DirectDownloadError = null;
+			DownloadPercentage = 100;
+		}
+
 		public void Install(string mapRepositoryUrl, Action onSuccess)
 		{
 			if ((Status != MapStatus.DownloadError && Status != MapStatus.DownloadAvailable) || !Game.Settings.Game.AllowDownloading)
 				return;
 
 			innerData.Status = MapStatus.Downloading;
-			var installLocation = cache.MapLocations.FirstOrDefault(p => p.Value == MapClassification.User);
-			if (installLocation.Key is not IReadWritePackage mapInstallPackage)
+			var mapInstallPackage = MapTransferProtocol.ResolveUserMapFolder(cache, modData.Manifest.Id);
+			if (mapInstallPackage == null)
 			{
 				Log.Write("debug", "Map install directory not found");
 				innerData.Status = MapStatus.DownloadError;

@@ -49,7 +49,9 @@ namespace OpenRA.Server
 		long lastReceivedTime = 0;
 
 		readonly BlockingCollection<byte[]> sendQueue = new();
+		readonly BlockingCollection<byte[]> bulkSendQueue = new();
 		readonly Queue<int> pingHistory = new();
+		long lastBulkActivityMs;
 
 		public Connection(Server server, Socket socket, string authToken)
 		{
@@ -100,8 +102,12 @@ namespace OpenRA.Server
 			{
 				while (true)
 				{
-					// Wait up to 100ms for data to arrive before checking for data to send
-					if (socket.Poll(100000, SelectMode.SelectRead))
+					// Poll immediately when outgoing data is queued; use a short 2ms poll while bulk transfer is active
+					// so server-queued chunks after an incoming ack are never delayed by the 100ms idle poll.
+					var hasQueuedData = sendQueue.Count > 0 || bulkSendQueue.Count > 0;
+					var bulkActive = lastBulkActivityMs > 0 && (Game.RunTime - lastBulkActivityMs) < 5000;
+					var pollTimeout = hasQueuedData ? 0 : (bulkActive ? 2000 : 100000);
+					if (socket.Poll(pollTimeout, SelectMode.SelectRead))
 					{
 						var read = socket.Receive(receiveBuffer);
 						if (read == 0)
@@ -196,29 +202,14 @@ namespace OpenRA.Server
 						if (TrySendData(CreatePingFrame()))
 							lastPingSent.Restart();
 
-					// Send all data immediately, we will block again on read
+					// Always drain high-priority control/ping/chat packets before sending any bulk data.
 					while (sendQueue.TryTake(out var data, 0))
-					{
-						var start = 0;
-						var length = data.Length;
+						SendAll(socket, data);
 
-						// Non-blocking sends are free to send only part of the data
-						while (start < length)
-						{
-							var sent = socket.Send(data, start, length - start, SocketFlags.None, out var error);
-							if (error == SocketError.WouldBlock)
-							{
-								Log.Write("server", $"Non-blocking send of {length - start} bytes failed. Falling back to blocking send.");
-								socket.Blocking = true;
-								sent = socket.Send(data, start, length - start, SocketFlags.None);
-								socket.Blocking = false;
-							}
-							else if (error != SocketError.Success)
-								throw new SocketException((int)error);
-
-							start += sent;
-						}
-					}
+					// Send at most one bulk chunk per loop iteration so incoming packets, pings, and chat
+					// always preempt queued map-transfer chunks without stalling.
+					if (bulkSendQueue.TryTake(out var bulkData, 0))
+						SendAll(socket, bulkData);
 				}
 			}
 			catch (SocketException e)
@@ -229,6 +220,29 @@ namespace OpenRA.Server
 			{
 				server.OnConnectionDisconnect(this);
 				socket.Dispose();
+			}
+		}
+
+		static void SendAll(Socket socket, byte[] data)
+		{
+			var start = 0;
+			var length = data.Length;
+
+			// Non-blocking sends are free to send only part of the data
+			while (start < length)
+			{
+				var sent = socket.Send(data, start, length - start, SocketFlags.None, out var error);
+				if (error == SocketError.WouldBlock)
+				{
+					Log.Write("server", $"Non-blocking send of {length - start} bytes failed. Falling back to blocking send.");
+					socket.Blocking = true;
+					sent = socket.Send(data, start, length - start, SocketFlags.None);
+					socket.Blocking = false;
+				}
+				else if (error != SocketError.Success)
+					throw new SocketException((int)error);
+
+				start += sent;
 			}
 		}
 
@@ -249,10 +263,33 @@ namespace OpenRA.Server
 			}
 		}
 
+		public bool TrySendBulkData(byte[] data)
+		{
+			if (bulkSendQueue.IsAddingCompleted)
+				return false;
+
+			try
+			{
+				lastBulkActivityMs = Game.RunTime;
+				bulkSendQueue.Add(data);
+				return true;
+			}
+			catch (InvalidOperationException)
+			{
+				return false;
+			}
+		}
+
+		public void ClearBulkSendQueue()
+		{
+			while (bulkSendQueue.TryTake(out _, 0)) { }
+		}
+
 		public void Dispose()
 		{
 			// Tell the sendReceiveThread that the socket should be closed
 			sendQueue.CompleteAdding();
+			bulkSendQueue.CompleteAdding();
 		}
 	}
 

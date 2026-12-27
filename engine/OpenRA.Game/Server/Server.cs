@@ -968,7 +968,13 @@ namespace OpenRA.Server
 			"EndKickVote",
 			"Message",
 			"LocalizedMessage",
-			"GameSaved"
+			"GameSaved",
+			MapTransferProtocol.ReadyOrder,
+			MapTransferProtocol.InfoOrder,
+			MapTransferProtocol.UnavailableOrder,
+			MapTransferProtocol.StartOrder,
+			MapTransferProtocol.ChunkOrder,
+			MapTransferProtocol.AbortOrder
 		};
 
 		bool ValidateIncomingOrderBatch(Connection conn, int frame, byte[] data)
@@ -1132,6 +1138,12 @@ namespace OpenRA.Server
 		public void SendOrderTo(Connection conn, string order, string data)
 		{
 			DispatchOrdersToClient(conn, 0, 0, Order.FromTargetString(order, data, true).Serialize());
+		}
+
+		public bool SendBulkOrderTo(Connection conn, string order, string data)
+		{
+			var frameData = CreateFrame(0, 0, Order.FromTargetString(order, data, true).Serialize());
+			return conn.TrySendBulkData(frameData);
 		}
 
 		public void SendMessage(string text)
@@ -1380,6 +1392,9 @@ namespace OpenRA.Server
 				toDrop.HeldOrders = null;
 				toDrop.PendingLatencyDecrease = false;
 				Conns.Remove(toDrop);
+
+				foreach (var t in serverTraits.WithInterface<IClientDisconnected>())
+					t.ClientDisconnected(this, toDrop);
 
 				var dropClient = LobbyInfo.Clients.FirstOrDefault(c => c.Index == toDrop.PlayerIndex);
 				if (dropClient == null)

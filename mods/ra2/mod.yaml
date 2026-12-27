@@ -244,6 +244,7 @@ LoadScreen: RA2LoadScreen
 
 ServerTraits:
 	LobbyCommands
+	LobbyMapTransfer
 	PlayerPinger
 	MasterServerPinger
 	LobbySettingsNotification

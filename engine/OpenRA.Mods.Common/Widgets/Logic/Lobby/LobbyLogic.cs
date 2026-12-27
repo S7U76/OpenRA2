@@ -607,6 +607,8 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			if (map.Uid == uid)
 				return;
 
+			orderManager.MapTransfer.OnMapChanged(uid);
+
 			map = modData.MapCache[uid];
 			if (map.Status == MapStatus.Available)
 			{
@@ -624,8 +626,17 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 					addBotOnMapLoad = false;
 				}
 			}
-			else if (map.Status != MapStatus.DownloadAvailable && Game.Settings.Game.AllowDownloading)
-				modData.MapCache.QueryRemoteMapDetails(services.MapRepository, new[] { uid });
+			else if (map.Status != MapStatus.DownloadAvailable || (!map.DirectDownloadAvailable && orderManager.MapTransfer.ServerSupportsDirectTransfer))
+			{
+				var targetMap = map;
+				orderManager.MapTransfer.QueryMapInfo(targetMap, () =>
+				{
+					if (Game.Settings.Game.AllowDownloading)
+						modData.MapCache.QueryRemoteMapDetails(services.MapRepository, new[] { uid });
+					else
+						targetMap.ResetDirectDownloadToUnavailable();
+				});
+			}
 		}
 
 		void UpdatePlayerList()

@@ -43,6 +43,7 @@ namespace OpenRA.Network
 
 		public bool GameStarted => NetFrameNumber != 0;
 		public IConnection Connection { get; }
+		public ClientMapTransfer MapTransfer { get; }
 
 		internal int GameSaveLastFrame = -1;
 		internal int GameSaveLastSyncFrame = -1;
@@ -107,12 +108,14 @@ namespace OpenRA.Network
 			LocalFrameNumber = 0;
 			LastTickTime.Value = Game.RunTime;
 
+			MapTransfer.OnGameStarting();
 			Connection.StartGame();
 		}
 
 		public OrderManager(IConnection conn)
 		{
 			Connection = conn;
+			MapTransfer = new ClientMapTransfer(this);
 			syncReport = new SyncReport(this);
 
 			LastTickTime = new TickTime(() => SuggestedTimestep, Game.RunTime);
@@ -291,11 +294,13 @@ namespace OpenRA.Network
 		public void Dispose()
 		{
 			disposed = true;
+			MapTransfer?.Dispose();
 			Connection?.Dispose();
 		}
 
 		public void TickImmediate()
 		{
+			MapTransfer.Tick();
 			SendImmediateOrders();
 
 			ReceiveAllOrdersAndCheckSync();
