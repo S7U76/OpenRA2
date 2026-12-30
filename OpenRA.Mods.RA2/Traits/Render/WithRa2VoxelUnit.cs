@@ -479,6 +479,48 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			return map.Ramp.Contains(cell) ? map.Ramp[cell] : (byte)0;
 		}
 
+		internal void QueueMissingSprites(Actor self, Ra2VoxelRendererWorld worldRenderer, Dictionary<Ra2VoxelRendererWorld.CacheKey, Sprite> activeCache, int hdScale)
+		{
+			if (IsTraitDisabled || self.IsDead)
+				return;
+
+			var pos = self.CenterPosition;
+			var height = self.World.Map.DistanceAboveTerrain(pos).Length;
+			var rampIndex = GetRampIndex(self, pos, height);
+			var facings = rampIndex == 0 ? Info.Facings : Info.RampFacings;
+			var bodyFacing = facing?.Facing ?? WAngle.Zero;
+			var turretFacing = turret != null ? turret.WorldOrientation.Yaw : bodyFacing;
+			if (Info.TurretSpins)
+			{
+				var spinAngle = (long)self.World.WorldTick * self.World.Timestep * Info.TurretSpinRate / 16;
+				turretFacing = new WAngle((int)spinAngle & 1023);
+			}
+
+			var pitch = Info.UseActorPitchRoll ? self.Orientation.Pitch : WAngle.Zero;
+			var turretPitch = pitch;
+			if (Info.AimTurretPitch && turretAim != null)
+			{
+				var elevRa2 = 16384 - turretAim.Current(self.World.WorldTick);
+				turretPitch = new WAngle(Math.Clamp(elevRa2 / 64, 0, 192));
+			}
+
+			var roll = (Info.UseActorPitchRoll ? self.Orientation.Roll : WAngle.Zero) + (squidVictim?.CurrentRoll ?? WAngle.Zero);
+			var bodyName = CurrentBodyName;
+			if (!string.IsNullOrEmpty(bodyName))
+			{
+				worldRenderer.QueueSpriteIfMissing(activeCache, hdScale, bodyName, animFrame, bodyFacing, facings, rampIndex, false, pitch, roll);
+				if (Info.ShowShadow)
+					worldRenderer.QueueSpriteIfMissing(activeCache, hdScale, bodyName, animFrame, bodyFacing, facings, rampIndex, true, pitch, roll);
+			}
+
+			var turretName = CurrentTurretName;
+			if (!string.IsNullOrEmpty(turretName))
+				worldRenderer.QueueSpriteIfMissing(activeCache, hdScale, turretName, turretAnimFrame, turretFacing, facings, rampIndex, false, turretPitch, roll, Info.TurretPitchPivot);
+
+			if (!string.IsNullOrEmpty(Info.Barrel))
+				worldRenderer.QueueSpriteIfMissing(activeCache, hdScale, Info.Barrel, turretAnimFrame, turretFacing, facings, rampIndex, false, turretPitch, roll, Info.TurretPitchPivot);
+		}
+
 		IEnumerable<IRenderable> IRender.Render(Actor self, WorldRenderer wr)
 		{
 			if (IsTraitDisabled || self.IsDead)

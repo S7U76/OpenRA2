@@ -664,5 +664,73 @@ namespace OpenRA.Test
 				}
 			}
 		}
+
+		[Test]
+		public void ParallelPooledRasterizationMatchesSequentialByteForByte()
+		{
+			var vpl = CreateSyntheticVpl();
+			var hull = CreateSyntheticBoxVxl(24, 15, 9, new float3(-16.3f, -9.7f, 0f), new float3(15.2f, 9.1f, 9.4f));
+			var turret = CreateSyntheticBoxVxl(11, 11, 7, new float3(-5.4f, -5.2f, 8.5f), new float3(5.8f, 5.1f, 15.2f));
+			var barrel = CreateSyntheticBoxVxl(14, 3, 3, new float3(2.1f, -1.3f, 11.4f), new float3(16.7f, 1.4f, 14.1f));
+
+			var jobs = new List<(Ra2VxlFile Vxl, Ra2Matrix3D Mat, bool IsShadow, int Scale)>();
+			foreach (var scale in new[] { 1, 2 })
+			{
+				for (var f = 0; f < 32; f++)
+				{
+					var mat = BuildWorldMatrix(f, 32, (byte)(f % 5));
+					jobs.Add((hull, mat, false, scale));
+					jobs.Add((hull, mat, true, scale));
+					jobs.Add((turret, mat, false, scale));
+					jobs.Add((barrel, mat, false, scale));
+				}
+			}
+
+			// Sequential reference
+			var seqRasterizer = new Ra2VoxelRasterizer();
+			var expected = new Ra2VoxelRasterResult[jobs.Count];
+			for (var i = 0; i < jobs.Count; i++)
+			{
+				var j = jobs[i];
+				expected[i] = j.IsShadow
+					? seqRasterizer.RasterizeShadow(j.Vxl, null, 0, j.Mat, j.Scale, reuseOutputBuffer: false)
+					: seqRasterizer.RasterizeBody(j.Vxl, null, 0, j.Mat, vpl, j.Scale, reuseOutputBuffer: false);
+			}
+
+			// Parallel pooled execution (same pattern as Ra2VoxelRendererWorld.PrepareWorldRenderables)
+			var actual = new Ra2VoxelRasterResult[jobs.Count];
+			using (var workers = new System.Threading.ThreadLocal<Ra2VoxelRasterizer>(() => new Ra2VoxelRasterizer()))
+			{
+				System.Threading.Tasks.Parallel.For(
+					0,
+					jobs.Count,
+					() => workers.Value,
+					(i, _, local) =>
+					{
+						var j = jobs[i];
+						actual[i] = j.IsShadow
+							? local.RasterizeShadowPooled(j.Vxl, null, 0, j.Mat, j.Scale)
+							: local.RasterizeBodyPooled(j.Vxl, null, 0, j.Mat, vpl, j.Scale);
+						return local;
+					},
+					_ => { });
+			}
+
+			for (var i = 0; i < jobs.Count; i++)
+			{
+				try
+				{
+					Assert.That(actual[i].Size, Is.EqualTo(expected[i].Size), $"Size mismatch at job {i}");
+					Assert.That(actual[i].SpriteOffset, Is.EqualTo(expected[i].SpriteOffset), $"Offset mismatch at job {i}");
+					var len = expected[i].Size.Width * expected[i].Size.Height;
+					for (var p = 0; p < len; p++)
+						Assert.That(actual[i].Pixels[p], Is.EqualTo(expected[i].Pixels[p]), $"Pixel mismatch at job {i} idx {p}");
+				}
+				finally
+				{
+					Ra2VoxelRasterizer.ReturnPooledBuffer(actual[i].Pixels);
+				}
+			}
+		}
 	}
 }

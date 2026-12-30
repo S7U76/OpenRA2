@@ -279,6 +279,8 @@ namespace OpenRA
 					tickIdle.TickIdle(this);
 		}
 
+		public ReadOnlySpan<IRender> RenderTraits => renders;
+
 		public IEnumerable<IRenderable> Render(WorldRenderer wr)
 		{
 			// PERF: Avoid LINQ.

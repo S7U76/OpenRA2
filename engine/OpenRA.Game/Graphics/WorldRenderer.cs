@@ -56,6 +56,7 @@ namespace OpenRA.Graphics
 		readonly HardwarePalette palette = new();
 		readonly Dictionary<string, PaletteReference> palettes = new();
 		readonly IRenderTerrain terrainRenderer;
+		readonly IPrepareWorldRenderables[] prepareWorldRenderables;
 		readonly Lazy<DebugVisualizations> debugVis;
 		readonly Func<string, PaletteReference> createPaletteReference;
 		readonly bool enableDepthBuffer;
@@ -99,6 +100,7 @@ namespace OpenRA.Graphics
 
 			TerrainLighting = world.WorldActor.TraitOrDefault<ITerrainLighting>();
 			terrainRenderer = world.WorldActor.TraitOrDefault<IRenderTerrain>();
+			prepareWorldRenderables = world.WorldActor.TraitsImplementing<IPrepareWorldRenderables>().ToArray();
 
 			debugVis = Exts.Lazy(() => world.WorldActor.TraitOrDefault<DebugVisualizations>());
 		}
@@ -156,6 +158,8 @@ namespace OpenRA.Graphics
 			// Equal-depth renderables must keep the same order when actors change screen-map bins.
 			sortedActors.AddRange(onScreenActors);
 			sortedActors.Sort(CompareActorId);
+			for (var i = 0; i < prepareWorldRenderables.Length; i++)
+				prepareWorldRenderables[i].PrepareWorldRenderables(this, sortedActors);
 			foreach (var actor in sortedActors)
 				renderablesBuffer.AddRange(actor.Render(this));
 			sortedActors.Clear();

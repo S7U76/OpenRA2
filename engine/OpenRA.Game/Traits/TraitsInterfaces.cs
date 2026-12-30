@@ -454,6 +454,9 @@ namespace OpenRA.Traits
 	public interface IRenderTerrain { void RenderTerrain(WorldRenderer wr, Viewport viewport); }
 
 	[RequireExplicitImplementation]
+	public interface IPrepareWorldRenderables { void PrepareWorldRenderables(WorldRenderer wr, IReadOnlyList<Actor> onScreenActors); }
+
+	[RequireExplicitImplementation]
 	public interface ITerrainLighting
 	{
 		event Action<MPos> CellChanged;

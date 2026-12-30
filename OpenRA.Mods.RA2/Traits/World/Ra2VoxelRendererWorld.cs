@@ -13,9 +13,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using OpenRA.FileSystem;
 using OpenRA.Graphics;
 using OpenRA.Mods.RA2.Graphics;
+using OpenRA.Mods.RA2.Traits.Render;
 using OpenRA.Primitives;
 using OpenRA.Traits;
 
@@ -40,8 +43,29 @@ namespace OpenRA.Mods.RA2.Traits
 		public override object Create(ActorInitializer init) => new Ra2VoxelRendererWorld(init.World, this);
 	}
 
-	public sealed class Ra2VoxelRendererWorld : IWorldLoaded, INotifyActorDisposing
+	public sealed class Ra2VoxelRendererWorld : IWorldLoaded, IPrepareWorldRenderables, INotifyActorDisposing
 	{
+		const int ParallelThreshold2x = 4;
+		const int ParallelThreshold1x = 16;
+
+		readonly struct PendingRasterJob
+		{
+			public readonly CacheKey Key;
+			public readonly LoadedModel Model;
+			public readonly Ra2HvaFile Hva;
+			public readonly Ra2Matrix3D WorldMat;
+			public readonly int HdScale;
+
+			public PendingRasterJob(CacheKey key, LoadedModel model, Ra2HvaFile hva, in Ra2Matrix3D worldMat, int hdScale)
+			{
+				Key = key;
+				Model = model;
+				Hva = hva;
+				WorldMat = worldMat;
+				HdScale = hdScale;
+			}
+		}
+
 		sealed class LoadedModel
 		{
 			public readonly Ra2VxlFile Vxl;
@@ -54,7 +78,7 @@ namespace OpenRA.Mods.RA2.Traits
 			}
 		}
 
-		readonly struct CacheKey : IEquatable<CacheKey>
+		internal readonly struct CacheKey : IEquatable<CacheKey>
 		{
 			public readonly string Model;
 			public readonly int Frame;
@@ -112,9 +136,13 @@ namespace OpenRA.Mods.RA2.Traits
 		readonly OpenRA.World world;
 		readonly Ra2VoxelRendererWorldInfo info;
 		readonly Ra2VoxelRasterizer rasterizer = new();
+		readonly ThreadLocal<Ra2VoxelRasterizer> workerRasterizers = new(() => new Ra2VoxelRasterizer());
 		readonly Dictionary<string, LoadedModel> models = new(StringComparer.OrdinalIgnoreCase);
 		readonly Dictionary<CacheKey, Sprite> spriteCache = new();
 		readonly Dictionary<CacheKey, Sprite> spriteCache2x = new();
+		readonly HashSet<CacheKey> pendingKeys = new();
+		readonly List<PendingRasterJob> pendingJobs = new();
+		Ra2VoxelRasterResult[] pendingResults = Array.Empty<Ra2VoxelRasterResult>();
 		Ra2VplFile vpl;
 		SheetBuilder sheetBuilder;
 		SheetBuilder sheetBuilder2x;
@@ -220,6 +248,132 @@ namespace OpenRA.Mods.RA2.Traits
 			EnsureInitialized();
 			var loaded = GetOrLoadModel(modelName);
 			return loaded?.Hva != null && loaded.Hva.FrameCount > 0 ? loaded.Hva.FrameCount : 1;
+		}
+
+		void IPrepareWorldRenderables.PrepareWorldRenderables(WorldRenderer wr, IReadOnlyList<Actor> onScreenActors)
+		{
+			if (disposed || onScreenActors.Count == 0)
+				return;
+
+			EnsureInitialized();
+
+			var use2x = Game.Renderer != null && Game.Renderer.WorldUpscaleFactor >= 2;
+			var activeCache = use2x ? spriteCache2x : spriteCache;
+			var hdScale = use2x ? 2 : 1;
+			var renderPlayer = world.RenderPlayer;
+
+			pendingJobs.Clear();
+			pendingKeys.Clear();
+
+			for (var i = 0; i < onScreenActors.Count; i++)
+			{
+				var actor = onScreenActors[i];
+				if (actor.IsDead || !actor.IsInWorld)
+					continue;
+
+				if (renderPlayer != null && !actor.CanBeViewedByPlayer(renderPlayer))
+					continue;
+
+				var renders = actor.RenderTraits;
+				for (var r = 0; r < renders.Length; r++)
+				{
+					if (renders[r] is WithRa2VoxelUnit voxelUnit)
+						voxelUnit.QueueMissingSprites(actor, this, activeCache, hdScale);
+				}
+			}
+
+			var jobCount = pendingJobs.Count;
+			var threshold = use2x ? ParallelThreshold2x : ParallelThreshold1x;
+			if (jobCount < threshold)
+			{
+				pendingJobs.Clear();
+				pendingKeys.Clear();
+				return;
+			}
+
+			if (pendingResults.Length < jobCount)
+				pendingResults = new Ra2VoxelRasterResult[jobCount];
+
+			var jobs = pendingJobs;
+			var results = pendingResults;
+			var vplTable = vpl;
+
+			Parallel.For(
+				0,
+				jobCount,
+				() => workerRasterizers.Value,
+				(i, _, localRasterizer) =>
+				{
+					var job = jobs[i];
+					results[i] = job.Key.IsShadow
+						? localRasterizer.RasterizeShadowPooled(job.Model.Vxl, job.Hva, job.Key.Frame, job.WorldMat, job.HdScale)
+						: localRasterizer.RasterizeBodyPooled(job.Model.Vxl, job.Hva, job.Key.Frame, job.WorldMat, vplTable, job.HdScale);
+					return localRasterizer;
+				},
+				_ => { });
+
+			var activeBuilder = use2x ? (sheetBuilder2x ??= new SheetBuilder(SheetType.Indexed, info.HdSheetSize)) : sheetBuilder;
+			var spriteScale = use2x ? 0.5f : 1f;
+
+			for (var i = 0; i < jobCount; i++)
+			{
+				var job = pendingJobs[i];
+				var result = pendingResults[i];
+				try
+				{
+					var sprite = activeBuilder.AddRowCommitted(result.Pixels, SpriteFrameType.Indexed8, result.Size, 0f, result.SpriteOffset, spriteScale);
+					activeCache[job.Key] = sprite;
+				}
+				finally
+				{
+					Ra2VoxelRasterizer.ReturnPooledBuffer(result.Pixels);
+					pendingResults[i] = default;
+				}
+			}
+
+			pendingJobs.Clear();
+			pendingKeys.Clear();
+		}
+
+		internal void QueueSpriteIfMissing(
+			Dictionary<CacheKey, Sprite> activeCache,
+			int hdScale,
+			string modelName,
+			int frame,
+			WAngle openRaFacing,
+			int facings,
+			byte rampIndex,
+			bool isShadow,
+			WAngle pitch = default,
+			WAngle roll = default,
+			float3 pitchPivot = default,
+			bool ignoreHva = false)
+		{
+			if (string.IsNullOrEmpty(modelName))
+				return;
+
+			var modelKey = modelName.ToLowerInvariant();
+			var loaded = GetOrLoadModel(modelKey);
+			if (loaded == null)
+				return;
+
+			var clampedFacings = Math.Clamp(facings, 1, 256);
+			var facingIndex = (short)Ra2VoxelMath.QuantizeFacingIndex(openRaFacing, clampedFacings);
+			var normalizedRamp = rampIndex < Ra2VoxelMath.RampMatrices.Length ? rampIndex : (byte)0;
+			var pitchKey = QuantizeTilt(pitch);
+			var rollKey = QuantizeTilt(roll);
+
+			var hva = ignoreHva ? null : loaded.Hva;
+			var normalizedFrame = hva != null && hva.FrameCount > 0
+				? ((frame % hva.FrameCount) + hva.FrameCount) % hva.FrameCount
+				: 0;
+
+			var key = new CacheKey(modelKey, normalizedFrame, facingIndex, (short)clampedFacings, normalizedRamp, pitchKey, rollKey, isShadow, ignoreHva);
+			if (activeCache.ContainsKey(key) || !pendingKeys.Add(key))
+				return;
+
+			var worldMat = BuildWorldMatrix(facingIndex, clampedFacings, normalizedRamp, pitchKey, rollKey, pitchPivot);
+			pendingJobs.Add(new PendingRasterJob(key, loaded, hva, worldMat, hdScale));
 		}
 
 		public Sprite GetSprite(
@@ -365,9 +519,13 @@ namespace OpenRA.Mods.RA2.Traits
 				return;
 
 			disposed = true;
+			pendingJobs.Clear();
+			pendingKeys.Clear();
+			pendingResults = Array.Empty<Ra2VoxelRasterResult>();
 			spriteCache.Clear();
 			spriteCache2x.Clear();
 			models.Clear();
+			workerRasterizers.Dispose();
 			sheetBuilder?.Dispose();
 			sheetBuilder = null;
 			sheetBuilder2x?.Dispose();
