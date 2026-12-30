@@ -37,6 +37,8 @@ init:
 		DefaultAttackSequence: shoot
 	Voiced:
 		VoiceSet: InitiateVoice
+	ProducibleWithLevel:
+		Prerequisites: barracks.infiltrated
 	QuantizeFacingsFromSequence:
 		Sequence: stand
 
@@ -93,6 +95,12 @@ brute:
 		DefaultAttackSequence: shoot
 	Voiced:
 		VoiceSet: BruteVoice
+	ChangesHealth@SELFHEAL:
+		Step: 5
+		Delay: 100
+		StartIfBelow: 100
+	ProducibleWithLevel:
+		Prerequisites: barracks.infiltrated
 	Targetable@PSYCHICIMMUNE:
 		TargetTypes: PsychicImmune
 	QuantizeFacingsFromSequence:
@@ -137,6 +145,11 @@ virus:
 		DefaultAttackSequence: shoot
 	Voiced:
 		VoiceSet: VirusVoice
+	-YrVirusVictim:
+	Targetable@POISONIMMUNE:
+		TargetTypes: PoisonImmune
+	ProducibleWithLevel:
+		Prerequisites: barracks.infiltrated
 	QuantizeFacingsFromSequence:
 		Sequence: stand
 
@@ -155,6 +168,8 @@ yuriclone:
 		Range: 12c0
 	Voiced:
 		VoiceSet: YrYuriCloneVoice
+	ProducibleWithLevel:
+		Prerequisites: barracks.infiltrated
 
 yuriprime:
 	Inherits: yuripr
@@ -174,11 +189,13 @@ yuriprime:
 		Speed: 90
 		Locomotor: swimsuit
 	RevealsShroud:
-		Range: 9c0
+		Range: 11c0
 	Tooltip:
 		Name: Yuri Prime
 	Voiced:
 		VoiceSet: YuriPrimeVoice
+	ProducibleWithLevel:
+		Prerequisites: barracks.infiltrated
 
 slav:
 	Inherits@1: ^Infantry

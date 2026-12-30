@@ -42,9 +42,18 @@ bsub:
 		Ra2DriveAccelerates: true
 	RevealsShroud:
 		Range: 8c0
+	DetectCloaked:
+		Range: 8c0
 	Armament@primary:
+		Name: primary
 		Weapon: YrBoomerTorpedo
 		LocalOffset: 512,180,0, 512,-180,0
+		RequiresCondition: !rank-elite
+	Armament@primary-elite:
+		Name: primary
+		Weapon: YrBoomerTorpedoE
+		LocalOffset: 512,180,0, 512,-180,0
+		RequiresCondition: rank-elite
 	Armament@secondary:
 		Weapon: YrCruiseMissile
 		LocalOffset: 0,0,512
@@ -54,9 +63,10 @@ bsub:
 	Ra2VehicleMoveSound:
 		Event: BoomerMoveStart
 		SoundFiles: vboostaa.wav, vboostab.wav
-		Volume: 45
-		VolumeShift: 15
-		PitchShift: -4, 4
+		Volume: 60
+		VolumeShift: 20
+		PitchShift: -10, 10
+		Delay: 400
 		RequiresCondition: !chronodisable
 	Voiced:
 		VoiceSet: BoomerVoice

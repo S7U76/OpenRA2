@@ -86,15 +86,61 @@ yapowr:
 		Type: Wood
 	RevealsShroud:
 		Range: 4c0
+	WithIdleOverlay@empty:
+		Sequence: idle-empty
+		RequiresCondition: !build-incomplete && !bio-occupant
 	WithIdleOverlay@lights:
 		Sequence: idle-lights
-		RequiresCondition: !build-incomplete
-	Power:
+		RequiresCondition: !build-incomplete && bio-occupant >= 1
+	WithIdleOverlay@boost:
+		Sequence: idle-boost
+		RequiresCondition: !build-incomplete && bio-occupant >= 3
+	Cargo:
+		Types: Infantry
+		MaxWeight: 5
+		EjectOnDeath: true
+		EjectOnSell: true
+		LoadedCondition: bio-occupant
+		UnloadCursor: deploy
+		UnloadBlockedCursor: deploy-blocked
+	WithCargoPipsDecoration:
+		Position: BottomLeft
+		RequiresSelection: true
+		Palette: pips
+		CustomPipSequences:
+			blue: pip-blue
+			yellow: pip-yellow
+			green: pip-green
+			red: pip-red
+	YrBioReactor:
+		ExtraPowerPerPassenger: 100
+		EnterSounds: bbioenta.wav
+	Power@base:
 		Amount: 150
 		RequiresCondition: !power-outage
+	Power@bio1:
+		Amount: 100
+		RequiresCondition: !power-outage && bio-occupant >= 1
+	Power@bio2:
+		Amount: 100
+		RequiresCondition: !power-outage && bio-occupant >= 2
+	Power@bio3:
+		Amount: 100
+		RequiresCondition: !power-outage && bio-occupant >= 3
+	Power@bio4:
+		Amount: 100
+		RequiresCondition: !power-outage && bio-occupant >= 4
+	Power@bio5:
+		Amount: 100
+		RequiresCondition: !power-outage && bio-occupant >= 5
+	InfiltrateForPowerOutage:
+		Types: SpyInfiltrate
+		InfiltrationNotification: BuildingInfiltratedPowerSabotaged
+		InfiltratedNotification: PowerSabotaged
 	AffectedByPowerOutage:
 		Condition: power-outage
 	ScalePowerWithHealth:
+	PowerTooltip:
 	Targetable:
 		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
 	SpawnSurvivors:
@@ -160,6 +206,11 @@ yabrck:
 	WithIdleOverlay@lights:
 		Sequence: idle-lights
 		RequiresCondition: !build-incomplete
+	InfiltrateForSupportPower:
+		Types: SpyInfiltrate
+		Proxy: barracks.infiltrated
+		InfiltrationNotification: BuildingInfiltratedTechnologyStolen
+		InfiltratedNotification: TechnologyStolen
 	Targetable:
 		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
 	SpawnSurvivors:
@@ -173,6 +224,7 @@ yarefn:
 	Inherits: ^BaseBuilding
 	Inherits@shape: ^2x2Shape
 	Inherits@AUTOTARGET: ^AutoTargetGround
+	Inherits@EXP: ^GainsExperience
 	Buildable:
 		Queue: Building
 		BuildPaletteOrder: 10030
@@ -213,11 +265,27 @@ yarefn:
 	Armament@primary:
 		Weapon: 20mmrapid
 		LocalOffset: 256,0,512
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: Yr20mmRapidE
+		LocalOffset: 256,0,512
+		RequiresCondition: rank-elite
+	-MindControllable:
+	-Targetable@MCB:
+	-WithMindControlArc:
+	Targetable@PSYCHICIMMUNE:
+		TargetTypes: PsychicImmune
 	WithIdleOverlay@lights:
 		Sequence: idle-lights
 		RequiresCondition: !build-incomplete
+	InfiltrateForCash:
+		Types: SpyInfiltrate
+		Percentage: 50
+		InfiltrationNotification: BuildingInfiltratedCashStolen
+		InfiltratedNotification: CashStolen
+		Minimum: 500
 	Targetable:
-		TargetTypes: Ground, C4, DetonateAttack, Structure
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
 	RA2DeathDebris:
 		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3SM
 		Pieces: 4, 10
@@ -269,6 +337,16 @@ yaweap:
 		Condition: roof-open
 		Duration: 80
 		ShowSelectionBar: false
+	GrantConditionOnProduction@zeppelins:
+		Actors: zep
+		Condition: roof-open
+		Duration: 130
+		ShowSelectionBar: false
+	GrantConditionOnProduction@helicopters:
+		Actors: shad, schp
+		Condition: roof-open
+		Duration: 60
+		ShowSelectionBar: false
 	WithSpriteBody:
 		HideIdleCondition: roof-open
 	WithExitOverlay@door:
@@ -292,6 +370,11 @@ yaweap:
 		RequiresCondition: roof-open && !build-incomplete
 	Power:
 		Amount: -25
+	InfiltrateForSupportPower:
+		Types: SpyInfiltrate
+		Proxy: warfactory.infiltrated
+		InfiltrationNotification: BuildingInfiltratedTechnologyStolen
+		InfiltratedNotification: TechnologyStolen
 	Targetable:
 		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
 	SpawnSurvivors:
@@ -439,6 +522,10 @@ yapsis:
 		Sequence: idle-lights
 		PauseOnCondition: lowpower || power-outage
 		RequiresCondition: !build-incomplete
+	InfiltrateForExploration:
+		Types: SpyInfiltrate
+		InfiltrationNotification: BuildingInfiltratedRadarSabotaged
+		InfiltratedNotification: RadarSabotaged
 	Targetable:
 		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
 	SpawnSurvivors:
@@ -486,6 +573,12 @@ yagrnd:
 	WithIdleOverlay@lights:
 		Sequence: idle-lights
 		RequiresCondition: !build-incomplete && !grinding
+	WithIdleOverlay@idle-hooks:
+		Sequence: idle-hooks
+		RequiresCondition: !build-incomplete && !grinding
+	WithIdleOverlay@idle-crane:
+		Sequence: idle-crane
+		RequiresCondition: !build-incomplete
 	WithIdleOverlay@grinding:
 		Sequence: grinding
 		RequiresCondition: !build-incomplete && grinding
@@ -608,13 +701,48 @@ natbnk:
 		Type: Steel
 	RevealsShroud:
 		Range: 6c0
+	Turreted:
+		TurnSpeed: 1023
+	BodyOrientation:
+		QuantizedFacings: 8
+	AutoTarget:
+	AutoTargetPriority@DEFAULT:
+		ValidTargets: Ground, Water, Air, Defense, Vehicle, Infantry
+		InvalidTargets: NoAutoTarget
 	Cargo:
 		Types: Vehicle
 		MaxWeight: 3
 		EjectOnDeath: true
+		EjectOnSell: true
+		LoadedCondition: bunker-occupied
+		UnloadCursor: deploy
+		UnloadBlockedCursor: deploy-blocked
+		DisallowedPassengers: amcv, smcv, pcv, harv, cmin, smin, tele, caos, mind, bfrt, dron, terror, disk, schp
+	WithCargoPipsDecoration:
+		Position: BottomLeft
+		RequiresSelection: true
+		Palette: pips
+		CustomPipSequences:
+			blue: pip-blue
+			yellow: pip-yellow
+			green: pip-green
+			red: pip-red
+	YrTankBunker:
+		FireWhileMoving: false
+		Voice: Attack
+		Armaments: primary, secondary
+		PortOffsets: 0,0,512
+		PortYaws: 0
+		PortCones: 512
 	WithIdleOverlay@bib:
 		Sequence: bib
 		RequiresCondition: !build-incomplete
+	WithIdleOverlay@walls-back:
+		Sequence: walls-back
+		RequiresCondition: !build-incomplete && bunker-occupied
+	WithIdleOverlay@walls-front:
+		Sequence: walls-front
+		RequiresCondition: !build-incomplete && bunker-occupied
 	RA2DeathDebris:
 		Weapons: DeathDebrisDBRIS1SM, DeathDebrisDBRIS2SM
 		Pieces: 2, 5
@@ -671,19 +799,19 @@ yaggun:
 		RequiresCondition: !build-incomplete
 	Armament@primary:
 		Name: primary
-		Weapon: YrGattlingGround
+		Weapon: YrGattlingCannonGround
 		LocalOffset: 700,240,860, 700,-240,860
 		MuzzleSequence: muzzle
 		RequiresCondition: gattling-s1
 	Armament@primary2:
 		Name: primary
-		Weapon: YrGattlingGround2
+		Weapon: YrGattlingCannonGround2
 		LocalOffset: 700,240,860, 700,-240,860
 		MuzzleSequence: muzzle-stage2
 		RequiresCondition: gattling-s2
 	Armament@primary3:
 		Name: primary
-		Weapon: YrGattlingGround3
+		Weapon: YrGattlingCannonGround3
 		LocalOffset: 700,240,860, 700,-240,860
 		MuzzleSequence: muzzle-stage3
 		RequiresCondition: gattling-s3
@@ -824,6 +952,10 @@ yagntc:
 		RequiresCondition: !build-incomplete
 		OpeningSound: sgenopen.wav
 	SupportPowerChargeBar:
+	InfiltrateForSupportPowerReset:
+		Types: SpyInfiltrate
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
 	YrGeneticMutatorPower:
 		TargetingCircleRadii: 21, 42, 63, 84, 106, 127, 148
 		OrderName: GeneticMutator
@@ -899,6 +1031,10 @@ yappet:
 		RequiresCondition: !build-incomplete
 		OpeningSound: spsyopen.wav
 	SupportPowerChargeBar:
+	InfiltrateForSupportPowerReset:
+		Types: SpyInfiltrate
+	Targetable:
+		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
 	YrPsychicDominatorPower:
 		TargetingCircleRadii: 21, 42, 63, 84, 106, 127, 148, 169, 190, 212
 		OrderName: PsychicDominator
@@ -908,11 +1044,10 @@ yappet:
 		Description: Destroys buildings and permanently mind-controls enemy forces in the target zone.
 		EndChargeSpeechNotification: PsychicDominatorReady
 		SelectTargetSpeechNotification: SelectTarget
-		LaunchSound: spsydom.wav
 		ImpactSound: spsydom.wav
 		DamageWeapon: YrPsychicDominatorBlast
 		ControlRadius: 3c512
-		Deferment: 50
+		Deferment: 75
 		ValidRelationships: Enemy, Neutral
 		ImmuneTargetTypes: Building, Aircraft, PsychicImmune
 		AllowMultiple: false
@@ -927,3 +1062,28 @@ yappet:
 	RA2DeathDebris:
 		Weapons: DeathDebrisDBRIS1LG, DeathDebrisDBRIS2LG, DeathDebrisDBRIS3LG
 		Pieces: 5, 14
+
+naclon:
+	Buildable:
+		Queue: Support
+		BuildPaletteOrder: 10045
+		Prerequisites: yatech, ~structures.yuri
+		BuildLimit: 1
+		Description: Clones every infantry unit trained at Yuri Barracks.\n  Maximum 1 can be built.
+	Tooltip:
+		Name: Cloning Vats
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
+	AffectedByPowerOutage:
+		Condition: power-outage
+	ClonesProducedUnits:
+		CloneableTypes: infantry
+		ProductionType: Cloning
+		RequiresCondition: !lowpower && !power-outage && !build-incomplete
+	-AcceptsDeliveredCash:
+	-Capturable:
+	-CaptureNotification:
+	SpawnSurvivors:
+		DeathTypes: ExplosionDeath, BulletDeath
+		Actors: init, init, init, init, init

@@ -130,6 +130,7 @@ FloatingDiscVoice:
 		Select: vflosea, vfloseb, vflosec, vflosed
 		Move: vflomob, vflomoc, vflomod
 		Attack: vfloata, vfloatb, vfloatc, vfloatd, vfloate
+		Drain: vflosta, vflostb, vflostd, vfloste, vflostf
 		Die: vflodiea
 
 YuriHoverVoice:

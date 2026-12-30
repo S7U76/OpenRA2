@@ -552,5 +552,29 @@ SpawnsNumber=1
 			Assert.That(RocketeerTargetRules.ResolveArmorIndex("wood_b"), Is.EqualTo(6));
 			Assert.That(RocketeerTargetRules.ResolveArmorIndex("unknown_custom_armor"), Is.EqualTo(0));
 		}
+
+		[Test]
+		public void MindControllerDiscardOldestEvictionTerminatesAndUnlinksSynchronously()
+		{
+			// Yuri Clone (Capacity=1, DiscardOldest=true): capturing a 2nd size-1 unit must evict exactly 1 oldest slave.
+			Assert.That(MindController.CountOldestToEvict(new[] { 1, 1 }, capacity: 1, s => s), Is.EqualTo(1));
+
+			// Capacity=3 with [1, 1, 1] + newly captured size-2 unit -> total 5 > 3 -> evict oldest 2, leaving [1, 2].
+			Assert.That(MindController.CountOldestToEvict(new[] { 1, 1, 1, 2 }, capacity: 3, s => s), Is.EqualTo(2));
+
+			// Never evict the newly captured last slave even if its size exceeds capacity.
+			Assert.That(MindController.CountOldestToEvict(new[] { 1, 2, 5 }, capacity: 3, s => s), Is.EqualTo(2));
+
+			// Within capacity or infinite capacity (<= 0) -> evict 0.
+			Assert.That(MindController.CountOldestToEvict(new[] { 1, 2 }, capacity: 3, s => s), Is.EqualTo(0));
+			Assert.That(MindController.CountOldestToEvict(new[] { 1, 1, 1 }, capacity: 0, s => s), Is.EqualTo(0));
+
+			// Guard against regression back to calling RevokeMindControl in a while loop without synchronously unlinking slaves[0]
+			// (RevokeMindControl defers UnlinkSlave to FrameEndTask, which previously caused an infinite freeze on YR Mission 4).
+			var root = FindRepoRoot();
+			var src = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Traits", "MindController.cs"));
+			Assert.That(src, Does.Not.Contain("while (slaves.Count > 1 && TotalUsedSize() > Info.Capacity)"));
+			Assert.That(src, Does.Contain("UnlinkSlave(self, oldest);"));
+		}
 	}
 }

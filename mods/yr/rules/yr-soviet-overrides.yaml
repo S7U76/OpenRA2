@@ -4,9 +4,6 @@
 yuri:
 	-Buildable:
 
-naclon:
-	-Buildable:
-
 napsis:
 	-Buildable:
 
@@ -158,8 +155,12 @@ naindp:
 		Range: 4c0
 	Power:
 		Amount: -200
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
 	WithIdleOverlay@lights:
 		Sequence: idle-lights
+		PauseOnCondition: lowpower
 		RequiresCondition: !build-incomplete
 	Targetable:
 		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
@@ -322,7 +323,7 @@ bpln:
 	-Cargo:
 	-ParaDrop:
 	AmmoPool:
-		Ammo: 2
+		Ammo: 1
 	Armament:
 		Weapon: YrMigMaverick
 		LocalOffset: 400,200,-100, 400,-200,-100

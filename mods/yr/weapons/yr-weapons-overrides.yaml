@@ -106,10 +106,14 @@ YrMigMaverick:
 	Range: 6c512
 	Report: vmigatta.wav
 	ValidTargets: Ground, Water, Building, Structure
-	Warhead@1Dam: SpreadDamage
-		Spread: 0c512
-		Falloff: 100, 100
-		Damage: 375
+	Projectile: Ra2AirToGroundMissile
+		Speed: 70
+		RateOfTurn: 100
+		Arm: 2
+		DirectHitTarget: true
+	-Warhead@1Dam:
+	Warhead@1Dam: TargetDamage
+		Damage: 750
 		ValidTargets: Ground, Water, Building, Structure
 		Versus:
 			None: 100
@@ -123,7 +127,7 @@ YrMigMaverick:
 			Concrete: 50
 		DamageTypes: Prone50Percent, TriggerProne, ExplosionDeath
 	Warhead@RetailSmudge: Ra2ImpactSmudge
-		ImpactDamage: 375
+		ImpactDamage: 750
 		Animations: Clsn16, Clsn22, Clsn30, Clsn42, Clsn58
 		Conventional: true
 
@@ -214,18 +218,18 @@ TRexBite:
 			Steel: 40
 			Concrete: 25
 			Drone: 80
-			Rocket: 100
+			Rocket: 5
 		DamageTypes: ExplosionDeath
 
 LunarLaser:
-	ReloadDelay: 20
+	ReloadDelay: 45
 	Range: 7c0
 	ValidTargets: Ground, Water, Air
 	Report: ilasatta.wav
-	Projectile: LaserZap
-		UsePlayerColor: true
-		Width: 42
-		Duration: 15
+	Projectile: PrismLaser
+		Duration: 12
+		Thickness: 2
+		Bright: true
 		ZOffset: 2047
 	Warhead@1Dam: SpreadDamage
 		Spread: 128
@@ -249,7 +253,7 @@ LunarLaser:
 
 LunarLaserE:
 	Inherits: LunarLaser
-	ReloadDelay: 15
+	ReloadDelay: 35
 	Range: 8c0
 	Warhead@1Dam: SpreadDamage
 		Damage: 35

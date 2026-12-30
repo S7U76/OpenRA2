@@ -182,6 +182,9 @@ narefn:
 			SNOW: narefnbb.shp
 		ShadowStart: 3
 		ZOffset: -512
+		Offset: -13, -53, 12
+		ZRamp: 1
+		DepthSprite:
 	damaged-idle-bib:
 		Filename: ngrefnbb.shp
 		TilesetFilenames:
@@ -189,6 +192,9 @@ narefn:
 		Start: 1
 		ShadowStart: 4
 		ZOffset: -512
+		Offset: -13, -53, 12
+		ZRamp: 1
+		DepthSprite:
 	docking-overlay:
 		Filename: ngrefnor.shp
 		TilesetFilenames:

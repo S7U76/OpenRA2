@@ -998,8 +998,21 @@ casanf10:
 		HP: 1000
 	Armor:
 		Type: Wood
+	SpawnActorOnDeath:
+		Actor: casanf10.rubble
 	RenderSprites:
 		Image: casanf10
+
+casanf10.rubble:
+	Inherits: ^Rubble
+	Inherits@shape: ^3x5Shape
+	Building:
+		Dimensions: 3,5
+		Footprint: === === === === ===
+	RenderSprites:
+		Image: casanf10
+	WithSpriteBody:
+		Sequence: dead
 
 casanf11:
 	Inherits: ^CivBuilding
@@ -1242,6 +1255,8 @@ catime01:
 		HP: 1000
 	Armor:
 		Type: Steel
+	Power:
+		Amount: 0
 	RenderSprites:
 		Image: catime01
 
@@ -1257,6 +1272,9 @@ catime02:
 		HP: 1000
 	Armor:
 		Type: Steel
+	MustBeDestroyed:
+	Power:
+		Amount: 0
 	RenderSprites:
 		Image: catime02
 
@@ -1524,11 +1542,16 @@ lunr:
 		Name: Cosmonaut
 	Health:
 		HP: 125
+	Rocketeer:
+		JumpjetTurnRate: 10
+		JumpjetAccel: 10
 	RocketeerArmament@primary:
 		Weapon: LunarLaser
+		LocalOffset: 256,-128,320
 		RequiresCondition: !rank-elite
 	RocketeerArmament@elite:
 		Weapon: LunarLaserE
+		LocalOffset: 256,-128,320
 		RequiresCondition: rank-elite
 	Voiced:
 		VoiceSet: CosmonautVoice

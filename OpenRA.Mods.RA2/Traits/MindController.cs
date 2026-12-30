@@ -77,7 +77,7 @@ namespace OpenRA.Mods.RA2.Traits
 
 		void UnstackControllingCondition(Actor self, string condition)
 		{
-			if (string.IsNullOrEmpty(condition))
+			if (string.IsNullOrEmpty(condition) || controllingTokens.Count == 0)
 				return;
 
 			self.RevokeCondition(controllingTokens.Pop());
@@ -123,14 +123,17 @@ namespace OpenRA.Mods.RA2.Traits
 			if (Info.Capacity > 0 && newSize > Info.Capacity)
 				return;
 
+			static int GetSlaveSize(Actor slave)
+			{
+				var mc = slave.TraitOrDefault<MindControllable>();
+				return mc != null ? mc.Size : 1;
+			}
+
 			int TotalUsedSize()
 			{
 				var sum = 0;
 				for (var i = 0; i < slaves.Count; i++)
-				{
-					var mc = slaves[i].TraitOrDefault<MindControllable>();
-					sum += mc != null ? mc.Size : 1;
-				}
+					sum += GetSlaveSize(slaves[i]);
 
 				return sum;
 			}
@@ -147,24 +150,49 @@ namespace OpenRA.Mods.RA2.Traits
 
 			if (Info.Capacity > 0 && Info.DiscardOldest)
 			{
-				while (slaves.Count > 1 && TotalUsedSize() > Info.Capacity)
-					slaves[0].Trait<MindControllable>().RevokeMindControl(slaves[0]);
+				var evictCount = CountOldestToEvict(slaves, Info.Capacity, GetSlaveSize);
+				for (var i = 0; i < evictCount && slaves.Count > 1; i++)
+				{
+					var oldest = slaves[0];
+					UnlinkSlave(self, oldest);
+					oldest.TraitOrDefault<MindControllable>()?.RevokeMindControl(oldest);
+				}
 			}
+		}
+
+		public static int CountOldestToEvict<T>(IReadOnlyList<T> currentSlaves, int capacity, Func<T, int> getSize)
+		{
+			if (capacity <= 0 || currentSlaves.Count <= 1)
+				return 0;
+
+			var totalSize = 0;
+			for (var i = 0; i < currentSlaves.Count; i++)
+				totalSize += Math.Max(1, getSize(currentSlaves[i]));
+
+			var evictCount = 0;
+			while (evictCount < currentSlaves.Count - 1 && totalSize > capacity)
+			{
+				totalSize -= Math.Max(1, getSize(currentSlaves[evictCount]));
+				evictCount++;
+			}
+
+			return evictCount;
 		}
 
 		void ReleaseSlaves(Actor self)
 		{
-			foreach (var s in slaves)
+			var toRelease = slaves.ToArray();
+			slaves.Clear();
+			while (controllingTokens.Count != 0)
+				UnstackControllingCondition(self, Info.ControllingCondition);
+
+			foreach (var s in toRelease)
 			{
 				if (s.IsDead || s.Disposed)
 					continue;
 
-				s.Trait<MindControllable>().RevokeMindControl(s);
+				s.TraitOrDefault<MindControllable>()?.RevokeMindControl(s);
 			}
-
-			slaves.Clear();
-			while (controllingTokens.Count != 0)
-				UnstackControllingCondition(self, Info.ControllingCondition);
 		}
 
 		void ITick.Tick(Actor self)

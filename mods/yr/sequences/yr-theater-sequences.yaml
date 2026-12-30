@@ -2195,12 +2195,6 @@ natech:
 			DESERT: ndtechmk.shp
 			LUNAR: nltechmk.shp
 			NEWURBAN: nutechmk.shp
-naclon:
-	make:
-		TilesetFilenames:
-			DESERT: ndclonmk.shp
-			LUNAR: nlclonmk.shp
-			NEWURBAN: nuclonmk.shp
 napsis:
 	make:
 		TilesetFilenames:

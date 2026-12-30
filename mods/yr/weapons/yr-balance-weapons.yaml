@@ -271,9 +271,22 @@ LargeBarrelExplode:
 			Steel: 200
 			Concrete: 200
 
-# --- Yuri Prime SuperMindControl Range 30 -> 7 + PsiPulse AffectsAllies=no ---
+# --- Yuri Prime SuperMindControl: longer range than Yuri Clone (10c0 vs 7c0) + Building Mind Control + SuperPsiWave ---
 SuperMindControl:
-	Range: 7c0
+	Range: 10c0
+	ValidTargets: MindControl, MindControlBuilding
+
+SuperPsiWave:
+	Inherits: PsiWave
+	Warhead@1Dam: Ra2AreaDamage
+		CellSpread: 5
+		PercentAtMax: 0.85
+		ArmorPercentages: 100, 100, 100, 50, 50, 50, 0, 0, 0, 0, 0
+		Damage: 250
+		ValidTargets: Ground, Water
+		ValidRelationships: Neutral, Enemy
+		Psychic: true
+		DamageTypes: PsychicDeath
 
 PsiWave:
 	Warhead@1Dam: Ra2AreaDamage

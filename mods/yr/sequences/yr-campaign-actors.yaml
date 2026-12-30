@@ -1574,105 +1574,132 @@ lunr:
 	Inherits@MC: ^MindControllable
 	Defaults:
 		Filename: lunr.shp
+	stand:
+		Start: 0
+		Length: 1
+		Facings: 8
+	run:
+		Start: 8
+		Length: 6
+		Facings: 8
+		Tick: 120
 	idle1:
-		Start: 0
-		Length: 1
+		Start: 56
+		Length: 15
+		Facings: 1
+		Tick: 120
 	idle2:
-		Start: 0
-		Length: 1
-	cheer:
-		Start: 0
-		Length: 1
+		Start: 71
+		Length: 15
+		Facings: 1
+		Tick: 120
 	panic-stand:
 		Start: 0
+		Length: 1
 		Facings: 8
 	panic-run:
-		Start: 16
+		Start: 8
+		Length: 6
+		Facings: 8
+		Tick: 80
+	prone-stand:
+		Start: 86
+		Length: 1
+		Stride: 6
+		Facings: 8
+	prone-run:
+		Start: 86
 		Length: 6
 		Facings: 8
 		Tick: 80
 	liedown:
-		Start: 0
-		Length: 1
+		Start: 260
+		Length: 2
 		Facings: 8
+		Tick: 80
 	standup:
-		Start: 0
-		Length: 1
+		Start: 276
+		Length: 2
 		Facings: 8
+		Tick: 80
+	shoot:
+		Start: 164
+		Length: 6
+		Facings: 8
+		Tick: 80
+	prone-shoot:
+		Start: 212
+		Length: 6
+		Facings: 8
+		Tick: 80
+	fly:
+		Start: 292
+		Length: 6
+		Facings: 8
+		Tick: 80
+	idle-air:
+		Start: 292
+		Length: 6
+		Facings: 8
+		Tick: 80
+	shoot-air:
+		Start: 370
+		Length: 6
+		Facings: 8
+		Tick: 80
+	fly-shoot:
+		Start: 370
+		Length: 6
+		Facings: 8
+		Tick: 80
+	die-air:
+		Start: 340
+		Length: 15
+		Facings: 1
+		Tick: 80
+	paradrop:
+		Start: 418
+		Length: 1
+		Facings: 1
+	cheer:
+		Start: 419
+		Length: 8
+		Facings: 1
+		Tick: 120
 	shadow:
 		Filename: infshdw.shp
 		Start: 1
 		Length: 1
 		Facings: 1
-	die-air:
+	die1:
 		Start: 134
 		Length: 15
 		Facings: 1
 		Tick: 80
-	shoot-air:
-		Start: 80
-		Length: 6
-		Facings: 8
-		Tick: 80
-	idle-air:
-		Start: 0
-		Length: 1
-		Facings: 8
-		Tick: 100
-	stand:
-		Start: 0
-		Facings: 8
-	paradrop:
-		Start: 0
-	prone-stand:
-		Start: 0
-		Facings: 8
-	prone-run:
-		Start: 0
-		Length: 1
-		Facings: 8
-	prone-shoot:
-		Start: 0
-		Length: 1
-		Facings: 8
-	run:
-		Start: 16
-		Length: 6
-		Facings: 8
-		Tick: 100
-	shoot:
-		Start: 80
-		Length: 6
-		Facings: 8
-		Tick: 80
-	fly:
-		Start: 0
-		Facings: 8
-	fly-shoot:
-		Start: 0
-		Facings: 8
-	die1:
-		Start: 134
-		Length: 15
-		Tick: 80
 	die2:
 		Start: 149
 		Length: 15
+		Facings: 1
 		Tick: 80
 	die4:
 		Filename: electro.shp
 		Length: *
+		Facings: 1
 		Tick: 80
 	die5:
 		Filename: nukedie.shp
 		Length: *
+		Facings: 1
 		Tick: 50
 	die6:
 		Filename: virusd.shp
 		Length: *
+		Facings: 1
 		Tick: 80
 	icon:
 		Filename: lunricon.shp
+		Length: 1
+		Facings: 1
 stln:
 	Inherits@MC: ^MindControllable
 	Defaults:

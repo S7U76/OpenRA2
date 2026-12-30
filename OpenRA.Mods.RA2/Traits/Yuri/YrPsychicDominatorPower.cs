@@ -128,6 +128,8 @@ namespace OpenRA.Mods.RA2.Traits
 				if (!string.IsNullOrEmpty(info.ImpactSound))
 					Game.Sound.Play(SoundType.World, info.ImpactSound, targetPos);
 
+				w.WorldActor.TraitOrDefault<ScreenShaker>()?.AddEffect(25, targetPos, 5);
+
 				if (!string.IsNullOrEmpty(info.SecondEffectImage) && !string.IsNullOrEmpty(info.SecondEffectSequence))
 					w.Add(new SpriteEffect(targetPos, w, info.SecondEffectImage, info.SecondEffectSequence, info.EffectPalette));
 
@@ -157,11 +159,13 @@ namespace OpenRA.Mods.RA2.Traits
 				foreach (var victim in targets)
 				{
 					var mc = victim.TraitOrDefault<MindControllable>();
-					if (mc?.Master != null)
-						mc.UnlinkMaster(victim, mc.Master);
-
-					victim.CancelActivity();
-					victim.ChangeOwner(owner);
+					if (mc != null)
+						mc.SetPermanentMindControl(victim, owner);
+					else
+					{
+						victim.CancelActivity();
+						victim.ChangeOwner(owner);
+					}
 				}
 			}
 

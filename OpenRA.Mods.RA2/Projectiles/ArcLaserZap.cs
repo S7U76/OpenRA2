@@ -9,6 +9,7 @@
  */
 #endregion
 
+using System;
 using System.Collections.Generic;
 using OpenRA.GameRules;
 using OpenRA.Graphics;
@@ -22,8 +23,17 @@ namespace OpenRA.Mods.RA2.Projectiles
 	[Desc("Not a sprite, but an engine effect.")]
 	public class ArcLaserZapInfo : IProjectileInfo
 	{
-		[Desc("The width of the zap.")]
+		[Desc("The width of the zap (legacy fallback).")]
 		public readonly WDist Width = new(86);
+
+		[Desc("Prism-style additive glow thickness in pixels.")]
+		public readonly int Thickness = 2;
+
+		[Desc("Boost core brightness like a supported Prism beam.")]
+		public readonly bool Supported = true;
+
+		[Desc("When positive, draws a dual animated Magnetron sinusoidal wave with this WDist amplitude instead of a quadratic arc.")]
+		public readonly int WaveAmplitude = 0;
 
 		[Desc("Equivalent to sequence ZOffset. Controls Z sorting.")]
 		public readonly int ZOffset = 0;
@@ -139,8 +149,25 @@ namespace OpenRA.Mods.RA2.Projectiles
 
 			if (ticks < info.Duration)
 			{
-				var rc = Color.FromArgb((info.Duration - ticks) * color.A / info.Duration, color);
-				yield return new ArcRenderable(args.Source, target, info.ZOffset, info.Angle, rc, info.Width, info.QuantizedSegments);
+				if (info.WaveAmplitude > 0)
+				{
+					var outerColor = Color.FromArgb(255, Math.Max(0, color.R - 40), Math.Max(0, color.G - 60), color.B);
+					yield return Ra2GlowingBeamRenderable.CreateMagnetronWave(
+						source, target, wr.World.WorldTick, info.WaveAmplitude, info.QuantizedSegments, 0.0,
+						outerColor, info.Thickness, false, ticks, info.Duration, info.ZOffset, WDist.Zero);
+					yield return Ra2GlowingBeamRenderable.CreateMagnetronWave(
+						source, target, wr.World.WorldTick, (int)(info.WaveAmplitude * 0.65), info.QuantizedSegments, Math.PI,
+						color, Math.Max(1, info.Thickness - 1), info.Supported, ticks, info.Duration, info.ZOffset + 1, WDist.Zero);
+				}
+				else
+				{
+					var intensity = (float)(info.Duration - ticks) / info.Duration;
+					var outerHalf = Math.Max(1.4f, info.Thickness * 1.15f);
+					var coreHalf = Math.Max(0.65f, info.Thickness * 0.45f);
+					yield return new Ra2SmoothArcRenderable(
+						source, target, info.Angle, info.QuantizedSegments,
+						color, outerHalf, coreHalf, intensity, info.ZOffset, WDist.Zero);
+				}
 			}
 
 			if (hitanim != null)

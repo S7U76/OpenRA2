@@ -59,9 +59,9 @@ YrBrutePunch:
 
 YrBrutePunchE:
 	Inherits: YrBrutePunch
-	ReloadDelay: 60
+	ReloadDelay: 45
 	Warhead@1Dam: SpreadDamage
-		Damage: 100
+		Damage: 130
 
 YrVirusGun:
 	ReloadDelay: 100
@@ -77,7 +77,7 @@ YrVirusGun:
 			None: 100
 			Flak: 100
 			Plate: 100
-		DamageTypes: Prone50Percent, TriggerProne, RadiationDeath
+		DamageTypes: Prone100Percent, TriggerProne, VirusDeath
 	Warhead@2Eff: CreateEffect
 		Explosions: piffpiff
 		ValidTargets: Ground
@@ -192,6 +192,18 @@ YrGattlingGround3:
 			Drone: 100
 			Rocket: 100
 
+YrGattlingCannonGround:
+	Inherits: YrGattlingGround
+	Range: 7c0
+
+YrGattlingCannonGround2:
+	Inherits: YrGattlingGround2
+	Range: 7c0
+
+YrGattlingCannonGround3:
+	Inherits: YrGattlingGround3
+	Range: 7c0
+
 YrGattlingAir:
 	Inherits: YrGattlingGround
 	Range: 8c0
@@ -232,27 +244,14 @@ YrChaosGas:
 	ReloadDelay: 45
 	Range: 3c0
 	Report: vchaatta.wav
-	ValidTargets: Ground
+	ValidTargets: Ground, Infantry, Vehicle
 	Projectile: InstantHit
-	Warhead@1Dam: SpreadDamage
-		Spread: 2c0
-		Falloff: 100, 60, 25
-		Damage: 45
-		ValidTargets: Ground
-		Versus:
-			None: 100
-			Flak: 100
-			Plate: 80
-			Light: 40
-			Medium: 25
-			Heavy: 20
-			Wood: 0
-			Steel: 0
-			Concrete: 0
-		DamageTypes: Prone50Percent, TriggerProne, RadiationDeath
-	Warhead@2Eff: CreateEffect
-		Explosions: medium_clsn
-		ValidTargets: Ground
+	Warhead@1Berserk: YrBerserk
+		Spread: 3c0
+		Duration: 300
+		EffectImage: yr-effects
+		EffectSequence: chaos-gas
+		EffectPalette: effect
 
 YrMagneShake:
 	ReloadDelay: 110
@@ -260,9 +259,12 @@ YrMagneShake:
 	ValidTargets: Building
 	Report: vmagat2a.wav
 	Projectile: ArcLaserZap
-		Color: CC66FF
-		Width: 64
-		Angle: 60
+		Color: FFB8FF
+		Thickness: 3
+		Supported: true
+		WaveAmplitude: 180
+		QuantizedSegments: 24
+		Duration: 30
 		ZOffset: 2047
 	Warhead@1Dam: SpreadDamage
 		Spread: 256
@@ -280,26 +282,17 @@ YrMagneShake:
 YrMagneticBeam:
 	ReloadDelay: 20
 	Range: 12c0
+	MinRange: 3c0
 	ValidTargets: Vehicle
 	InvalidTargets: Building, Infantry, Air
 	Report: vmagatta.wav
-	Projectile: ArcLaserZap
-		Color: CC66FF
-		Width: 64
-		Angle: 90
-		ZOffset: 2047
-	Warhead@1Dam: SpreadDamage
-		Spread: 256
-		Damage: 85
-		ValidTargets: Vehicle
-		Versus:
-			Light: 100
-			Medium: 90
-			Heavy: 80
-		DamageTypes: ExplosionDeath
-	Warhead@2Eff: CreateEffect
-		Explosions: small_clsn
-		ValidTargets: Ground
+	Projectile: InstantHit
+	Warhead@1Dam: TargetDamage
+		Damage: 0
+
+YrMagneticBeamE:
+	Inherits: YrMagneticBeam
+	ReloadDelay: 15
 
 YrMastermindMC:
 	Inherits: MindControl
@@ -341,10 +334,18 @@ YrDiskLaser:
 
 YrDiskLaserE:
 	Inherits: YrDiskLaser
-	ReloadDelay: 80
-	Range: 7c0
+	ReloadDelay: 60
+	Range: 8c0
 	Warhead@1Dam: SpreadDamage
-		Damage: 90
+		Damage: 120
+
+Yr20mmRapidE:
+	Inherits: 105mm
+	ReloadDelay: 50
+	Range: 5c768
+	Report: vrhiatta.wav
+	Warhead@1Dam: SpreadDamage
+		Damage: 50
 
 YrBoomerTorpedo:
 	Inherits: SubTorpedo
@@ -355,6 +356,10 @@ YrBoomerTorpedo:
 	Report: vbooat2a.wav
 	Warhead@1Dam: SpreadDamage
 		Damage: 60
+
+YrBoomerTorpedoE:
+	Inherits: YrBoomerTorpedo
+	Burst: 4
 
 YrCruiseMissile:
 	Inherits: HoverMissile
@@ -394,23 +399,12 @@ YrPsychicDominatorBlast:
 	ReloadDelay: 100
 	Range: 10c0
 	Projectile: InstantHit
-	Warhead@1Dam: SpreadDamage
-		Spread: 3c512
-		Falloff: 100, 20
+	Warhead@1Dam: Ra2AreaDamage
+		CellSpread: 7
+		PercentAtMax: 0.2
+		ArmorPercentages: 0, 0, 0, 0, 0, 0, 100, 100, 6, 0, 0
 		Damage: 1000
 		ValidTargets: Ground, Water, Building
-		Versus:
-			None: 0
-			Flak: 0
-			Plate: 0
-			Light: 0
-			Medium: 0
-			Heavy: 0
-			Wood: 100
-			Steel: 100
-			Concrete: 6
-			Drone: 0
-			Rocket: 0
 		DamageTypes: Prone70Percent, TriggerProne, ExplosionDeath
 	Warhead@2Eff: CreateEffect
 		Explosions: large_clsn

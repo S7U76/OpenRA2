@@ -1,8 +1,47 @@
 ^Infantry:
 	YrGrindable:
+	YrVirusVictim:
+		DeathTypes: VirusDeath
+		DeathEffectImage: yr-effects
+		DeathEffectSequence: virus-death
+		DeathSounds: gvirexpa.wav, gvirexpb.wav
+		CloudImage: yr-effects
+		CloudSequence: virus-cloud
+		CloudDuration: 180
+		CloudInterval: 15
+		CloudRadius: 1c512
+		CloudDamage: 25
+	YrBerserkable:
+		Condition: berserk
+		SearchRange: 8c0
+		ScanInterval: 8
+	RejectsOrders@BERSERK:
+		RequiresCondition: berserk
+	FirepowerMultiplier@BERSERK:
+		Modifier: 120
+		RequiresCondition: berserk
+	ReloadDelayMultiplier@BERSERK:
+		Modifier: 75
+		RequiresCondition: berserk
 
 ^Vehicle:
 	YrGrindable:
+	YrMagnetronVictim:
+		Condition: magnetron-lifted
+	YrBerserkable:
+		Condition: berserk
+		SearchRange: 8c0
+		ScanInterval: 8
+	RejectsOrders@BERSERK:
+		RequiresCondition: berserk
+	FirepowerMultiplier@BERSERK:
+		Modifier: 120
+		RequiresCondition: berserk
+	ReloadDelayMultiplier@BERSERK:
+		Modifier: 75
+		RequiresCondition: berserk
+	Mobile:
+		PauseOnCondition: chronodisable || magnetron-lifted
 	ProductionCostMultiplier@INDPLANT:
 		Multiplier: 75
 		Prerequisites: indplant
@@ -13,6 +52,9 @@
 		Prerequisites: indplant
 
 ^Building:
+	SpawnActorsOnSell@yuri:
+		ActorTypes: init, init
+		Factions: yuri
 	WithIronCurtainLighting@FORCESHIELD:
 		Condition: force-shield
 		ColorMultiplier: 0.35, 0.7, 2.0
@@ -25,3 +67,12 @@
 		Color: 44AAFF
 	ExternalCondition@FORCESHIELD:
 		Condition: force-shield
+
+^BaseBuilding:
+	MindControllable:
+		Condition: controlled
+	Targetable@MCB:
+		TargetTypes: MindControlBuilding
+	WithMindControlArc:
+		UsePlayerColor: true
+		Offset: 0,0,960

@@ -14,6 +14,7 @@ engineer:
 		Payload: 100
 		PlayerExperience: 25
 		Voice: Move
+		TargetLineColor: 00AA00
 	Tooltip:
 		Name: Engineer
 	Selectable:
@@ -23,10 +24,13 @@ engineer:
 	Passenger:
 		CustomPipType: blue
 	InstantlyRepairs:
+		TargetLineColor: 00AA00
 	RepairsBridges:
 		RepairNotification: BridgeRepaired
+		TargetLineColor: 00AA00
 	Captures:
 		CaptureTypes: building, husk
+		TargetLineColor: 00AA00
 	RevealsShroud:
 		Range: 4c0
 	GrantConditionOnFaction@DEATHVOICE:

@@ -44,10 +44,44 @@ yr-superfx:
 		Filename: pdfxcld.shp
 		Length: 60
 		Tick: 50
-		Offset: 0, -56
+		Offset: 0, -56, 192
 		ZOffset: 4096
 	dominator-blast:
 		Filename: pdfxloc.shp
 		Length: 21
 		Tick: 50
+		Offset: 0, 0, 128
+		ZRamp: 1
+		ZOffset: 2048
+
+yr-effects:
+	diskray:
+		Filename: yrconquer|diskray.shp
+		Length: 8
+		Tick: 60
+		Offset: 0, 48
+		ZOffset: 3072
+		BlendMode: Additive
+	virus-death:
+		Filename: yrconquer|virusd.shp
+		Length: 35
+		Tick: 50
+		Offset: 0, -16
+		ZOffset: 2048
+	virus-cloud:
+		Filename: yrconquer|txgasg.shp
+		Length: 20
+		Tick: 80
+		ZOffset: 2048
+	chaos-gas:
+		Filename: yrconquer|cdgas.shp
+		Length: 40
+		Tick: 45
+		Offset: 0, 0, 128
+		ZRamp: 1
+		ZOffset: 2048
+	chaos-cloud:
+		Filename: yrconquer|txgasr.shp
+		Length: 20
+		Tick: 80
 		ZOffset: 2048

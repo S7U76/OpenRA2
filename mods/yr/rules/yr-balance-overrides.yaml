@@ -71,6 +71,7 @@ htnk:
 ttnk:
 	Buildable:
 		BuildDurationModifier: 72
+		Prerequisites: ~secretlab.or.ttnk
 
 # --- Naval Submarine Detection (SensorsSight: SUB 4->7, SQD 4->8, DLPH 4->8) ---
 sub:
@@ -220,14 +221,20 @@ fv:
 		PortYaws: 0, 176, 341, 512, 682, 853
 		PortCones: 86, 86, 86, 86, 86, 86
 
-# --- Base Defense Attack Trait ReloadDelay Sync (Tesla Coil 120->80, Prism Tower 60->45) ---
+# --- Base Defense Attack Trait ReloadDelay Sync (Tesla Coil 120->80, Prism Tower 60->45) + Floating Disc Drainable ---
 tesla:
 	AttackTesla:
 		ReloadDelay: 80
+	YrDrainable:
+		DrainType: Disable
+		DrainedCondition: lowpower
 
 atesla:
 	AttackPrism:
 		ReloadDelay: 45
+	YrDrainable:
+		DrainType: Disable
+		DrainedCondition: lowpower
 
 # --- Tech Structures Sight 4 -> 6 + YR Global Self-Heal Tech Hospital & Machine Shop ---
 cahosp:
@@ -277,8 +284,196 @@ caslab:
 	ProvidesPrerequisite@SECRETLAB:
 		Prerequisite: tech.secretlab
 		ResetOnOwnerChange: true
+	YrTechSecretLab:
 
-# --- Ensure YR campaign placed yuripr uses authentic YR Yuri Prime stats & swimsuit locomotor ---
+# --- Shared Factory / ConYard Prerequisites & Secret Lab Alternative Unlocks ---
+gacnst:
+	ProvidesPrerequisite@structures:
+		Prerequisite: structures
+
+nacnst:
+	ProvidesPrerequisite@structures:
+		Prerequisite: structures
+
+yacnst:
+	ProvidesPrerequisite@structures:
+		Prerequisite: structures
+
+gaweap:
+	ProvidesPrerequisite@warfactory:
+		Prerequisite: warfactory
+	GrantConditionOnProduction@disc:
+		Actors: disk
+		Condition: roof-open
+		Duration: 80
+		ShowSelectionBar: false
+	GrantConditionOnProduction@schp:
+		Actors: schp
+		Condition: roof-open
+		Duration: 60
+		ShowSelectionBar: false
+
+naweap:
+	ProvidesPrerequisite@warfactory:
+		Prerequisite: warfactory
+	GrantConditionOnProduction@disc:
+		Actors: disk
+		Condition: roof-open
+		Duration: 80
+		ShowSelectionBar: false
+	GrantConditionOnProduction@schp:
+		Actors: schp
+		Condition: roof-open
+		Duration: 60
+		ShowSelectionBar: false
+
+yaweap:
+	ProvidesPrerequisite@warfactory:
+		Prerequisite: warfactory
+
+Player:
+	AresAlternativePrerequisites@SECRETLAB_SNIPE:
+		Prerequisite: secretlab.or.snipe
+		Branches: radar, infantry.england; barracks, secretlab.snipe
+	AresAlternativePrerequisites@SECRETLAB_TERROR:
+		Prerequisite: secretlab.or.terror
+		Branches: naradr, infantry.cuba; barracks, secretlab.terror
+	AresAlternativePrerequisites@SECRETLAB_DESO:
+		Prerequisite: secretlab.or.deso
+		Branches: naradr, infantry.iraq; barracks, secretlab.deso
+	AresAlternativePrerequisites@SECRETLAB_YURICLONE:
+		Prerequisite: secretlab.or.yuriclone
+		Branches: yapsis, yabrck; barracks, secretlab.yuriclone
+	AresAlternativePrerequisites@SECRETLAB_TNKD:
+		Prerequisite: secretlab.or.tnkd
+		Branches: vehicles.germany; warfactory, secretlab.tnkd
+	AresAlternativePrerequisites@SECRETLAB_TTNK:
+		Prerequisite: secretlab.or.ttnk
+		Branches: naweap, naradr, vehicles.russia; warfactory, secretlab.ttnk
+	AresAlternativePrerequisites@SECRETLAB_DTRUCK:
+		Prerequisite: secretlab.or.dtruck
+		Branches: naradr, vehicles.libya; warfactory, secretlab.dtruck
+	AresAlternativePrerequisites@SECRETLAB_GTGCAN:
+		Prerequisite: secretlab.or.gtgcan
+		Branches: radar, structures.france; structures, secretlab.gtgcan
+
+snipe:
+	Buildable:
+		Prerequisites: ~secretlab.or.snipe
+
+terror:
+	Buildable:
+		Prerequisites: ~secretlab.or.terror
+
+deso:
+	Buildable:
+		Prerequisites: ~secretlab.or.deso
+
+yuriclone:
+	Buildable:
+		Prerequisites: ~secretlab.or.yuriclone
+
+tnkd:
+	Buildable:
+		Prerequisites: ~secretlab.or.tnkd
+
+dtruck:
+	Buildable:
+		Prerequisites: ~secretlab.or.dtruck
+
+gtgcan:
+	Buildable:
+		Prerequisites: ~secretlab.or.gtgcan
+	YrDrainable:
+		DrainType: Disable
+		DrainedCondition: lowpower
+
+# --- Floating Disc Drainable Buildings (YR 1.001 Drainable=yes parity) ---
+gapowr:
+	YrDrainable:
+		DrainType: Power
+
+napowr:
+	YrDrainable:
+		DrainType: Power
+
+nanrct:
+	YrDrainable:
+		DrainType: Power
+
+yapowr:
+	YrDrainable:
+		DrainType: Power
+
+garefn:
+	YrDrainable:
+		DrainType: Cash
+		CashInterval: 30
+		CashAmount: 30
+
+narefn:
+	YrDrainable:
+		DrainType: Cash
+		CashInterval: 30
+		CashAmount: 30
+
+yarefn:
+	YrDrainable:
+		DrainType: Cash
+		CashInterval: 30
+		CashAmount: 30
+
+nasam:
+	YrDrainable:
+		DrainType: Disable
+		DrainedCondition: lowpower
+
+naflak:
+	YrDrainable:
+		DrainType: Disable
+		DrainedCondition: lowpower
+
+yaggun:
+	YrDrainable:
+		DrainType: Disable
+		DrainedCondition: power-outage
+
+yapsyt:
+	YrDrainable:
+		DrainType: Disable
+		DrainedCondition: power-outage
+
+gacsph:
+	YrDrainable:
+		DrainType: Superweapon
+		DrainedCondition: lowpower
+
+gaweat:
+	YrDrainable:
+		DrainType: Superweapon
+		DrainedCondition: lowpower
+
+nairon:
+	YrDrainable:
+		DrainType: Superweapon
+		DrainedCondition: lowpower
+
+namisl:
+	YrDrainable:
+		DrainType: Superweapon
+		DrainedCondition: lowpower
+
+yagntc:
+	YrDrainable:
+		DrainType: Superweapon
+		DrainedCondition: power-outage
+
+yappet:
+	YrDrainable:
+		DrainType: Superweapon
+		DrainedCondition: power-outage
+
+# --- Ensure YR campaign placed yuripr uses authentic YR Yuri Prime stats, swimsuit locomotor, building MC & SuperPsiWave ---
 yuripr:
 	Health:
 		HP: 150
@@ -288,6 +483,15 @@ yuripr:
 		Speed: 90
 		Locomotor: swimsuit
 	RevealsShroud:
-		Range: 9c0
+		Range: 11c0
+	ChangesHealth@SELFHEAL:
+		Step: 5
+		Delay: 100
+		StartIfBelow: 100
+	PeriodicExplosion:
+		Weapon: SuperPsiWave
+	AutoTargetPriority@DEFAULT:
+		ValidTargets: MindControl, MindControlBuilding
+		RequiresCondition: !controlling
 	Voiced:
 		VoiceSet: YuriPrimeVoice

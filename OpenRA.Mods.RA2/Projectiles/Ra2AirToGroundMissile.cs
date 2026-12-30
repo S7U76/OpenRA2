@@ -250,6 +250,9 @@ namespace OpenRA.Mods.RA2.Projectiles
 		[Desc("Palette used to render the missile sprite.")]
 		public readonly string Palette = "ra";
 
+		[Desc("When true, impacts directly on the guided target actor (matching YR [MIGWH] CellSpread=0 single-target behavior).")]
+		public readonly bool DirectHitTarget = false;
+
 		public IProjectile Create(ProjectileArgs args) => new Ra2AirToGroundMissile(this, args);
 	}
 
@@ -342,7 +345,10 @@ namespace OpenRA.Mods.RA2.Projectiles
 					ImpactPosition = position,
 					ImpactOrientation = WRot.FromYaw(Facing)
 				};
-				args.Weapon.Impact(Target.FromPos(position), impact);
+				var impactTarget = info.DirectHitTarget && args.GuidedTarget.Type == TargetType.Actor && args.GuidedTarget.IsValidFor(args.SourceActor)
+					? args.GuidedTarget
+					: Target.FromPos(position);
+				args.Weapon.Impact(impactTarget, impact);
 			}
 		}
 

@@ -154,13 +154,17 @@ garobo:
 		Range: 6c0
 	Power:
 		Amount: -100
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
 	AffectedByPowerOutage:
 		Condition: power-outage
 	YrRobotControlCenter:
 		RequiresCondition: !build-incomplete && !power-outage
 	WithIdleOverlay@lights:
 		Sequence: idle-lights
-		RequiresCondition: !build-incomplete && !power-outage
+		PauseOnCondition: lowpower || power-outage
+		RequiresCondition: !build-incomplete
 	Targetable:
 		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
 	SpawnSurvivors:
@@ -237,9 +241,10 @@ robo:
 	Ra2VehicleMoveSound:
 		Event: RobotTankMoveStart
 		SoundFiles: vrobstaa.wav, vrobstab.wav, vrobstac.wav
-		Volume: 45
+		Volume: 40
 		VolumeShift: 15
-		PitchShift: -4, 4
+		PitchShift: -10, 10
+		Delay: 400
 		RequiresCondition: !chronodisable
 	Voiced:
 		VoiceSet: RobotTankVoice
@@ -318,8 +323,9 @@ bfrt:
 		Event: BattleFortressMoveStart
 		SoundFiles: vbatstaa.wav, vbatstab.wav, vbatstac.wav
 		Volume: 50
-		VolumeShift: 15
-		PitchShift: -4, 4
+		VolumeShift: 10
+		PitchShift: -5, 5
+		Delay: 400
 		RequiresCondition: !chronodisable
 	Voiced:
 		VoiceSet: BattleFortressVoice

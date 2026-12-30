@@ -229,6 +229,7 @@
 	CliffBackImpassabilityLayer:
 	Selection:
 	ControlGroups:
+	RA2RadarTerrainShading:
 
 World:
 	Inherits: ^BaseWorld

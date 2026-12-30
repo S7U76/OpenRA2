@@ -32,6 +32,9 @@ namespace OpenRA.Mods.RA2.Projectiles
 		[Desc("Native LaserDrawClass thickness: tank 2, tower 3, supported tower 5.")]
 		public readonly int Thickness = 2;
 
+		[Desc("Boost core brightness like a supported Prism laser (matches Bright=yes on house-color lasers).")]
+		public readonly bool Bright = false;
+
 		public readonly int ZOffset = 0;
 		public readonly WDist RenderDepthOffset = WDist.Zero;
 
@@ -76,9 +79,10 @@ namespace OpenRA.Mods.RA2.Projectiles
 			color = args.SourceActor.Owner.Color;
 			// Deferred fragments can outlive the actor that fired the original beam.
 			var tower = args.SourceActor.Disposed ? null : args.SourceActor.TraitOrDefault<AttackPrism>();
-			supported = tower != null && tower.SupportCount > 0;
-			thickness = supported ? 5 : info.Thickness;
-			if (supported)
+			var towerSupported = tower != null && tower.SupportCount > 0;
+			supported = towerSupported || info.Bright;
+			thickness = towerSupported ? 5 : info.Thickness;
+			if (towerSupported)
 				args.DamageModifiers = args.DamageModifiers.Append(tower.DamageModifier).ToArray();
 			// LaserDrawClass stores the endpoints at creation; it does not track moving actors.
 			source = args.Source;

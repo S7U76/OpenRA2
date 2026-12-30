@@ -85,6 +85,8 @@ harv:
 		SearchFromProcRadius: 24
 		SearchFromHarvesterRadius: 12
 		IdleWhenNoResources: true
+		HarvestLineColor: 00AA00
+		DeliverLineColor: 00AA00
 		HarvestVoice: Harvest
 		DeliverVoice: Deliver
 	Health:

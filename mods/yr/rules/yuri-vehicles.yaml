@@ -71,6 +71,17 @@ smin:
 	Armament@primary:
 		Weapon: 20mmrapid
 		LocalOffset: 384,0,768
+		RequiresCondition: !rank-elite
+	Armament@elite:
+		Weapon: Yr20mmRapidE
+		LocalOffset: 384,0,768
+		RequiresCondition: rank-elite
+	ChangesHealth@SELFHEAL:
+		Step: 5
+		Delay: 100
+		StartIfBelow: 100
+	ProducibleWithLevel:
+		Prerequisites: warfactory.infiltrated
 	RenderSprites:
 	WithRa2VoxelUnit:
 		Body: smin
@@ -79,9 +90,10 @@ smin:
 	Ra2VehicleMoveSound:
 		Event: SlaveMinerMoveStart
 		SoundFiles: vslastaa.wav, vslastab.wav
-		Volume: 45
-		VolumeShift: 15
-		PitchShift: -4, 4
+		Volume: 55
+		VolumeShift: 10
+		PitchShift: -10, 10
+		Delay: 400
 		RequiresCondition: !chronodisable
 	Voiced:
 		VoiceSet: SlaveMinerVoice
@@ -141,6 +153,8 @@ ltnk:
 		LocalOffset: 420,0,540
 		MuzzleSequence: muzzle
 		RequiresCondition: rank-elite
+	ProducibleWithLevel:
+		Prerequisites: warfactory.infiltrated
 	WithMuzzleOverlay:
 	RenderSprites:
 	WithRa2VoxelUnit:
@@ -149,9 +163,10 @@ ltnk:
 	Ra2VehicleMoveSound:
 		Event: LasherTankMoveStart
 		SoundFiles: vlasstaa.wav, vlasstab.wav, vlasstac.wav
-		Volume: 45
-		VolumeShift: 15
-		PitchShift: -4, 4
+		Volume: 35
+		VolumeShift: 20
+		PitchShift: -10, 10
+		Delay: 400
 		RequiresCondition: !chronodisable
 	Voiced:
 		VoiceSet: LasherTankVoice
@@ -244,6 +259,8 @@ ytnk:
 		RateUp: 1
 		RateDown: 1
 		SpinUpGraceTicks: 24
+	ProducibleWithLevel:
+		Prerequisites: warfactory.infiltrated
 	RenderSprites:
 	WithRa2VoxelUnit:
 		Body: ytnk
@@ -252,9 +269,10 @@ ytnk:
 	Ra2VehicleMoveSound:
 		Event: GattlingTankMoveStart
 		SoundFiles: vgatstaa.wav, vgatstab.wav, vgatstac.wav
-		Volume: 45
-		VolumeShift: 15
-		PitchShift: -4, 4
+		Volume: 35
+		VolumeShift: 20
+		PitchShift: -10, 10
+		Delay: 400
 		RequiresCondition: !chronodisable
 	Voiced:
 		VoiceSet: GattlingTankVoice
@@ -266,12 +284,16 @@ ytnk:
 caos:
 	Inherits: ^Vehicle
 	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
+	-YrBerserkable:
+	-RejectsOrders@BERSERK:
+	-FirepowerMultiplier@BERSERK:
+	-ReloadDelayMultiplier@BERSERK:
 	Buildable:
 		Queue: Vehicle
 		BuildPaletteOrder: 40
 		BuildDurationModifier: 66
 		Prerequisites: ~yaweap
-		Description: Fast robotic drone that unleashes a hallucinogenic gas burst.\nImmune to mind control.
+		Description: Fast robotic drone that unleashes a hallucinogenic gas cloud causing enemies to attack each other.\nDeploy or attack to release gas. Immune to mind control.
 	Valued:
 		Cost: 1000
 	UpdatesPlayerStatistics:
@@ -298,15 +320,20 @@ caos:
 	Armament:
 		Weapon: YrChaosGas
 		LocalOffset: 0,0,384
+	YrChaosDeploy:
+		Weapon: YrChaosGas
+		CooldownTicks: 45
+		Voice: Attack
 	RenderSprites:
 	WithRa2VoxelUnit:
 		Body: caos
 	Ra2VehicleMoveSound:
 		Event: ChaosDroneMoveStart
 		SoundFiles: vchastaa.wav, vchastab.wav, vchastac.wav
-		Volume: 45
-		VolumeShift: 15
-		PitchShift: -4, 4
+		Volume: 50
+		VolumeShift: 10
+		PitchShift: -10, 10
+		Delay: 400
 		RequiresCondition: !chronodisable
 	Voiced:
 		VoiceSet: ChaosDroneVoice
@@ -357,11 +384,27 @@ tele:
 		Voice: Attack
 	Ra2VehicleAutoTarget:
 	Armament@primary:
-		Weapon: YrMagneShake
-		LocalOffset: 256,0,640
-	Armament@secondary:
+		Name: primary
 		Weapon: YrMagneticBeam
 		LocalOffset: 256,0,640
+		RequiresCondition: !rank-elite
+	Armament@primary-elite:
+		Name: primary
+		Weapon: YrMagneticBeamE
+		LocalOffset: 256,0,640
+		RequiresCondition: rank-elite
+	Armament@secondary:
+		Name: secondary
+		Weapon: YrMagneShake
+		LocalOffset: 256,0,640
+	YrMagnetronBeam:
+		ArmamentNames: primary
+		PullSpeed: 48
+		ElitePullSpeed: 80
+		HoldDuration: 30
+		BeamOffset: 0,0,640
+	ProducibleWithLevel:
+		Prerequisites: warfactory.infiltrated
 	RenderSprites:
 	WithRa2VoxelUnit:
 		Body: tele
@@ -370,9 +413,10 @@ tele:
 	Ra2VehicleMoveSound:
 		Event: MagnetronMoveStart
 		SoundFiles: vmagstaa.wav, vmagstab.wav, vmagstac.wav
-		Volume: 45
-		VolumeShift: 15
-		PitchShift: -4, 4
+		Volume: 65
+		VolumeShift: 10
+		PitchShift: -10, 10
+		Delay: 400
 		RequiresCondition: !chronodisable
 	Voiced:
 		VoiceSet: MagnetronVoice
@@ -433,15 +477,18 @@ mind:
 		RequiresCondition: controlling < 3
 	Targetable@PSYCHICIMMUNE:
 		TargetTypes: PsychicImmune
+	ProducibleWithLevel:
+		Prerequisites: warfactory.infiltrated
 	RenderSprites:
 	WithRa2VoxelUnit:
 		Body: mind
 	Ra2VehicleMoveSound:
 		Event: MasterMindMoveStart
 		SoundFiles: vmasstaa.wav, vmasstab.wav, vmasstac.wav
-		Volume: 45
-		VolumeShift: 15
-		PitchShift: -4, 4
+		Volume: 65
+		VolumeShift: 10
+		PitchShift: -10, 10
+		Delay: 400
 		RequiresCondition: !chronodisable
 	Voiced:
 		VoiceSet: MastermindVoice
@@ -484,6 +531,19 @@ disk:
 		Weapon: YrDiskLaserE
 		LocalOffset: 0,0,-128
 		RequiresCondition: rank-elite
+	ChangesHealth@SELFHEAL:
+		Step: 5
+		Delay: 100
+		StartIfBelow: 100
+	YrFloatingDiscDrain:
+		DrainRange: 2c0
+		BeamImage: yr-effects
+		BeamSequence: diskray
+		BeamPalette: effect
+		DrainVoice: Drain
+		DrainLoopSounds: vflolo4a.wav, vflolo5a.wav, vflolo5b.wav, vflolo6a.wav
+	ProducibleWithLevel:
+		Prerequisites: warfactory.infiltrated
 	Aircraft:
 		CruiseAltitude: 3072
 		LandAltitude: 256

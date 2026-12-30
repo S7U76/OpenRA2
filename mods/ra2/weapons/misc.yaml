@@ -64,8 +64,12 @@ MindControl:
 	ValidTargets: MindControl
 	Projectile: ArcLaserZap
 		UsePlayerColor: true
+		Thickness: 2
+		Supported: true
+		Duration: 20
 		Width: 63
 		Angle: 120
+		QuantizedSegments: 24
 		ZOffset: 2047
 	Warhead@1Dam: TargetDamage
 		Damage: 0

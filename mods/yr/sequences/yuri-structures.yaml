@@ -67,6 +67,17 @@ yapowr:
 		Filename: ygpowrmk.shp
 		Length: 23
 		ShadowStart: 23
+	idle-empty:
+		Filename: ygpowr_c.shp
+		Length: 5
+		ShadowStart: 10
+		Tick: 160
+	damaged-idle-empty:
+		Filename: ygpowr_c.shp
+		Start: 5
+		Length: 5
+		ShadowStart: 15
+		Tick: 160
 	idle-lights:
 		Filename: ygpowr_a.shp
 		Length: 8
@@ -74,6 +85,17 @@ yapowr:
 		Tick: 120
 	damaged-idle-lights:
 		Filename: ygpowr_a.shp
+		Start: 8
+		Length: 8
+		ShadowStart: 24
+		Tick: 120
+	idle-boost:
+		Filename: ygpowr_b.shp
+		Length: 8
+		ShadowStart: 16
+		Tick: 120
+	damaged-idle-boost:
+		Filename: ygpowr_b.shp
 		Start: 8
 		Length: 8
 		ShadowStart: 24
@@ -249,19 +271,19 @@ yayard:
 yapsis:
 	Inherits: ^Structure
 	Defaults:
-		Filename: ngpsis.shp
+		Filename: yrgeneric|ngpsis.shp
 		Offset: 0, -30, 30
 	make:
 		Filename: ngpsismk.shp
 		Length: 24
 		ShadowStart: 24
 	idle-lights:
-		Filename: ngpsis_a.shp
+		Filename: yrgeneric|ngpsis_a.shp
 		Length: 40
 		ShadowStart: 80
 		Tick: 100
 	damaged-idle-lights:
-		Filename: ngpsis_a.shp
+		Filename: yrgeneric|ngpsis_a.shp
 		Start: 40
 		Length: 40
 		ShadowStart: 120
@@ -288,13 +310,33 @@ yagrnd:
 		Length: 11
 		ShadowStart: 11
 		Tick: 120
+	idle-hooks:
+		Filename: yrgeneric|yggrnd_b.shp
+		Start: 0
+		Length: 1
+		ShadowStart: 96
+	damaged-idle-hooks:
+		Filename: yrgeneric|yggrnd_b.shp
+		Start: 48
+		Length: 1
+		ShadowStart: 144
+	idle-crane:
+		Filename: yrgeneric|yggrnd_c.shp
+		Start: 0
+		Length: 1
+		ShadowStart: 2
+	damaged-idle-crane:
+		Filename: yrgeneric|yggrnd_c.shp
+		Start: 1
+		Length: 1
+		ShadowStart: 3
 	grinding:
-		Filename: yggrnd_b.shp
+		Filename: yrgeneric|yggrnd_b.shp
 		Length: 48
 		ShadowStart: 96
 		Tick: 60
 	damaged-grinding:
-		Filename: yggrnd_b.shp
+		Filename: yrgeneric|yggrnd_b.shp
 		Start: 48
 		Length: 48
 		ShadowStart: 144
@@ -331,9 +373,12 @@ yatech:
 gafwll:
 	Inherits: ^Wall
 	Defaults:
-		Filename: ggfwll.shp
+		Filename: yrgeneric|ggfwll.shp
+		TilesetFilenames:
+			SNOW: yrsnow|gafwll.shp
 	icon:
 		Filename: citwicon.shp
+		TilesetFilenames:
 
 natbnk:
 	Inherits: ^Structure
@@ -347,6 +392,30 @@ natbnk:
 	bib:
 		Filename: ngtbnkbb.shp
 		ZOffset: -2048
+	walls-front:
+		Filename: ngtbnk_a.shp
+		Start: 9
+		Length: 1
+		ShadowStart: 29
+		ZOffset: 768
+	damaged-walls-front:
+		Filename: ngtbnk_a.shp
+		Start: 19
+		Length: 1
+		ShadowStart: 39
+		ZOffset: 768
+	walls-back:
+		Filename: ngtbnk_b.shp
+		Start: 9
+		Length: 1
+		ShadowStart: 29
+		ZOffset: -256
+	damaged-walls-back:
+		Filename: ngtbnk_b.shp
+		Start: 19
+		Length: 1
+		ShadowStart: 39
+		ZOffset: -256
 	icon:
 		Filename: tbnkicon.shp
 
@@ -539,3 +608,39 @@ yappet:
 		Tick: 120
 	icon:
 		Filename: pupticon.shp
+
+naclon:
+	Inherits: ^Structure
+	Defaults:
+		Filename: yrgeneric|ngclon.shp
+		Offset: 0, -30, 30
+	idle:
+		Filename: yrgeneric|ngclon_a.shp
+		Length: 11
+		ShadowStart: 22
+		Tick: 180
+	damaged-idle:
+		Filename: yrgeneric|ngclon_a.shp
+		Start: 11
+		Length: 11
+		ShadowStart: 33
+		Tick: 180
+	critical-idle:
+		Filename: yrgeneric|ngclon_a.shp
+		Start: 11
+		Length: 11
+		ShadowStart: 33
+		Tick: 180
+	make:
+		Filename: yrisotem|ntclonmk.shp
+		TilesetFilenames:
+			TEMPERATE: yrisotem|ntclonmk.shp
+			SNOW: yrisosno|naclonmk.shp
+			URBAN: yrisourb|nuclonmk.shp
+			LUNAR: yrisolun|nlclonmk.shp
+			DESERT: yrisotem|ntclonmk.shp
+			NEWURBAN: yrisourb|nuclonmk.shp
+		Length: 25
+		ShadowStart: 25
+	icon:
+		Filename: yrcameo|clonicon.shp

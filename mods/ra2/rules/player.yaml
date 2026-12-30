@@ -97,6 +97,7 @@ Player:
 		DefaultCash: 10000
 		CashTickUpNotification: CashTickUp
 		CashTickDownNotification: CashTickDown
+		InsufficientFundsNotification: InsufficientFunds
 	DeveloperMode:
 		CheckboxEnabled: true
 		CheckboxLocked: false

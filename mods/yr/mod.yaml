@@ -32,28 +32,28 @@ Packages:
 	# Pair YR audiomd.mix/audio.bag with its own audio.idx before RA2 audio.mix overrides audio.idx.
 	~audio.bag
 	~cachemd.mix
-	~cameomd.mix
-	~conqmd.mix
-	~genermd.mix
+	~cameomd.mix: yrcameo
+	~conqmd.mix: yrconquer
+	~genermd.mix: yrgeneric
 	~isogenmd.mix
-	~isosnomd.mix
-	~isotemmd.mix
-	~isourbmd.mix
+	~isosnomd.mix: yrisosno
+	~isotemmd.mix: yrisotem
+	~isourbmd.mix: yrisourb
 	~des.mix
 	~desert.mix
 	~isodes.mix
-	~isodesmd.mix
+	~isodesmd.mix: yrisodes
 	~lun.mix
 	~lunar.mix
 	~isolun.mix
-	~isolunmd.mix
+	~isolunmd.mix: yrisolun
 	~ubn.mix
 	~urbann.mix
 	~isoubn.mix
-	~isoubnmd.mix
+	~isoubnmd.mix: yrisoubn
 	~ntrlmd.mix
 	~sidec02md.mix: yurisidebar
-	~snowmd.mix
+	~snowmd.mix: yrsnow
 	~thememd.mix
 	~ra2.mix
 	~language.mix

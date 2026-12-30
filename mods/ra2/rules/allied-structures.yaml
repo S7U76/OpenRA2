@@ -54,12 +54,8 @@ gacnst:
 		ProductionType: Building
 	ProductionBar@Support:
 		ProductionType: Support
-	GrantConditionOnPowerState@LOWPOWER:
-		Condition: lowpower
-		ValidPowerStates: Low, Critical
 	WithIdleOverlay@fans:
 		Sequence: idle-fans
-		PauseOnCondition: lowpower
 		RequiresCondition: !build-incomplete
 	WithBuildingPlacedOverlay:
 	ProvidesPrerequisite:
@@ -318,19 +314,15 @@ gaairc:
 		Range: 10c0
 	WithIdleOverlay@top:
 		Sequence: idle-top
-		PauseOnCondition: lowpower
 		RequiresCondition: !build-incomplete
 	WithIdleOverlay@bottom:
 		Sequence: idle-bottom
-		PauseOnCondition: lowpower
 		RequiresCondition: !build-incomplete
 	WithIdleOverlay@mid:
 		Sequence: idle-mid
-		PauseOnCondition: lowpower
 		RequiresCondition: !build-incomplete
 	WithIdleOverlay@lights:
 		Sequence: idle-lights
-		PauseOnCondition: lowpower
 		RequiresCondition: !build-incomplete
 	Targetable:
 		TargetTypes: Ground, C4, DetonateAttack, Structure, SpyInfiltrate
@@ -922,8 +914,12 @@ gaorep:
 		Type: Wood
 	RevealsShroud:
 		Range: 5c0
+	GrantConditionOnPowerState@LOWPOWER:
+		Condition: lowpower
+		ValidPowerStates: Low, Critical
 	WithIdleOverlay@glow:
 		Sequence: idle-glow
+		PauseOnCondition: lowpower
 		RequiresCondition: !build-incomplete
 	ResourcePurifier:
 		Modifier: 25
