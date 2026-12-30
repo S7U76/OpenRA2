@@ -509,5 +509,36 @@ namespace OpenRA.Test
 			Assert.That(maxMousePadTop, Is.LessThanOrEqualTo(5));
 			Assert.That(maxMousePadBottom, Is.LessThanOrEqualTo(5));
 		}
+
+		[Test]
+		public void ReusableRasterizerBufferMatchesFreshAllocationByteForByte()
+		{
+			var vpl = CreateSyntheticVpl();
+			var hull = CreateSyntheticBoxVxl(20, 14, 9, new float3(-14f, -9f, 0f), new float3(14f, 9f, 9f));
+			var rFresh = new Ra2VoxelRasterizer();
+			var rReuse = new Ra2VoxelRasterizer();
+
+			foreach (var scale in new[] { 1, 2 })
+			{
+				for (var f = 0; f < 16; f++)
+				{
+					var mat = BuildWorldMatrix(f, 16, 0);
+					var bFresh = rFresh.RasterizeBody(hull, null, 0, mat, vpl, scale, reuseOutputBuffer: false);
+					var bReuse = rReuse.RasterizeBody(hull, null, 0, mat, vpl, scale, reuseOutputBuffer: true);
+					Assert.That(bReuse.Size, Is.EqualTo(bFresh.Size));
+					Assert.That(bReuse.SpriteOffset, Is.EqualTo(bFresh.SpriteOffset));
+					var count = bFresh.Size.Width * bFresh.Size.Height;
+					for (var i = 0; i < count; i++)
+						Assert.That(bReuse.Pixels[i], Is.EqualTo(bFresh.Pixels[i]));
+
+					var sFresh = rFresh.RasterizeShadow(hull, null, 0, mat, scale, reuseOutputBuffer: false);
+					var sReuse = rReuse.RasterizeShadow(hull, null, 0, mat, scale, reuseOutputBuffer: true);
+					Assert.That(sReuse.Size, Is.EqualTo(sFresh.Size));
+					var sCount = sFresh.Size.Width * sFresh.Size.Height;
+					for (var i = 0; i < sCount; i++)
+						Assert.That(sReuse.Pixels[i], Is.EqualTo(sFresh.Pixels[i]));
+				}
+			}
+		}
 	}
 }

@@ -88,6 +88,7 @@ namespace OpenRA.Mods.RA2.Graphics
 		byte[] canvas = new byte[DefaultCanvasDim * DefaultCanvasDim];
 		byte[] hdCanvas = Array.Empty<byte>();
 		byte[] morphScratch = Array.Empty<byte>();
+		byte[] outputScratch = Array.Empty<byte>();
 		readonly byte[] lightTable = new byte[256];
 		readonly uint[] zStepTable = new uint[257];
 		readonly int[] zStepX = new int[257];
@@ -238,7 +239,7 @@ namespace OpenRA.Mods.RA2.Graphics
 			return true;
 		}
 
-		public Ra2VoxelRasterResult RasterizeBody(Ra2VxlFile vxl, Ra2HvaFile hva, int frame, in Ra2Matrix3D worldMat, Ra2VplFile vpl, int hdScale = 1)
+		public Ra2VoxelRasterResult RasterizeBody(Ra2VxlFile vxl, Ra2HvaFile hva, int frame, in Ra2Matrix3D worldMat, Ra2VplFile vpl, int hdScale = 1, bool reuseOutputBuffer = false)
 		{
 			var scale = hdScale > 1 ? 2 : 1;
 			var limbCount = vxl.Limbs.Length;
@@ -336,7 +337,7 @@ namespace OpenRA.Mods.RA2.Graphics
 			if (scale == 1)
 			{
 				RasterizeBodyPass(limbCount, worldMat, vplTable, ref lastNormalMode, srcX, srcY, w, h, dim, halfDim, useFast256, centerX, centerY, 0, 0);
-				return ExtractSprite(srcX, srcY, w, h, centerX, centerY);
+				return ExtractSprite(srcX, srcY, w, h, centerX, centerY, reuseOutputBuffer);
 			}
 
 			var hdW = w * scale;
@@ -361,7 +362,7 @@ namespace OpenRA.Mods.RA2.Graphics
 				}
 			}
 
-			return ExtractHdSprite(hdW, hdH, scale, srcX, srcY, halfDim, centerX, centerY);
+			return ExtractHdSprite(hdW, hdH, scale, srcX, srcY, halfDim, centerX, centerY, reuseOutputBuffer);
 		}
 
 		void RasterizeBodyPass(
@@ -690,7 +691,7 @@ namespace OpenRA.Mods.RA2.Graphics
 		// Exact RA2 shadow rasterizer
 		// Projects each limb's non-empty (x, y) footprint onto the ramp plane (z = 0 in unit/ramp space)
 		// and plots index 1 (OpenRA ShadowIndex) 2 pixels wide.
-		public Ra2VoxelRasterResult RasterizeShadow(Ra2VxlFile vxl, Ra2HvaFile hva, int frame, in Ra2Matrix3D worldMat, int hdScale = 1)
+		public Ra2VoxelRasterResult RasterizeShadow(Ra2VxlFile vxl, Ra2HvaFile hva, int frame, in Ra2Matrix3D worldMat, int hdScale = 1, bool reuseOutputBuffer = false)
 		{
 			var scale = hdScale > 1 ? 2 : 1;
 			var limbCount = vxl.Limbs.Length;
@@ -760,7 +761,7 @@ namespace OpenRA.Mods.RA2.Graphics
 			if (scale == 1)
 			{
 				RasterizeShadowPass(limbCount, srcX, srcY, w, h, dim, halfDim, centerX, centerY, 0, 0);
-				return ExtractSprite(srcX, srcY, w, h, centerX, centerY);
+				return ExtractSprite(srcX, srcY, w, h, centerX, centerY, reuseOutputBuffer);
 			}
 
 			var hdW = w * scale;
@@ -786,7 +787,7 @@ namespace OpenRA.Mods.RA2.Graphics
 			}
 
 			CloseShadowMask3x3(hdCanvas, morphScratch, hdW, hdH);
-			return ExtractHdSprite(hdW, hdH, scale, srcX, srcY, halfDim, centerX, centerY);
+			return ExtractHdSprite(hdW, hdH, scale, srcX, srcY, halfDim, centerX, centerY, reuseOutputBuffer);
 		}
 
 		void RasterizeShadowPass(
@@ -918,7 +919,18 @@ namespace OpenRA.Mods.RA2.Graphics
 			}
 		}
 
-		Ra2VoxelRasterResult ExtractHdSprite(int hdW, int hdH, int scale, int srcX, int srcY, int halfDim, float centerX, float centerY)
+		byte[] AcquireOutputBuffer(int requiredPixels, bool reuseOutputBuffer)
+		{
+			if (!reuseOutputBuffer)
+				return new byte[requiredPixels];
+
+			if (outputScratch.Length < requiredPixels)
+				outputScratch = new byte[requiredPixels];
+
+			return outputScratch;
+		}
+
+		Ra2VoxelRasterResult ExtractHdSprite(int hdW, int hdH, int scale, int srcX, int srcY, int halfDim, float centerX, float centerY, bool reuseOutputBuffer)
 		{
 			var minX = hdW;
 			var minY = hdH;
@@ -945,7 +957,7 @@ namespace OpenRA.Mods.RA2.Graphics
 
 			var trimW = maxX - minX + 1;
 			var trimH = maxY - minY + 1;
-			var pixels = new byte[trimW * trimH];
+			var pixels = AcquireOutputBuffer(trimW * trimH, reuseOutputBuffer);
 			for (var y = 0; y < trimH; y++)
 				Buffer.BlockCopy(hdCanvas, (minY + y) * hdW + minX, pixels, y * trimW, trimW);
 
@@ -966,7 +978,7 @@ namespace OpenRA.Mods.RA2.Graphics
 			return new Ra2VoxelRasterResult(pixels, new Size(trimW, trimH), spriteOffset, (int)MathF.Floor(worldTopLeftX), (int)MathF.Floor(worldTopLeftY));
 		}
 
-		Ra2VoxelRasterResult ExtractSprite(int srcX, int srcY, int w, int h, float centerX, float centerY)
+		Ra2VoxelRasterResult ExtractSprite(int srcX, int srcY, int w, int h, float centerX, float centerY, bool reuseOutputBuffer)
 		{
 			var dstX = (int)centerX - (w / 2);
 			var dstY = (int)centerY - (h / 2);
@@ -1004,7 +1016,7 @@ namespace OpenRA.Mods.RA2.Graphics
 			var trimDstX = dstX + minX;
 			var trimDstY = dstY + minY;
 
-			var pixels = new byte[trimW * trimH];
+			var pixels = AcquireOutputBuffer(trimW * trimH, reuseOutputBuffer);
 			for (var y = 0; y < trimH; y++)
 				Buffer.BlockCopy(canvas, (srcY + minY + y) * canvasDim + srcX + minX, pixels, y * trimW, trimW);
 

@@ -34,6 +34,9 @@ namespace OpenRA.Mods.RA2.Traits
 		[Desc("Atlas sheet size for cached indexed voxel sprites (1024 cuts sheet overflows 4x while keeping GPU uploads compact).")]
 		public readonly int SheetSize = 1024;
 
+		[Desc("Atlas sheet size for cached 2x HD voxel sprites (2048 cuts 2x sheet count 4x to preserve GPU sprite batching).")]
+		public readonly int HdSheetSize = 2048;
+
 		public override object Create(ActorInitializer init) => new Ra2VoxelRendererWorld(init.World, this);
 	}
 
@@ -266,10 +269,10 @@ namespace OpenRA.Mods.RA2.Traits
 
 			var hdScale = use2x ? 2 : 1;
 			var result = isShadow
-				? rasterizer.RasterizeShadow(loaded.Vxl, hva, normalizedFrame, worldMat, hdScale)
-				: rasterizer.RasterizeBody(loaded.Vxl, hva, normalizedFrame, worldMat, vpl, hdScale);
+				? rasterizer.RasterizeShadow(loaded.Vxl, hva, normalizedFrame, worldMat, hdScale, reuseOutputBuffer: true)
+				: rasterizer.RasterizeBody(loaded.Vxl, hva, normalizedFrame, worldMat, vpl, hdScale, reuseOutputBuffer: true);
 
-			var activeBuilder = use2x ? (sheetBuilder2x ??= new SheetBuilder(SheetType.Indexed, info.SheetSize)) : sheetBuilder;
+			var activeBuilder = use2x ? (sheetBuilder2x ??= new SheetBuilder(SheetType.Indexed, info.HdSheetSize)) : sheetBuilder;
 			var sprite = activeBuilder.AddRowCommitted(result.Pixels, SpriteFrameType.Indexed8, result.Size, 0f, result.SpriteOffset, use2x ? 0.5f : 1f);
 			activeCache[key] = sprite;
 			return sprite;
