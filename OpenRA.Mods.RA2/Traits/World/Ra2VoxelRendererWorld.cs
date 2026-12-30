@@ -262,6 +262,69 @@ namespace OpenRA.Mods.RA2.Traits
 			if (activeCache.TryGetValue(key, out var cached))
 				return cached;
 
+			var worldMat = BuildWorldMatrix(facingIndex, clampedFacings, normalizedRamp, pitchKey, rollKey, pitchPivot);
+
+			var hdScale = use2x ? 2 : 1;
+			var result = isShadow
+				? rasterizer.RasterizeShadow(loaded.Vxl, hva, normalizedFrame, worldMat, hdScale)
+				: rasterizer.RasterizeBody(loaded.Vxl, hva, normalizedFrame, worldMat, vpl, hdScale);
+
+			var activeBuilder = use2x ? (sheetBuilder2x ??= new SheetBuilder(SheetType.Indexed, info.SheetSize)) : sheetBuilder;
+			var sprite = activeBuilder.AddRowCommitted(result.Pixels, SpriteFrameType.Indexed8, result.Size, 0f, result.SpriteOffset, use2x ? 0.5f : 1f);
+			activeCache[key] = sprite;
+			return sprite;
+		}
+
+		public Rectangle GetProjectedBounds(
+			string modelName,
+			int frame,
+			WAngle openRaFacing,
+			int facings,
+			byte rampIndex,
+			bool isShadow,
+			in float3 screenPos,
+			in float2 visualOffset,
+			int padding = 1,
+			WAngle pitch = default,
+			WAngle roll = default,
+			float3 pitchPivot = default,
+			bool ignoreHva = false)
+		{
+			if (disposed || string.IsNullOrEmpty(modelName))
+				return Rectangle.Empty;
+
+			EnsureInitialized();
+
+			var loaded = GetOrLoadModel(modelName.ToLowerInvariant());
+			if (loaded == null)
+				return Rectangle.Empty;
+
+			var clampedFacings = Math.Clamp(facings, 1, 256);
+			var facingIndex = (short)Ra2VoxelMath.QuantizeFacingIndex(openRaFacing, clampedFacings);
+			var normalizedRamp = rampIndex < Ra2VoxelMath.RampMatrices.Length ? rampIndex : (byte)0;
+			var pitchKey = QuantizeTilt(pitch);
+			var rollKey = QuantizeTilt(roll);
+
+			var hva = ignoreHva ? null : loaded.Hva;
+			var normalizedFrame = hva != null && hva.FrameCount > 0
+				? ((frame % hva.FrameCount) + hva.FrameCount) % hva.FrameCount
+				: 0;
+
+			var worldMat = BuildWorldMatrix(facingIndex, clampedFacings, normalizedRamp, pitchKey, rollKey, pitchPivot);
+			if (!Ra2VoxelRasterizer.TryComputeProjectedBounds(loaded.Vxl, hva, normalizedFrame, worldMat, isShadow, out var minX, out var minY, out var maxX, out var maxY))
+				return Rectangle.Empty;
+
+			var ox = screenPos.X + visualOffset.X;
+			var oy = screenPos.Y + visualOffset.Y;
+			var left = (int)MathF.Floor(ox + minX) - padding;
+			var top = (int)MathF.Floor(oy + minY) - padding;
+			var right = (int)MathF.Ceiling(ox + maxX) + padding;
+			var bottom = (int)MathF.Ceiling(oy + maxY) + padding;
+			return Rectangle.FromLTRB(left, top, right, bottom);
+		}
+
+		static Ra2Matrix3D BuildWorldMatrix(short facingIndex, int clampedFacings, byte normalizedRamp, sbyte pitchKey, sbyte rollKey, in float3 pitchPivot)
+		{
 			var yaw = Ra2VoxelMath.FacingIndexToRa2YawRadians(facingIndex, clampedFacings);
 			var rotMat = Ra2Matrix3D.CreateRotationZ(yaw);
 			if (pitchKey != 0)
@@ -276,22 +339,13 @@ namespace OpenRA.Mods.RA2.Traits
 
 				rotMat = Ra2Matrix3D.Multiply(rotMat, pitchRot);
 			}
+
 			if (rollKey != 0)
 				rotMat = Ra2Matrix3D.Multiply(rotMat, Ra2Matrix3D.CreateRotationX(rollKey * (MathF.PI / 16f)));
 
 			var rampMat = Ra2VoxelMath.GetRampMatrix(normalizedRamp);
 			var modelMat = Ra2Matrix3D.Multiply(rampMat, rotMat);
-			var worldMat = Ra2Matrix3D.Multiply(Ra2VoxelMath.IsoView, modelMat);
-
-			var hdScale = use2x ? 2 : 1;
-			var result = isShadow
-				? rasterizer.RasterizeShadow(loaded.Vxl, hva, normalizedFrame, worldMat, hdScale)
-				: rasterizer.RasterizeBody(loaded.Vxl, hva, normalizedFrame, worldMat, vpl, hdScale);
-
-			var activeBuilder = use2x ? (sheetBuilder2x ??= new SheetBuilder(SheetType.Indexed, info.SheetSize)) : sheetBuilder;
-			var sprite = activeBuilder.AddRowCommitted(result.Pixels, SpriteFrameType.Indexed8, result.Size, 0f, result.SpriteOffset, use2x ? 0.5f : 1f);
-			activeCache[key] = sprite;
-			return sprite;
+			return Ra2Matrix3D.Multiply(Ra2VoxelMath.IsoView, modelMat);
 		}
 
 		static sbyte QuantizeTilt(WAngle angle)

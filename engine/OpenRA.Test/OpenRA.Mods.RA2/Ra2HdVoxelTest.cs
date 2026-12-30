@@ -418,5 +418,96 @@ namespace OpenRA.Test
 			Assert.That(upOff, Is.EqualTo(1));
 			Assert.That(downOff, Is.EqualTo(1));
 		}
+
+		[Test]
+		public void ProjectedScreenBoundsCoversAllRenderedPixelsAcrossFacingsAndRamps()
+		{
+			var vpl = CreateSyntheticVpl();
+			var hull = CreateSyntheticBoxVxl(24, 15, 9, new float3(-16.3f, -9.7f, 0f), new float3(15.2f, 9.1f, 9.4f));
+			var turret = CreateSyntheticBoxVxl(11, 11, 7, new float3(-5.4f, -5.2f, 8.5f), new float3(5.8f, 5.1f, 15.2f));
+			var barrel = CreateSyntheticBoxVxl(14, 3, 3, new float3(2.1f, -1.3f, 11.4f), new float3(16.7f, 1.4f, 14.1f));
+			var rasterizer = new Ra2VoxelRasterizer();
+
+			// Verify both 1x and 2x body, turret, barrel, and shadow pixels stay 100% inside projected ScreenBounds (padding=4)
+			// across all 64 facings on flat ground AND all 21 ramps (0..20), guaranteeing zero edge-culling pops.
+			var maxMousePadLeft = 0;
+			var maxMousePadRight = 0;
+			var maxMousePadTop = 0;
+			var maxMousePadBottom = 0;
+
+			void CheckModel(Ra2VxlFile model, in Ra2Matrix3D mat, bool isShadow, int padding, bool checkTightMouse)
+			{
+				var ok = Ra2VoxelRasterizer.TryComputeProjectedBounds(model, null, 0, mat, isShadow, out var minX, out var minY, out var maxX, out var maxY);
+				Assert.That(ok, Is.True);
+
+				var projRect = Rectangle.FromLTRB(
+					(int)MathF.Floor(minX) - padding,
+					(int)MathF.Floor(minY) - padding,
+					(int)MathF.Ceiling(maxX) + padding,
+					(int)MathF.Ceiling(maxY) + padding);
+
+				foreach (var scale in new[] { 1, 2 })
+				{
+					var res = isShadow
+						? rasterizer.RasterizeShadow(model, null, 0, mat, scale)
+						: rasterizer.RasterizeBody(model, null, 0, mat, vpl, scale);
+
+					var (topLeft, _) = ComputeDrawnGeometry(res, scale, float2.Zero);
+					var invScale = 1f / scale;
+					var drawnLeft = (int)MathF.Floor(topLeft.X);
+					var drawnTop = (int)MathF.Floor(topLeft.Y);
+					var drawnRight = (int)MathF.Ceiling(topLeft.X + res.Size.Width * invScale);
+					var drawnBottom = (int)MathF.Ceiling(topLeft.Y + res.Size.Height * invScale);
+
+					Assert.That(projRect.Left, Is.LessThanOrEqualTo(drawnLeft), $"Left edge clipped (shadow={isShadow}, scale={scale})");
+					Assert.That(projRect.Top, Is.LessThanOrEqualTo(drawnTop), $"Top edge clipped (shadow={isShadow}, scale={scale})");
+					Assert.That(projRect.Right, Is.GreaterThanOrEqualTo(drawnRight), $"Right edge clipped (shadow={isShadow}, scale={scale})");
+					Assert.That(projRect.Bottom, Is.GreaterThanOrEqualTo(drawnBottom), $"Bottom edge clipped (shadow={isShadow}, scale={scale})");
+
+					if (checkTightMouse && scale == 1)
+					{
+						// Verify mouse bounds (padding=1) remain tight around the rasterized hull for accurate clicking
+						var mouseRect = Rectangle.FromLTRB(
+							(int)MathF.Floor(minX) - 1,
+							(int)MathF.Floor(minY) - 1,
+							(int)MathF.Ceiling(maxX) + 1,
+							(int)MathF.Ceiling(maxY) + 1);
+						Assert.That(mouseRect.Left, Is.LessThanOrEqualTo(drawnLeft + 1));
+						Assert.That(mouseRect.Top, Is.LessThanOrEqualTo(drawnTop + 1));
+						Assert.That(mouseRect.Right, Is.GreaterThanOrEqualTo(drawnRight - 1));
+						Assert.That(mouseRect.Bottom, Is.GreaterThanOrEqualTo(drawnBottom - 1));
+
+						maxMousePadLeft = Math.Max(maxMousePadLeft, drawnLeft - mouseRect.Left);
+						maxMousePadRight = Math.Max(maxMousePadRight, mouseRect.Right - drawnRight);
+						maxMousePadTop = Math.Max(maxMousePadTop, drawnTop - mouseRect.Top);
+						maxMousePadBottom = Math.Max(maxMousePadBottom, mouseRect.Bottom - drawnBottom);
+					}
+				}
+			}
+
+			for (var f = 0; f < 64; f++)
+			{
+				var mat = BuildWorldMatrix(f, 64, 0);
+				CheckModel(hull, mat, isShadow: false, padding: 4, checkTightMouse: true);
+				CheckModel(hull, mat, isShadow: true, padding: 4, checkTightMouse: false);
+				CheckModel(turret, mat, isShadow: false, padding: 4, checkTightMouse: false);
+				CheckModel(barrel, mat, isShadow: false, padding: 4, checkTightMouse: false);
+			}
+
+			for (byte ramp = 0; ramp < Ra2VoxelMath.RampMatrices.Length; ramp++)
+			{
+				for (var f = 0; f < 16; f++)
+				{
+					var mat = BuildWorldMatrix(f, 16, ramp);
+					CheckModel(hull, mat, isShadow: false, padding: 4, checkTightMouse: ramp <= 4);
+					CheckModel(hull, mat, isShadow: true, padding: 4, checkTightMouse: false);
+				}
+			}
+
+			Assert.That(maxMousePadLeft, Is.LessThanOrEqualTo(5));
+			Assert.That(maxMousePadRight, Is.LessThanOrEqualTo(5));
+			Assert.That(maxMousePadTop, Is.LessThanOrEqualTo(5));
+			Assert.That(maxMousePadBottom, Is.LessThanOrEqualTo(5));
+		}
 	}
 }

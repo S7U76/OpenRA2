@@ -529,22 +529,22 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			if (IsTraitDisabled || self.IsDead)
 				yield break;
 
-			var bounds = ComputeBodyBounds(self, wr);
+			var bounds = ComputeRenderScreenBounds(self, wr);
 			if (!bounds.IsEmpty)
 				yield return bounds;
 		}
 
 		Rectangle IAutoMouseBounds.AutoMouseoverBounds(Actor self, WorldRenderer wr)
 		{
-			return IsTraitDisabled || self.IsDead ? Rectangle.Empty : ComputeBodyBounds(self, wr);
+			return IsTraitDisabled || self.IsDead ? Rectangle.Empty : ComputeBodyMouseBounds(self, wr);
 		}
 
 		Rectangle IBodyMouseBounds.BodyMouseBounds(Actor self, WorldRenderer wr)
 		{
-			return IsTraitDisabled || self.IsDead ? Rectangle.Empty : ComputeBodyBounds(self, wr);
+			return IsTraitDisabled || self.IsDead ? Rectangle.Empty : ComputeBodyMouseBounds(self, wr);
 		}
 
-		Rectangle ComputeBodyBounds(Actor self, WorldRenderer wr)
+		Rectangle ComputeBodyMouseBounds(Actor self, WorldRenderer wr)
 		{
 			if (Info.SkipBody || string.IsNullOrEmpty(CurrentBodyName))
 				return Rectangle.Empty;
@@ -555,15 +555,78 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			var facings = rampIndex == 0 ? Info.Facings : Info.RampFacings;
 			var pitch = Info.UseActorPitchRoll ? self.Orientation.Pitch : WAngle.Zero;
 			var roll = (Info.UseActorPitchRoll ? self.Orientation.Roll : WAngle.Zero) + (squidVictim?.CurrentRoll ?? WAngle.Zero);
-			var body = rendererWorld.GetSprite(CurrentBodyName, animFrame, facing?.Facing ?? WAngle.Zero, facings, rampIndex, false, pitch, roll);
-			return body != null ? SpriteScreenBounds(wr, pos, body, Info.VisualOffset) : Rectangle.Empty;
+			var screenPos = wr.Screen3DPxPosition(pos);
+			return rendererWorld.GetProjectedBounds(
+				CurrentBodyName, animFrame, facing?.Facing ?? WAngle.Zero, facings, rampIndex, false,
+				screenPos, Info.VisualOffset, padding: 1, pitch: pitch, roll: roll);
 		}
 
-		static Rectangle SpriteScreenBounds(WorldRenderer wr, WPos pos, Sprite sprite, float2 visualOffset)
+		Rectangle ComputeRenderScreenBounds(Actor self, WorldRenderer wr)
 		{
-			var s = 0.5f * sprite.Size;
-			var screenPos = wr.Screen3DPxPosition(pos) - new float3((int)s.X, (int)s.Y, s.Z) + sprite.Offset + new float3(visualOffset, 0f);
-			return new Rectangle((int)screenPos.X, (int)screenPos.Y, (int)sprite.Size.X, (int)sprite.Size.Y);
+			var pos = self.CenterPosition;
+			var height = self.World.Map.DistanceAboveTerrain(pos).Length;
+			var groundPos = height != 0 ? new WPos(pos.X, pos.Y, pos.Z - height) : pos;
+			var rampIndex = GetRampIndex(self, pos, height);
+			var facings = rampIndex == 0 ? Info.Facings : Info.RampFacings;
+			var bodyFacing = facing?.Facing ?? WAngle.Zero;
+			var turretFacing = turret != null ? turret.WorldOrientation.Yaw : bodyFacing;
+			var pitch = Info.UseActorPitchRoll ? self.Orientation.Pitch : WAngle.Zero;
+			var roll = (Info.UseActorPitchRoll ? self.Orientation.Roll : WAngle.Zero) + (squidVictim?.CurrentRoll ?? WAngle.Zero);
+			if (Info.SkipBody && turret != null)
+				pos += turret.Info.Offset;
+
+			var screenPos = wr.Screen3DPxPosition(pos);
+			var union = Rectangle.Empty;
+			const int CullingPadding = 4;
+
+			if (!Info.SkipBody && !string.IsNullOrEmpty(CurrentBodyName))
+			{
+				union = UnionNonEmpty(union, rendererWorld.GetProjectedBounds(
+					CurrentBodyName, animFrame, bodyFacing, facings, rampIndex, false,
+					screenPos, Info.VisualOffset, padding: CullingPadding, pitch: pitch, roll: roll));
+
+				if (Info.ShowShadow)
+				{
+					var groundScreenPos = height != 0 ? wr.Screen3DPxPosition(groundPos) : screenPos;
+					union = UnionNonEmpty(union, rendererWorld.GetProjectedBounds(
+						CurrentBodyName, animFrame, bodyFacing, facings, rampIndex, true,
+						groundScreenPos, Info.VisualOffset, padding: CullingPadding, pitch: pitch, roll: roll));
+				}
+			}
+
+			var hasTurret = !string.IsNullOrEmpty(CurrentTurretName);
+			var hasBarrel = !string.IsNullOrEmpty(Info.Barrel);
+			if (hasTurret || hasBarrel)
+			{
+				var turretOffsetPx = Info.VisualOffset
+					+ Ra2VoxelMath.ProjectTurretOffsetPx(Info.TurretOffset, bodyFacing, rampIndex)
+					+ Ra2VoxelMath.ProjectTurretOffsetPx(Info.TurretPivotOffset, turretFacing, rampIndex);
+
+				if (hasTurret)
+				{
+					union = UnionNonEmpty(union, rendererWorld.GetProjectedBounds(
+						CurrentTurretName, turretAnimFrame, turretFacing, facings, rampIndex, false,
+						screenPos, turretOffsetPx, padding: CullingPadding, pitch: pitch, roll: roll, pitchPivot: Info.TurretPitchPivot));
+				}
+
+				if (hasBarrel)
+				{
+					union = UnionNonEmpty(union, rendererWorld.GetProjectedBounds(
+						Info.Barrel, turretAnimFrame, turretFacing, facings, rampIndex, false,
+						screenPos, turretOffsetPx, padding: CullingPadding, pitch: pitch, roll: roll, pitchPivot: Info.TurretPitchPivot));
+				}
+			}
+
+			return union;
+		}
+
+		static Rectangle UnionNonEmpty(Rectangle a, Rectangle b)
+		{
+			if (a.IsEmpty)
+				return b;
+			if (b.IsEmpty)
+				return a;
+			return Rectangle.Union(a, b);
 		}
 
 		public static Sprite WithOffset(Sprite sprite, float2 offsetPx, float depthOffset)

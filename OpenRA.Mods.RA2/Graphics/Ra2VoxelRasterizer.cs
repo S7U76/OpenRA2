@@ -169,6 +169,75 @@ namespace OpenRA.Mods.RA2.Graphics
 			lightTable[255] = 16;
 		}
 
+		public static bool TryComputeProjectedBounds(
+			Ra2VxlFile vxl,
+			Ra2HvaFile hva,
+			int frame,
+			in Ra2Matrix3D worldMat,
+			bool isShadow,
+			out float minX,
+			out float minY,
+			out float maxX,
+			out float maxY)
+		{
+			minX = float.MaxValue;
+			minY = float.MaxValue;
+			maxX = float.MinValue;
+			maxY = float.MinValue;
+
+			var limbCount = vxl?.Limbs.Length ?? 0;
+			if (limbCount == 0)
+				return false;
+
+			var anyValid = false;
+			for (var i = 0; i < limbCount; i++)
+			{
+				var limb = vxl.Limbs[i];
+				if (limb.SizeX == 0 || limb.SizeY == 0 || limb.SizeZ == 0)
+					continue;
+
+				anyValid = true;
+				var hvaMat = hva != null ? hva.GetTransform(frame, i) : Ra2Matrix3D.Identity;
+				var limbMat = Ra2Matrix3D.Multiply(worldMat, hvaMat);
+
+				if (isShadow)
+				{
+					for (var c = 0; c < 4; c++)
+					{
+						var src = limb.Corners[c];
+						var p = limbMat.TransformPoint(new float3(src.X, src.Y, 0f));
+						var sx = p.X + Ra2VoxelMath.ShadowOffset.X;
+						var sy = -(p.Y + Ra2VoxelMath.ShadowOffset.Y);
+						if (sx < minX) minX = sx;
+						if (sy < minY) minY = sy;
+						if (sx > maxX) maxX = sx;
+						if (sy > maxY) maxY = sy;
+					}
+				}
+				else
+				{
+					for (var c = 0; c < 8; c++)
+					{
+						var p = limbMat.TransformPoint(limb.Corners[c]);
+						var sx = p.X;
+						var sy = -p.Y;
+						if (sx < minX) minX = sx;
+						if (sy < minY) minY = sy;
+						if (sx > maxX) maxX = sx;
+						if (sy > maxY) maxY = sy;
+					}
+				}
+			}
+
+			if (!anyValid)
+				return false;
+
+			if (isShadow)
+				maxX += 2f;
+
+			return true;
+		}
+
 		public Ra2VoxelRasterResult RasterizeBody(Ra2VxlFile vxl, Ra2HvaFile hva, int frame, in Ra2Matrix3D worldMat, Ra2VplFile vpl, int hdScale = 1)
 		{
 			var scale = hdScale > 1 ? 2 : 1;
