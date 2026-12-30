@@ -47,6 +47,10 @@ namespace OpenRA.Mods.RA2.Traits
 	{
 		const int ParallelThreshold2x = 4;
 		const int ParallelThreshold1x = 16;
+		static readonly ParallelOptions VoxelParallelOptions = new()
+		{
+			MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1)
+		};
 
 		readonly struct PendingRasterJob
 		{
@@ -301,6 +305,7 @@ namespace OpenRA.Mods.RA2.Traits
 			Parallel.For(
 				0,
 				jobCount,
+				VoxelParallelOptions,
 				() => workerRasterizers.Value,
 				(i, _, localRasterizer) =>
 				{
