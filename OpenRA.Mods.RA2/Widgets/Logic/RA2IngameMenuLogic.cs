@@ -188,19 +188,12 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 									Game.RunAfterTick(() => Game.CreateAndStartLocalServer(nextCampaignMap.Uid, orders));
 								};
 
-								RA2CampaignVideoHelper.PlayFullscreenMovie(postScoreMovie, () =>
-								{
-									if (!string.IsNullOrEmpty(nextMovies.Intro) && !string.IsNullOrEmpty(nextMovies.Brief) &&
-										!nextMovies.Intro.Equals(nextMovies.Brief, StringComparison.OrdinalIgnoreCase))
-									{
-										RA2CampaignVideoHelper.PlayFullscreenMovie(nextMovies.Intro, () =>
-											RA2CampaignVideoHelper.PlayFullscreenMovie(nextMovies.Brief, launchNext));
-									}
-									else
-									{
-										RA2CampaignVideoHelper.PlayFullscreenMovie(nextMovies.PreMissionMovie, launchNext);
-									}
-								});
+								var movieSequence = new[] { postScoreMovie, nextMovies.Intro, nextMovies.Brief };
+								RA2CampaignVideoHelper.PlayFullscreenMovies(
+									movieSequence,
+									launchNext,
+									resumeMusicOnFinish: false,
+									holdBlackoutUntilGameStart: true);
 								return;
 							}
 

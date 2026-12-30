@@ -63,6 +63,8 @@ namespace OpenRA.Mods.RA2.Traits
 		readonly IFacing facing;
 		readonly ISpriteSequence grappleSequence;
 
+		public Actor AttachedSquid => attachedSquid;
+
 		Actor attachedSquid;
 		int grabbedConditionToken = Actor.InvalidConditionToken;
 
@@ -367,8 +369,11 @@ namespace OpenRA.Mods.RA2.Traits
 
 			var exitCell = FindExitWaterCell(self, squid);
 			var cooldownTicks = stunned ? rofFrames * 3 : 0;
+			var campaign = self.World.WorldActor.TraitOrDefault<Campaign.RA2CampaignEngine>();
+			campaign?.RegisterPendingSquidRelease(squid);
 			self.World.AddFrameEndTask(w =>
 			{
+				campaign?.UnregisterPendingSquidRelease(squid);
 				if (squid.IsDead || squid.IsInWorld)
 					return;
 

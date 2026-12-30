@@ -668,6 +668,19 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 				var facingField = sectionType == "Infantry" ? (p.Length > 7 ? p[7] : "0") : p[5];
 				int.TryParse(facingField.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var rawFacing);
 				var facing = MprMapMapper.ConvertRa2Facing(rawFacing);
+
+				var emittedType = actorType;
+				var startedAsRubble = false;
+				if (sectionType == "Structures" && rawHealth <= 0)
+				{
+					var rubbleType = actorType + ".rubble";
+					if (catalog != null && catalog.IsKnownActor(rubbleType))
+					{
+						emittedType = rubbleType;
+						startedAsRubble = true;
+					}
+				}
+
 				var health = MprMapMapper.ConvertRa2Health(rawHealth);
 
 				var actorNodes = new List<MiniYamlNode>
@@ -682,11 +695,11 @@ namespace OpenRA.Mods.RA2.UtilityCommands
 				if (sectionType != "Structures")
 					actorNodes.Add(new MiniYamlNode("Facing", facing.ToString(CultureInfo.InvariantCulture)));
 
-				if (health < 100)
+				if (!startedAsRubble && health < 100)
 					actorNodes.Add(new MiniYamlNode("Health", health.ToString(CultureInfo.InvariantCulture)));
 
 				var actorKey = $"Actor{actorCounter++}";
-				finalActors.Add(new MiniYamlNode(actorKey, new MiniYaml(actorType, actorNodes)));
+				finalActors.Add(new MiniYamlNode(actorKey, new MiniYaml(emittedType, actorNodes)));
 
 				// Tag index: Structures=6, Units=7, Infantry=8, Aircraft=7 (RA2/YR: Owner,Type,Health,X,Y,Facing,Mission,Tag,Veteran,...)
 				var tagIdx = sectionType switch

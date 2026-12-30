@@ -164,8 +164,8 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 
 			selectRoot = widget.Get("CAMPAIGN_SELECT_ROOT");
 			briefingRoot = widget.Get("BRIEFING_ROOT");
-			selectRoot.IsVisible = () => !showingBriefing;
-			briefingRoot.IsVisible = () => showingBriefing;
+			selectRoot.IsVisible = () => !showingBriefing && !launchingMission;
+			briefingRoot.IsVisible = () => showingBriefing && !launchingMission;
 
 			sidebarTitleLabel = selectRoot.Get<LabelWidget>("SIDEBAR_TITLE");
 			sidebarTitleLabel.Text = isYrMod ? "YR Campaign" : "RA2 Campaign";
@@ -562,15 +562,17 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				return;
 
 			launchingMission = true;
+			if (Game.Sound.MusicPlaying)
+				Game.Sound.PauseMusic();
+
 			var movies = RA2CampaignVideoHelper.ReadMapBasicMovies(map);
-			if (!string.IsNullOrEmpty(movies.Intro) && !string.IsNullOrEmpty(movies.Brief) &&
-				!movies.Intro.Equals(movies.Brief, StringComparison.OrdinalIgnoreCase))
-			{
-				RA2CampaignVideoHelper.PlayFullscreenMovie(movies.Intro, () =>
-					RA2CampaignVideoHelper.PlayFullscreenMovie(movies.Brief, LaunchSelectedMission));
-			}
-			else
-				RA2CampaignVideoHelper.PlayFullscreenMovie(movies.PreMissionMovie, LaunchSelectedMission);
+			var movieSequence = new List<string>(2);
+			if (!string.IsNullOrEmpty(movies.Intro))
+				movieSequence.Add(movies.Intro);
+			if (!string.IsNullOrEmpty(movies.Brief))
+				movieSequence.Add(movies.Brief);
+
+			RA2CampaignVideoHelper.PlayFullscreenMovies(movieSequence, LaunchSelectedMission, resumeMusicOnFinish: false);
 		}
 
 		void LaunchSelectedMission()
@@ -585,6 +587,7 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				return;
 			}
 
+			launchingMission = true;
 			var uid = modData.MapCache.GetUpdatedMap(map.Uid);
 			if (uid == null)
 			{
@@ -613,7 +616,7 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 
 		public override void Tick()
 		{
-			if (showingBriefing)
+			if (showingBriefing || launchingMission)
 				return;
 
 			var hovered = Ui.MouseOverWidget?.Id;

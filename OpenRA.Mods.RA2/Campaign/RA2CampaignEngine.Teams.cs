@@ -144,6 +144,64 @@ namespace OpenRA.Mods.RA2.Campaign
 						AttachTag(a, tt.TagId);
 					needed--;
 				}
+
+				// Recruit Giant Squids currently pending frame-end release from a just-killed ship (e.g. SP2.1_Destroy_AlliedDef)
+				for (var s = pendingReleasedSquids.Count - 1; s >= 0 && needed > 0; s--)
+				{
+					var squid = pendingReleasedSquids[s];
+					if (squid == null || squid.IsDead || squid.Disposed)
+					{
+						pendingReleasedSquids.RemoveAt(s);
+						continue;
+					}
+
+					if (squid.Owner != owner || busyIds.Contains(squid.ActorID))
+						continue;
+					if (!squid.Info.Name.Equals(entry.ActorType, StringComparison.OrdinalIgnoreCase))
+						continue;
+
+					if (ownerTeamByActor.TryGetValue(squid.ActorID, out var oldTeam))
+					{
+						oldTeam.Members.Remove(squid);
+						oldTeam.TransportActors.Remove(squid);
+					}
+
+					WakeActor(squid);
+					team.Members.Add(squid);
+					busyIds.Add(squid.ActorID);
+					if (!string.IsNullOrEmpty(tt.TagId))
+						AttachTag(squid, tt.TagId);
+					needed--;
+				}
+
+				// Also detach and recruit Giant Squids still mid-grapple on another ship if needed to fill the team
+				if (needed > 0)
+				{
+					foreach (var pair in world.ActorsWithTrait<Traits.Ra2SquidParasiteVictim>())
+					{
+						if (needed <= 0)
+							break;
+						var grabbed = pair.Trait.AttachedSquid;
+						if (grabbed == null || grabbed.IsDead || grabbed.Disposed || grabbed.Owner != owner || busyIds.Contains(grabbed.ActorID))
+							continue;
+						if (!grabbed.Info.Name.Equals(entry.ActorType, StringComparison.OrdinalIgnoreCase))
+							continue;
+
+						pair.Trait.ReleaseSquid(pair.Actor, stunned: false);
+						if (ownerTeamByActor.TryGetValue(grabbed.ActorID, out var oldTeam))
+						{
+							oldTeam.Members.Remove(grabbed);
+							oldTeam.TransportActors.Remove(grabbed);
+						}
+
+						WakeActor(grabbed);
+						team.Members.Add(grabbed);
+						busyIds.Add(grabbed.ActorID);
+						if (!string.IsNullOrEmpty(tt.TagId))
+							AttachTag(grabbed, tt.TagId);
+						needed--;
+					}
+				}
 			}
 
 			if (team.Members.Count > 0)
@@ -550,7 +608,22 @@ namespace OpenRA.Mods.RA2.Campaign
 
 			var actor = world.CreateActor(false, actorType, td);
 			if (addToWorld)
-				world.AddFrameEndTask(w => w.Add(actor));
+			{
+				pendingAddedActors.Add(actor);
+				actorCountsDirty = true;
+				var preventImmediateCrash = airInfo != null && airInfo.CrashIfNoResupplier;
+				world.AddFrameEndTask(w =>
+				{
+					w.Add(actor);
+					if (preventImmediateCrash && !actor.IsDead && actor.IsInWorld)
+					{
+						// Keep newly spawned scripted fighters (e.g. ORCA/BEAG) airborne past their 1-tick
+						// AssociateWithAirfieldActivity until TickActiveTeams issues their script step,
+						// preventing AirportBound ReturnToBase self-destruction on spawn.
+						actor.QueueActivity(true, new FlyIdle(actor, 2));
+					}
+				});
+			}
 
 			return actor;
 		}
@@ -830,28 +903,100 @@ namespace OpenRA.Mods.RA2.Campaign
 
 					var nextIsLeave = team.StepIndex + 1 < team.Script.Steps.Count &&
 						team.Script.Steps[team.StepIndex + 1].Action == 37;
+					var isOffMapExit = nextIsLeave && !world.Map.ContainsPlayableCell(wpCell);
 
 					if (!team.StepIssued)
 					{
 						team.StepIssued = true;
 						team.StepStartedTick = currentTick;
-						var near = team.IsTransportTeam ? 0 : 2;
+						var near = team.IsTransportTeam ? 0 : (isOffMapExit ? 1 : 2);
 						var usedEntryCells = new HashSet<CPos>();
-						for (var mIdx = 0; mIdx < members.Count; mIdx++)
-							OrderActorMoveTo(members[mIdx], wpCell, near, columnIndex: mIdx, reservedEntryCells: usedEntryCells);
+						HashSet<CPos> reservedExitCells = null;
+						if (isOffMapExit)
+						{
+							reservedExitCells = new HashSet<CPos>();
+							foreach (var kv in assignedExitEdgeCells)
+								reservedExitCells.Add(kv.Value);
+						}
+
+						var orderedMembers = isOffMapExit
+							? members.OrderBy(m => (m.Location - wpCell).LengthSquared).ToList()
+							: members;
+
+						for (var mIdx = 0; mIdx < orderedMembers.Count; mIdx++)
+						{
+							var member = orderedMembers[mIdx];
+							if (isOffMapExit && member.TraitOrDefault<Mobile>() is { } exitMob)
+							{
+								var edgeCell = FindBestPlayableExitCell(wpCell, member.Location, exitMob, 14, reservedExitCells);
+								assignedExitEdgeCells[member.ActorID] = edgeCell;
+								reservedExitCells.Add(edgeCell);
+								OrderActorMoveTo(member, edgeCell, near, columnIndex: mIdx, reservedEntryCells: usedEntryCells);
+							}
+							else
+							{
+								OrderActorMoveTo(member, wpCell, near, columnIndex: mIdx, reservedEntryCells: usedEntryCells);
+							}
+						}
 					}
 					else
 					{
-						var targetCell = world.Map.ContainsPlayableCell(wpCell)
+						var defaultTargetCell = world.Map.ContainsPlayableCell(wpCell)
 							? wpCell
 							: (members[0].TraitOrDefault<Mobile>() is { } leadMob ? FindNearestPlayableCell(wpCell, leadMob, 12) : wpCell);
 						var arriveDistSq = team.IsTransportTeam ? 2 : 9;
-						var arrived = nextIsLeave
-							? members.All(m => (m.Location - targetCell).LengthSquared <= arriveDistSq ||
-								(currentTick - team.StepStartedTick > 45 && m.IsIdle))
-							: members.Any(m => (m.Location - targetCell).LengthSquared <= arriveDistSq) ||
-								(currentTick - team.StepStartedTick > 30 && members.All(m => m.IsIdle));
-						if (arrived || currentTick - team.StepStartedTick > 1200)
+						var elapsed = currentTick - team.StepStartedTick;
+						bool arrived;
+						if (nextIsLeave)
+						{
+							// Hand each exiting unit off to smooth off-map CampaignExitDrag individually as soon as IT reaches
+							// its edge cell so early arrivals glide out immediately instead of stopping dead and blocking trailing ships.
+							var edgeDistSq = isOffMapExit ? 16 : arriveDistSq;
+							var allArrivedOrExiting = true;
+							foreach (var m in members)
+							{
+								if (IsActorExitingOffMap(m))
+									continue;
+
+								var mTarget = assignedExitEdgeCells.TryGetValue(m.ActorID, out var assigned) ? assigned : defaultTargetCell;
+								var dSq = (m.Location - mTarget).LengthSquared;
+								var memberReady = dSq <= edgeDistSq || (dSq <= 36 && elapsed > 45 && m.IsIdle);
+								if (memberReady && isOffMapExit && m.TraitOrDefault<Mobile>() != null)
+								{
+									StartActorOffMapExit(m, wpCell, defaultTargetCell);
+									continue;
+								}
+
+								if (!memberReady)
+									allArrivedOrExiting = false;
+							}
+
+							arrived = allArrivedOrExiting;
+
+							// If an exiting unit (e.g. departing transport surrounded by unloaded troops) stalled inland, nudge & re-path.
+							if (!arrived && elapsed > 25 && elapsed % 25 == 0)
+							{
+								foreach (var m in members)
+								{
+									if (!m.IsIdle || !m.IsInWorld || IsActorExitingOffMap(m))
+										continue;
+									var mTarget = assignedExitEdgeCells.TryGetValue(m.ActorID, out var assigned) ? assigned : defaultTargetCell;
+									if ((m.Location - mTarget).LengthSquared <= edgeDistSq)
+										continue;
+
+									if (m.Info.HasTraitInfo<CargoInfo>())
+										NudgeBlockingFriendlyUnits(m);
+									OrderActorMoveTo(m, mTarget, isOffMapExit ? 1 : 2);
+								}
+							}
+						}
+						else
+						{
+							arrived = members.Any(m => (m.Location - defaultTargetCell).LengthSquared <= arriveDistSq) ||
+								(elapsed > 30 && members.All(m => m.IsIdle));
+						}
+
+						if (arrived || elapsed > 1200)
 							AdvanceScriptStep(team);
 					}
 
@@ -1519,8 +1664,8 @@ namespace OpenRA.Mods.RA2.Campaign
 					{
 						team.Owner = newOwner;
 						foreach (var m in members)
-							if (m.Owner != newOwner)
-								m.ChangeOwner(newOwner);
+							if (GetEffectiveOwner(m) != newOwner)
+								TransferActorOwner(m, newOwner);
 					}
 
 					AdvanceScriptStep(team);
@@ -1543,31 +1688,34 @@ namespace OpenRA.Mods.RA2.Campaign
 							exitWpCell = prevWp;
 
 						var anyDeferredExit = false;
+						CPos? baseEdgeCell = null;
+						if (exitWpCell.HasValue && members[0].TraitOrDefault<Mobile>() is { } firstMob)
+							baseEdgeCell = FindNearestPlayableCell(exitWpCell.Value, firstMob, 12);
+
 						foreach (var m in members)
 						{
-							NotifyActorLeftMap(m);
+							if (IsActorExitingOffMap(m))
+							{
+								anyDeferredExit = true;
+								continue;
+							}
+
+							assignedExitEdgeCells.Remove(m.ActorID);
 							if (m.Info.HasTraitInfo<AircraftInfo>())
 							{
+								NotifyActorLeftMap(m);
 								m.QueueActivity(false, new FlyOffMap(m));
 								m.QueueActivity(true, new RemoveSelf());
 								anyDeferredExit = true;
 							}
-							else if (exitWpCell.HasValue && m.TraitOrDefault<Mobile>() is { } exitMob)
+							else if (exitWpCell.HasValue && m.TraitOrDefault<Mobile>() != null)
 							{
-								var startPos = m.CenterPosition;
-								var endPos = world.Map.CenterOfCell(exitWpCell.Value);
-								var speed = Math.Max(1, exitMob.Info.Speed);
-								var ticks = Math.Clamp((endPos - startPos).HorizontalLength / speed, 8, 90);
-								var delta = endPos - startPos;
-								var facing = delta.HorizontalLengthSquared != 0 ? delta.Yaw : exitMob.Facing;
-								// Immediately release cell occupancy so trailing ships never collide with the stern of an exiting ship.
-								exitMob.RemoveInfluence();
-								m.QueueActivity(false, new Drag(m, startPos, endPos, ticks, facing));
-								m.QueueActivity(true, new RemoveSelf());
+								StartActorOffMapExit(m, exitWpCell.Value, baseEdgeCell ?? exitWpCell.Value);
 								anyDeferredExit = true;
 							}
 							else
 							{
+								NotifyActorLeftMap(m);
 								world.AddFrameEndTask(w =>
 								{
 									if (!m.IsDead && m.IsInWorld)
@@ -1579,7 +1727,7 @@ namespace OpenRA.Mods.RA2.Campaign
 						if (!anyDeferredExit)
 							DisbandTeam(team);
 					}
-					else if (members.All(m => m.IsDead || m.Disposed || !m.IsInWorld) || currentTick - team.StepStartedTick > 150)
+					else if (members.All(m => m.IsDead || m.Disposed || !m.IsInWorld) || currentTick - team.StepStartedTick > 600)
 					{
 						foreach (var m in members)
 						{
@@ -2052,13 +2200,28 @@ namespace OpenRA.Mods.RA2.Campaign
 					continue;
 
 				var airInfo = member.Info.TraitInfoOrDefault<AircraftInfo>();
-				if (airInfo == null || !airInfo.CrashIfNoResupplier || !member.IsIdle)
+				if (airInfo == null || !airInfo.CrashIfNoResupplier)
 					continue;
 
 				if (ReturnToBase.ChooseResupplier(member, false) == null)
 				{
-					member.QueueActivity(false, new FlyOffMap(member));
-					member.QueueActivity(true, new RemoveSelf());
+					// Queue FlyOffMap + RemoveSelf after any still-finishing Fly activity so scripted
+					// fighters never become idle without a pad and self-destruct mid-air.
+					var hasExitQueued = false;
+					for (var act = member.CurrentActivity; act != null; act = act.NextActivity)
+					{
+						if (act is FlyOffMap || act is RemoveSelf)
+						{
+							hasExitQueued = true;
+							break;
+						}
+					}
+
+					if (!hasExitQueued)
+					{
+						member.QueueActivity(true, new FlyOffMap(member));
+						member.QueueActivity(true, new RemoveSelf());
+					}
 				}
 			}
 		}
@@ -2179,14 +2342,7 @@ namespace OpenRA.Mods.RA2.Campaign
 					if (entry.HasValue)
 					{
 						reservedEntryCells?.Add(entry.Value);
-						var startPos = actor.CenterPosition;
 						var endPos = world.Map.CenterOfCell(entry.Value);
-						// Use base cruising speed (mobile.Info.Speed), NOT MovementSpeedForCell, because AccelerationModifier
-						// reports 0% speed at spawn and would otherwise clamp every naval/transport Drag entry to 150 ticks (6s)!
-						var speed = Math.Max(1, mobile.Info.Speed);
-						var ticks = Math.Clamp((endPos - startPos).HorizontalLength / speed, 1, 90);
-						var delta = endPos - startPos;
-						var facing = delta.HorizontalLengthSquared != 0 ? delta.Yaw : mobile.Facing;
 						var stagger = columnIndex > 0 ? Math.Min(columnIndex * 2, 16) : 0;
 						var queued = false;
 						if (stagger > 0)
@@ -2195,12 +2351,9 @@ namespace OpenRA.Mods.RA2.Campaign
 							queued = true;
 						}
 
-						actor.QueueActivity(queued, new Drag(actor, startPos, endPos, ticks, facing));
-						actor.QueueActivity(true, new CallFunc(() =>
-						{
-							if (!actor.IsDead && actor.IsInWorld)
-								mobile.SetPosition(actor, entry.Value);
-						}));
+						// Use uninterruptible CampaignEntryDrag so SetPosition(entry) always executes on arrival
+						// even if a later trigger (e.g. AllToHunt) calls QueueActivity(false, ...) mid-entry.
+						actor.QueueActivity(queued, new CampaignEntryDrag(mobile, entry.Value, endPos));
 						actor.QueueActivity(true, mobile.MoveTo(dest, nearEnough));
 						return;
 					}
@@ -2221,18 +2374,271 @@ namespace OpenRA.Mods.RA2.Campaign
 				actor.QueueActivity(false, move.MoveTo(cell, nearEnough));
 		}
 
-		CPos FindNearestPlayableCell(CPos target, Mobile mobile, int maxRadius)
+		CPos FindNearestPlayableCell(CPos target, Mobile mobile, int maxRadius, HashSet<CPos> reservedCells = null)
 		{
+			CPos? fallback = null;
 			for (var r = 1; r <= maxRadius; r++)
 			{
 				foreach (var c in world.Map.FindTilesInAnnulus(target, r, r))
 				{
-					if (world.Map.ContainsPlayableCell(c) && mobile.CanEnterCell(c, ignoreActor: null, check: BlockedByActor.None))
+					if (!world.Map.ContainsPlayableCell(c) || !mobile.CanEnterCell(c, ignoreActor: null, check: BlockedByActor.None))
+						continue;
+
+					if (reservedCells == null || !reservedCells.Contains(c))
 						return c;
+
+					fallback ??= c;
 				}
 			}
 
-			return target;
+			return fallback ?? target;
+		}
+
+		CPos FindBestPlayableExitCell(CPos exitWpCell, CPos fromCell, Mobile mobile, int maxRadius, HashSet<CPos> reservedCells)
+		{
+			var bestClear = (CPos?)null;
+			var bestClearScore = int.MaxValue;
+			var bestFree = (CPos?)null;
+			var bestFreeScore = int.MaxValue;
+			CPos? fallback = null;
+			var minWpDistSq = int.MaxValue;
+
+			// First pass: find the closest playable distance to the off-map exit waypoint so all candidates stay on the exit edge.
+			for (var r = 1; r <= maxRadius && minWpDistSq == int.MaxValue; r++)
+			{
+				foreach (var c in world.Map.FindTilesInAnnulus(exitWpCell, r, r))
+				{
+					if (world.Map.ContainsPlayableCell(c) && mobile.CanEnterCell(c, ignoreActor: null, check: BlockedByActor.None))
+					{
+						var dSq = (c - exitWpCell).LengthSquared;
+						if (dSq < minWpDistSq)
+							minWpDistSq = dSq;
+					}
+				}
+			}
+
+			if (minWpDistSq == int.MaxValue)
+				return exitWpCell;
+
+			// Second pass: pick an edge cell near the exit waypoint that minimizes crossing from fromCell
+			// and preserves >= 2-cell lateral spacing between simultaneously exiting ships.
+			var maxAllowedWpDistSq = minWpDistSq + 100;
+			var searchMaxR = Math.Min(maxRadius, (int)Math.Ceiling(Math.Sqrt(maxAllowedWpDistSq)) + 1);
+			for (var r = 1; r <= searchMaxR; r++)
+			{
+				foreach (var c in world.Map.FindTilesInAnnulus(exitWpCell, r, r))
+				{
+					var wpDistSq = (c - exitWpCell).LengthSquared;
+					if (wpDistSq > maxAllowedWpDistSq)
+						continue;
+					if (!world.Map.ContainsPlayableCell(c) || !mobile.CanEnterCell(c, ignoreActor: null, check: BlockedByActor.None))
+						continue;
+
+					fallback ??= c;
+
+					var isReserved = false;
+					var tooClose = false;
+					if (reservedCells != null)
+					{
+						foreach (var rc in reservedCells)
+						{
+							var sepSq = (c - rc).LengthSquared;
+							if (sepSq == 0)
+							{
+								isReserved = true;
+								tooClose = true;
+								break;
+							}
+
+							if (sepSq < 4)
+								tooClose = true;
+						}
+					}
+
+					if (isReserved)
+						continue;
+
+					// Weight travel distance from this ship's lane + proximity to exit waypoint so parallel ships never cross.
+					var score = (c - fromCell).LengthSquared + wpDistSq * 2;
+					if (!tooClose && score < bestClearScore)
+					{
+						bestClearScore = score;
+						bestClear = c;
+					}
+					else if (score < bestFreeScore)
+					{
+						bestFreeScore = score;
+						bestFree = c;
+					}
+				}
+			}
+
+			return bestClear ?? bestFree ?? fallback ?? exitWpCell;
+		}
+
+		static bool IsActorExitingOffMap(Actor actor)
+		{
+			if (actor == null)
+				return false;
+
+			var act = actor.CurrentActivity;
+			while (act != null)
+			{
+				if (act is CampaignExitDrag || act is FlyOffMap)
+					return true;
+				act = act.NextActivity;
+			}
+
+			return false;
+		}
+
+		void StartActorOffMapExit(Actor member, CPos exitWpCell, CPos baseEdgeCell)
+		{
+			assignedExitEdgeCells.Remove(member.ActorID);
+			NotifyActorLeftMap(member);
+
+			var exitMob = member.TraitOrDefault<Mobile>();
+			if (exitMob == null)
+				return;
+
+			// Compute a parallel lane-preserving off-map exit vector so multiple ships glide straight off-screen
+			// in parallel instead of converging sideways onto a single point.
+			var outVec = exitWpCell - baseEdgeCell;
+			if (outVec == CVec.Zero)
+				outVec = exitWpCell - member.Location;
+
+			var endCell = member.Location + outVec;
+			for (var step = 0; step < 6 && world.Map.ContainsPlayableCell(endCell); step++)
+				endCell += outVec;
+
+			if (world.Map.ContainsPlayableCell(endCell))
+				endCell = exitWpCell;
+
+			var endPos = world.Map.CenterOfCell(endCell);
+			member.QueueActivity(false, new CampaignExitDrag(exitMob, endPos));
+			member.QueueActivity(true, new RemoveSelf());
+		}
+
+		static bool IsActorEnteringFromOffMap(Actor actor)
+		{
+			if (actor == null)
+				return false;
+
+			var act = actor.CurrentActivity;
+			while (act != null)
+			{
+				if (act is CampaignEntryDrag)
+					return true;
+				act = act.NextActivity;
+			}
+
+			return false;
+		}
+
+		sealed class CampaignEntryDrag : Activity
+		{
+			readonly Mobile mobile;
+			readonly CPos entryCell;
+			readonly WPos endPos;
+			WPos startPos;
+			int ticks;
+			int tick;
+
+			public CampaignEntryDrag(Mobile mobile, CPos entryCell, WPos endPos)
+			{
+				this.mobile = mobile;
+				this.entryCell = entryCell;
+				this.endPos = endPos;
+				IsInterruptible = false;
+			}
+
+			protected override void OnFirstRun(Actor self)
+			{
+				startPos = self.CenterPosition;
+				var delta = endPos - startPos;
+				// Use base cruising speed (mobile.Info.Speed), NOT MovementSpeedForCell, because AccelerationModifier
+				// reports 0% speed at spawn and would otherwise clamp every naval/transport Drag entry to 150 ticks (6s)!
+				var speed = Math.Max(1, mobile.Info.Speed);
+				ticks = Math.Clamp(delta.HorizontalLength / speed, 1, 90);
+				if (delta.HorizontalLengthSquared != 0)
+					mobile.Facing = delta.Yaw;
+			}
+
+			public override bool Tick(Actor self)
+			{
+				tick++;
+				if (tick >= ticks)
+				{
+					if (!self.IsDead && self.IsInWorld)
+					{
+						var sub = mobile.GetAvailableSubCell(entryCell);
+						mobile.SetPosition(self, entryCell, sub != SubCell.Invalid ? sub : SubCell.Any);
+					}
+
+					return true;
+				}
+
+				var pos = WPos.Lerp(startPos, endPos, tick, ticks);
+				mobile.SetCenterPosition(self, pos);
+				return false;
+			}
+		}
+
+		sealed class CampaignExitDrag : Activity
+		{
+			readonly Mobile mobile;
+			readonly WPos endPos;
+			WPos startPos;
+			int ticks;
+			int tick;
+
+			public CampaignExitDrag(Mobile mobile, WPos endPos)
+			{
+				this.mobile = mobile;
+				this.endPos = endPos;
+				IsInterruptible = false;
+			}
+
+			protected override void OnFirstRun(Actor self)
+			{
+				// Capture startPos and release cell influence ONLY after any uninterruptible MovePart completes,
+				// guaranteeing a seamless forward glide off-map with zero backward snap/shift.
+				mobile.RemoveInfluence();
+				startPos = self.CenterPosition;
+				var delta = endPos - startPos;
+				var speed = Math.Max(1, mobile.Info.Speed);
+				ticks = Math.Max(8, delta.HorizontalLength / speed);
+				if (delta.HorizontalLengthSquared != 0)
+					mobile.Facing = delta.Yaw;
+			}
+
+			public override bool Tick(Actor self)
+			{
+				tick++;
+				var pos = WPos.Lerp(startPos, endPos, Math.Min(tick, ticks), ticks);
+				mobile.SetCenterPosition(self, pos);
+				return tick >= ticks;
+			}
+		}
+
+		void NudgeBlockingFriendlyUnits(Actor transport)
+		{
+			foreach (var adj in world.Map.FindTilesInAnnulus(transport.Location, 1, 1))
+			{
+				if (!world.Map.ContainsPlayableCell(adj))
+					continue;
+				foreach (var other in world.ActorMap.GetActorsAt(adj))
+				{
+					if (other == transport || other.IsDead || !other.IsInWorld || other.Owner != transport.Owner || !other.IsIdle)
+						continue;
+					if (other.Info.HasTraitInfo<CargoInfo>() || other.TraitOrDefault<Mobile>() is not { } otherMob)
+						continue;
+
+					var away = adj + (adj - transport.Location);
+					if (world.Map.ContainsPlayableCell(away) && otherMob.CanEnterCell(away, ignoreActor: null, check: BlockedByActor.All))
+						other.QueueActivity(false, otherMob.MoveTo(away, 0));
+				}
+			}
 		}
 
 		CPos? FindNearestPlayableEntryCell(CPos start, CPos dest, Mobile mobile, HashSet<CPos> reservedEntryCells = null)

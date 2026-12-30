@@ -61,6 +61,9 @@ Container@INGAME_ROOT:
 				StrategicProgress@STRATEGIC_PROGRESS:
 					X: WINDOW_RIGHT / 2
 					Y: 40
+				RA2ChronoWarp@CHRONO_WARP_OVERLAY:
+					Width: WINDOW_RIGHT
+					Height: WINDOW_BOTTOM
 				Container@PLAYER_ROOT:
 				Container@END_BANNER_ROOT:
 					Logic: RA2EndBannerLogic

@@ -59,6 +59,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			public bool Destroyed;
 			public bool HasFired;
 			public int EnabledTick;
+			public int LastFiredTick = -1;
 			public bool[] EventLatched;
 			public int[] EventDelayTicks;
 
@@ -121,6 +122,7 @@ namespace OpenRA.Mods.RA2.Campaign
 		public event Action<bool> OnMissionEnded;
 		public event Action<string> OnPlayIngameMovie;
 		public event Action<string> OnPlayFullscreenMovie;
+		public event Action<int> OnChronoScreenEffect;
 		public event Action<string> OnDiagnosticWarning;
 
 		public static readonly HashSet<int> SupportedEventTypes = new()
@@ -232,6 +234,7 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		readonly Dictionary<string, TriggerRuntime> triggers = new(StringComparer.OrdinalIgnoreCase);
 		readonly List<TriggerRuntime> triggerOrder = new();
+		readonly Queue<TriggerRuntime> pendingImmediateTriggers = new();
 		readonly Dictionary<string, List<TriggerRuntime>> triggersByTag = new(StringComparer.OrdinalIgnoreCase);
 		readonly Dictionary<string, string> primaryTagByTriggerId = new(StringComparer.OrdinalIgnoreCase);
 
@@ -251,6 +254,40 @@ namespace OpenRA.Mods.RA2.Campaign
 		readonly Dictionary<Player, int> houseUnitsDestroyed = new();
 		readonly Dictionary<Player, int> superweaponTargetWaypoints = new();
 		readonly Dictionary<Player, int> superweaponTargetClasses = new();
+		readonly List<Actor> pendingReleasedSquids = new();
+		readonly Dictionary<uint, CPos> assignedExitEdgeCells = new();
+		readonly Dictionary<uint, Player> pendingOwnerChanges = new();
+		readonly List<Actor> pendingAddedActors = new();
+
+		void TransferActorOwner(Actor actor, Player newOwner)
+		{
+			if (actor == null || actor.IsDead || newOwner == null || GetEffectiveOwner(actor) == newOwner)
+				return;
+
+			pendingOwnerChanges[actor.ActorID] = newOwner;
+			actorCountsDirty = true;
+			actor.ChangeOwner(newOwner);
+		}
+
+		Player GetEffectiveOwner(Actor actor)
+		{
+			if (actor == null)
+				return null;
+
+			return pendingOwnerChanges.TryGetValue(actor.ActorID, out var pending) ? pending : actor.Owner;
+		}
+
+		public void RegisterPendingSquidRelease(Actor squid)
+		{
+			if (squid != null && !squid.IsDead && !pendingReleasedSquids.Contains(squid))
+				pendingReleasedSquids.Add(squid);
+		}
+
+		public void UnregisterPendingSquidRelease(Actor squid)
+		{
+			if (squid != null)
+				pendingReleasedSquids.Remove(squid);
+		}
 
 		sealed class ActiveCampaignStorm
 		{
@@ -291,12 +328,16 @@ namespace OpenRA.Mods.RA2.Campaign
 		int actorCountsRefreshTick = -1;
 
 		int radarBlackoutRemainingTicks;
+		int chronoScreenEffectRemainingTicks;
+		int chronoScreenEffectTotalTicks;
 		int campaignAmbientLight = 100;
 		int civiliansEvacuatedCount;
 		bool anyCratePickedUp;
 		bool allowWinFlag;
 
 		public bool IsRadarBlackedOut => radarBlackoutRemainingTicks > 0;
+		public int ChronoScreenEffectRemainingTicks => chronoScreenEffectRemainingTicks;
+		public int ChronoScreenEffectTotalTicks => chronoScreenEffectTotalTicks;
 
 		const int MaxAiHouseMobileUnits = 60;
 
@@ -316,6 +357,10 @@ namespace OpenRA.Mods.RA2.Campaign
 		WPos? cameraPanTarget;
 		int cameraPanSpeed = 2;
 		int2? cameraPanLastCenter;
+
+		// Deferred Action 40 LocalSize bounds when a locked cutscene shifts LocalSize to a disjoint region
+		// before Action 112/48 jumps the camera and Action 51 reshrouds the destination.
+		(int X, int Y, int W, int H)? pendingLocalSizeBounds;
 
 		[Sync]
 		int syncHash;
@@ -353,8 +398,45 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (data.InitialLocalSize is { } initLocal)
 				ApplyLocalSizeBounds(initLocal.X, initLocal.Y, initLocal.Width, initLocal.Height);
 
+			if (worldRenderer != null && data.HomeCell >= 0 && data.Waypoints.TryGetValue(data.HomeCell, out var homeCell))
+				worldRenderer.Viewport.Center(world.Map.CenterOfCell(homeCell));
+
 			initialized = true;
 			RecomputeSyncHash();
+		}
+
+		void FlushPendingLocalSizeBounds()
+		{
+			if (pendingLocalSizeBounds is not { } pending)
+				return;
+
+			pendingLocalSizeBounds = null;
+			ApplyLocalSizeBounds(pending.X, pending.Y, pending.W, pending.H);
+		}
+
+		void ApplyCampaignLocalSizeBounds(int x, int y, int w, int h)
+		{
+			if (worldRenderer == null || w <= 0 || h <= 0)
+				return;
+
+			var usable = world.Map.UsableBounds;
+			if (InputLocked && !(x <= usable.Left && x + w >= usable.Right && y * 2 <= usable.Top && (y + h) * 2 >= usable.Bottom))
+			{
+				var camTop = Math.Max(0, usable.Top - 6);
+				var u0 = Math.Clamp(x, usable.Left, Math.Max(usable.Left, usable.Right - 1));
+				var v0 = Math.Clamp(y * 2 - 5, camTop, Math.Max(camTop, usable.Bottom - 2));
+				var u1 = Math.Clamp(x + w, u0 + 1, usable.Right);
+				var v1 = Math.Clamp((y + h) * 2 + 3, v0 + 1, Math.Max(v0 + 1, usable.Bottom - 1));
+				var camCell = world.Map.CellContaining(worldRenderer.Viewport.CenterPosition).ToMPos(world.Map);
+				if (camCell.U < u0 || camCell.U > u1 || camCell.V < v0 || camCell.V > v1)
+				{
+					pendingLocalSizeBounds = (x, y, w, h);
+					return;
+				}
+			}
+
+			pendingLocalSizeBounds = null;
+			ApplyLocalSizeBounds(x, y, w, h);
 		}
 
 		void ApplyLocalSizeBounds(int x, int y, int w, int h)
@@ -362,28 +444,56 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (worldRenderer == null || w <= 0 || h <= 0)
 				return;
 
-			// Clamp strictly inside UsableBounds:
-			// - Near the top of the map (y <= 6), skip the 4-row off-map staging margin (hides dummy off-map actors like yr-soviet-01 nanrct/yappet at V=5..12)
-			// - Lower sub-regions (e.g. Dinosaur Island at y=104) start directly at y * 2 so no playable terrain is cropped
-			// - Bottom never exceeds UsableBounds.Bottom - 1 (eliminates the jagged black map-edge shroud strip on Dinosaur Island)
+			pendingLocalSizeBounds = null;
+
+			// Classic RA2/YR LocalSize (x, y, w, h) uses doubled vertical coordinates (reqV0 = y * 2, reqV1 = (y + h) * 2).
+			// When Action 40 expands LocalSize to cover the full playable map (e.g. yr-soviet-03 Part 2 (2,6,56,73) -> 2..58, 12..158
+			// matching UsableBounds), clear dynamic bounds so OpenRA restores native ProjectedCameraTopLeft (UsableBounds.Top - 6),
+			// giving tall elevated northern structures (e.g. Psychic Dominator yappet) full camera headroom with zero top clipping.
 			var usable = world.Map.UsableBounds;
-			var topPad = y <= 6 ? 4 : 0;
+			if (x <= usable.Left && x + w >= usable.Right && y * 2 <= usable.Top && (y + h) * 2 >= usable.Bottom)
+			{
+				worldRenderer.Viewport.ClearDynamicBounds();
+				return;
+			}
+
+			// For genuine sub-regions (e.g. yr-soviet-01 Dinosaur Island / Part 3, yr-soviet-03 Part 1),
+			// preserve the classic 5-row top headroom (y * 2 - 5) clamped to camera top (UsableBounds.Top - 6).
+			var camTop = Math.Max(0, usable.Top - 6);
 			var u0 = Math.Clamp(x, usable.Left, Math.Max(usable.Left, usable.Right - 1));
-			var v0 = Math.Clamp(y * 2 + topPad, usable.Top, Math.Max(usable.Top, usable.Bottom - 2));
+			var v0 = Math.Clamp(y * 2 - 5, camTop, Math.Max(camTop, usable.Bottom - 2));
 			var u1 = Math.Clamp(x + w, u0 + 1, usable.Right);
-			var v1 = Math.Clamp((y + h) * 2, v0 + 1, Math.Max(v0 + 1, usable.Bottom - 1));
+			var v1 = Math.Clamp((y + h) * 2 + 3, v0 + 1, Math.Max(v0 + 1, usable.Bottom - 1));
 			worldRenderer.Viewport.SetDynamicBounds(new PPos(u0, v0), new PPos(u1, v1));
+		}
+
+		public static bool ShouldEvaluateImmediatelyOnEnable(CampaignTriggerData trigger)
+		{
+			if (trigger == null || trigger.Events.Count == 0)
+				return false;
+
+			var hasImmediateEvent = false;
+			for (var i = 0; i < trigger.Events.Count; i++)
+			{
+				var ev = trigger.Events[i];
+				if (ev.Type == 8 || ((ev.Type == 13 || ev.Type == 66) && ev.Param2Int <= 0))
+					hasImmediateEvent = true;
+				else if (((ev.Type == 13 || ev.Type == 66) && ev.Param2Int > 0) || ev.Type == 51)
+					return false;
+			}
+
+			return hasImmediateEvent;
 		}
 
 		public static WPos StepCameraPan(WPos current, WPos target, int speedParam, out bool reached)
 		{
 			var stepDist = speedParam switch
 			{
-				<= 1 => 256,
-				2 => 448,
-				3 => 640,
-				4 => 832,
-				_ => 1024
+				<= 1 => 384,
+				2 => 640,
+				3 => 1024,
+				4 => 1408,
+				_ => 1792
 			};
 
 			var delta = target - current;
@@ -522,12 +632,13 @@ namespace OpenRA.Mods.RA2.Campaign
 
 			HumanPlayer ??= world.LocalPlayer ?? world.Players.FirstOrDefault(p => p.Playable);
 
-			// Westwood campaign maps set MultiplayPassive=true on custom campaign houses (e.g. Soviet2House,
-			// PPTFHouse, PPADHouse, Reinforcement House, Brits) AND sometimes spawn combat teams for Special
-			// (e.g. yr-allies-01 Apocalypse Tanks). Restore exact campaign.ini [House] Allies diplomacy for
-			// combatant houses while keeping truly passive ambient/scenery houses mutually Neutral so they
-			// never attack, never get auto-targeted, and never leak shroud vision to HumanPlayer.
+			// Westwood campaign maps set MultiplayPassive=true or Civ*-style names on custom combat sub-houses
+			// (e.g. yr-soviet-03 Civie3 owning Yuri's Grinder + Gattling Cannons, yr-allies-03 Backup1House/MSGuardHouse/PPTFHouse,
+			// yr-soviet-01 Soviet2House, yr-allies-01 Special Apocalypse Tanks). Restore exact campaign.ini [House] Allies
+			// diplomacy for active/armed combatant houses while keeping truly passive ambient/scenery houses mutually Neutral
+			// so they never attack, never get auto-targeted, and never leak shroud vision to HumanPlayer.
 			var combatTeamPlayers = CollectCombatTeamPlayers();
+			var armedHostilePlayers = CollectArmedHostilePlayers(combatTeamPlayers);
 			var passivePlayers = new HashSet<Player>();
 			foreach (var p in world.Players)
 			{
@@ -536,8 +647,9 @@ namespace OpenRA.Mods.RA2.Campaign
 
 				var hd = houseDataByPlayer.GetValueOrDefault(p);
 				var hasCombatTeams = combatTeamPlayers.Contains(p);
-				var isTrulyPassive = IsPassiveHouseName(p.InternalName, hd?.Country) ||
-					((p.NonCombatant || p.InternalName.Equals("Special", StringComparison.OrdinalIgnoreCase)) && !hasCombatTeams);
+				var isArmedHostile = armedHostilePlayers.Contains(p);
+				var isTrulyPassive = !isArmedHostile && (IsPassiveHouseName(p.InternalName, hd?.Country) ||
+					((p.NonCombatant || p.InternalName.Equals("Special", StringComparison.OrdinalIgnoreCase)) && !hasCombatTeams));
 
 				if (isTrulyPassive)
 					passivePlayers.Add(p);
@@ -562,7 +674,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			{
 				if (p == HumanPlayer || passivePlayers.Contains(p))
 					continue;
-				if (!p.NonCombatant && !p.InternalName.Equals("Special", StringComparison.OrdinalIgnoreCase))
+				if (!p.NonCombatant && !p.InternalName.Equals("Special", StringComparison.OrdinalIgnoreCase) && !armedHostilePlayers.Contains(p))
 					continue;
 				if (!houseDataByPlayer.TryGetValue(p, out var hd))
 					continue;
@@ -592,6 +704,11 @@ namespace OpenRA.Mods.RA2.Campaign
 						other.AlliedPlayersMask = other.AlliedPlayersMask.Except(p.PlayerMask);
 					}
 				}
+
+				// Clear legacy NonCombatant flag on hostile armed sub-houses (e.g. yr-soviet-03 Civie3, yr-allies-03 PPTFHouse)
+				// so Ra2VehicleAutoTarget, RocketeerNativeTargets, and enemy stance colors engage them without requiring Ctrl force-fire.
+				if (p.NonCombatant && armedHostilePlayers.Contains(p))
+					p.OverrideNonCombatant(false);
 			}
 
 			// Classic RA2/YR enemy AI houses are never blinded by shroud (keep allied bots shrouded so HumanPlayer vision never leaks).
@@ -599,7 +716,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			{
 				if (p == HumanPlayer || passivePlayers.Contains(p))
 					continue;
-				if (!p.IsBot && !combatTeamPlayers.Contains(p))
+				if (!p.IsBot && !combatTeamPlayers.Contains(p) && !armedHostilePlayers.Contains(p))
 					continue;
 				if (HumanPlayer != null && p.IsAlliedWith(HumanPlayer))
 					continue;
@@ -685,6 +802,77 @@ namespace OpenRA.Mods.RA2.Campaign
 					result.Add(owner);
 					break;
 				}
+			}
+
+			return result;
+		}
+
+		HashSet<Player> CollectArmedHostilePlayers(HashSet<Player> combatTeamPlayers)
+		{
+			var result = new HashSet<Player>();
+			if (data == null || HumanPlayer == null)
+				return result;
+
+			var humanHd = houseDataByPlayer.GetValueOrDefault(HumanPlayer);
+
+			bool IsAlliedInIni(CampaignHouseData a, CampaignHouseData b)
+			{
+				if (a == null || b == null)
+					return false;
+
+				return a.Allies.Any(x => x.Equals(b.Name, StringComparison.OrdinalIgnoreCase) || x.Equals(b.Country, StringComparison.OrdinalIgnoreCase)) ||
+					b.Allies.Any(x => x.Equals(a.Name, StringComparison.OrdinalIgnoreCase) || x.Equals(a.Country, StringComparison.OrdinalIgnoreCase));
+			}
+
+			// Identify primary enemy combatant houses (non-passive and not allied with HumanPlayer).
+			var primaryEnemyHouses = new List<CampaignHouseData>();
+			foreach (var p in world.Players)
+			{
+				if (p == HumanPlayer)
+					continue;
+				if (!houseDataByPlayer.TryGetValue(p, out var phd))
+					continue;
+				if (IsPassiveHouseName(p.InternalName, phd.Country))
+					continue;
+				if (p.NonCombatant && !combatTeamPlayers.Contains(p))
+					continue;
+				if (IsAlliedInIni(phd, humanHd))
+					continue;
+
+				primaryEnemyHouses.Add(phd);
+			}
+
+			// Collect owners that hold placed armed combat units/defenses or key Yuri military structures (e.g. yagrnd/yapppt/yappet).
+			var ownersWithPlacedWeapons = new HashSet<Player>();
+			foreach (var a in world.Actors)
+			{
+				if (a.IsDead || !a.IsInWorld || a.Owner == null || a.Owner == HumanPlayer)
+					continue;
+
+				var name = a.Info.Name;
+				if (a.Info.HasTraitInfo<AttackBaseInfo>() ||
+					name.Equals("yagrnd", StringComparison.OrdinalIgnoreCase) ||
+					name.Equals("yapppt", StringComparison.OrdinalIgnoreCase) ||
+					name.Equals("yappet", StringComparison.OrdinalIgnoreCase))
+					ownersWithPlacedWeapons.Add(a.Owner);
+			}
+
+			foreach (var p in ownersWithPlacedWeapons)
+			{
+				if (p.InternalName.Equals("Neutral", StringComparison.OrdinalIgnoreCase) ||
+					p.InternalName.Equals("Creeps", StringComparison.OrdinalIgnoreCase))
+					continue;
+				if (!houseDataByPlayer.TryGetValue(p, out var hd))
+					continue;
+				if (IsAlliedInIni(hd, humanHd))
+					continue;
+
+				var namedPassive = IsPassiveHouseName(p.InternalName, hd.Country);
+				var alliedWithEnemy = primaryEnemyHouses.Any(e => IsAlliedInIni(hd, e));
+
+				// Promote armed houses unless they are purely passive civilian houses with no enemy-faction alliance.
+				if (!namedPassive || alliedWithEnemy)
+					result.Add(p);
 			}
 
 			return result;
@@ -817,8 +1005,20 @@ namespace OpenRA.Mods.RA2.Campaign
 				{
 					if (IsConstructionYardType(a.Info.Name))
 						housesStartedWithConYard.Add(a.Owner);
-					if (a.Info.HasTraitInfo<BuildingInfo>() && a.Info.HasTraitInfo<IHealthInfo>() && !a.Owner.NonCombatant)
-						initialStartingBuildings.Add((a.Owner, a.Info.Name.ToLowerInvariant(), a.Location));
+					if (a.Info.HasTraitInfo<BuildingInfo>())
+					{
+						var lowerName = a.Info.Name.ToLowerInvariant();
+						if (lowerName.EndsWith(".rubble", StringComparison.Ordinal))
+						{
+							var intactName = lowerName[..^".rubble".Length];
+							if (world.Map.Rules.Actors.ContainsKey(intactName))
+								initialStartingBuildings.Add((a.Owner, intactName, a.Location));
+						}
+						else if (a.Info.HasTraitInfo<IHealthInfo>())
+						{
+							initialStartingBuildings.Add((a.Owner, lowerName, a.Location));
+						}
+					}
 				}
 			}
 
@@ -1129,6 +1329,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (!initialized || actor == null)
 				return;
 
+			pendingAddedActors.Remove(actor);
 			actorCountsDirty = true;
 		}
 
@@ -1137,6 +1338,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (!initialized || actor == null)
 				return;
 
+			pendingAddedActors.Remove(actor);
 			actorCountsDirty = true;
 
 			if (!actor.Info.HasTraitInfo<BuildingInfo>())
@@ -1171,6 +1373,8 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (!initialized || actor == null)
 				return;
 
+			pendingOwnerChanges.Remove(actor.ActorID);
+			pendingAddedActors.Remove(actor);
 			actorCountsDirty = true;
 			sleepingActors.Remove(actor.ActorID);
 
@@ -1367,6 +1571,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (!initialized || actor == null || oldOwner == newOwner || newOwner == null)
 				return;
 
+			pendingOwnerChanges.Remove(actor.ActorID);
 			actorCountsDirty = true;
 
 			if (actorTags.TryGetValue(actor.ActorID, out var tagId) &&

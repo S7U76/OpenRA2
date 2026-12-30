@@ -56,7 +56,12 @@ namespace OpenRA
 		public readonly string PlayerName;
 		public readonly string InternalName;
 		public readonly FactionInfo Faction;
-		public readonly bool NonCombatant = false;
+		public bool NonCombatant { get; private set; }
+
+		public void OverrideNonCombatant(bool nonCombatant)
+		{
+			NonCombatant = nonCombatant;
+		}
 		public readonly bool Playable = true;
 		public readonly int ClientIndex;
 		public readonly CPos HomeLocation;

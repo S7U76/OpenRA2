@@ -254,7 +254,8 @@ Sight=64
 
 			var root = FindRepoRoot();
 			var engineSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.cs"));
-			Assert.That(engineSrc, Does.Contain("var topPad = y <= 6 ? 4 : 0;"));
+			Assert.That(engineSrc, Does.Contain("y * 2 - 5"));
+			Assert.That(engineSrc, Does.Contain("(y + h) * 2 + 3"));
 		}
 
 		[Test]
@@ -827,7 +828,17 @@ Ra2Height=64
 
 			var sovSeqs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "sequences", "soviet-structures.yaml"))
 				.ToDictionary(n => n.Key, n => n.Value);
-			Assert.That(sovSeqs["narefn"].ToDictionary()["Defaults"].ToDictionary()["DepthSpriteOffset"].Value, Is.EqualTo("-26, 0"));
+			var narefnSeqs = sovSeqs["narefn"].ToDictionary();
+			Assert.That(narefnSeqs["Defaults"].ToDictionary()["DepthSpriteOffset"].Value, Is.EqualTo("-26, 0"));
+			foreach (var bibKey in new[] { "idle-bib", "damaged-idle-bib" })
+			{
+				var bib = narefnSeqs[bibKey].ToDictionary();
+				Assert.That(bib["Offset"].Value, Is.EqualTo("-13, -53, 12"));
+				Assert.That(bib["ZRamp"].Value, Is.EqualTo("1"));
+				Assert.That(bib.ContainsKey("DepthSprite"), Is.True);
+				Assert.That(bib["DepthSprite"].Value ?? string.Empty, Is.EqualTo(string.Empty));
+			}
+
 			Assert.That(sovSeqs["nanrct"].ToDictionary()["Defaults"].ToDictionary()["DepthSpriteOffset"].Value, Is.EqualTo("-24, 0"));
 		}
 
@@ -987,6 +998,332 @@ Ra2Height=64
 			Assert.That(flatLightingSrc, Does.Not.Contain("RA2FlatLighting does not support replacing existing player palettes"));
 			Assert.That(flatLightingSrc, Does.Contain("wr.AddPalette(nativeName,"));
 			Assert.That(flatLightingSrc, Does.Contain("true, replaceExisting"));
+		}
+
+		[Test]
+		public void CampaignCutsceneSyncRemovesMovieEvaStallImmediateTriggerLagAndVsyncTickDrift()
+		{
+			// 1. Behavioral test: ShouldEvaluateImmediatelyOnEnable matches EV=13,0 / EV=8 / EV=66,0 and rejects timed delays.
+			static CampaignTriggerData MakeTrigger(params (int Type, int Param2)[] events)
+			{
+				var t = new CampaignTriggerData { Id = "T_TEST", Name = "Test" };
+				foreach (var (type, p2) in events)
+					t.Events.Add(new CampaignEventData { Type = type, Param2Int = p2 });
+				return t;
+			}
+
+			Assert.That(RA2CampaignEngine.ShouldEvaluateImmediatelyOnEnable(null), Is.False);
+			Assert.That(RA2CampaignEngine.ShouldEvaluateImmediatelyOnEnable(MakeTrigger()), Is.False);
+			Assert.That(RA2CampaignEngine.ShouldEvaluateImmediatelyOnEnable(MakeTrigger((13, 0))), Is.True);
+			Assert.That(RA2CampaignEngine.ShouldEvaluateImmediatelyOnEnable(MakeTrigger((8, 0))), Is.True);
+			Assert.That(RA2CampaignEngine.ShouldEvaluateImmediatelyOnEnable(MakeTrigger((66, 0))), Is.True);
+			Assert.That(RA2CampaignEngine.ShouldEvaluateImmediatelyOnEnable(MakeTrigger((13, 0), (37, 47))), Is.True);
+			Assert.That(RA2CampaignEngine.ShouldEvaluateImmediatelyOnEnable(MakeTrigger((13, 5))), Is.False);
+			Assert.That(RA2CampaignEngine.ShouldEvaluateImmediatelyOnEnable(MakeTrigger((13, 0), (13, 5))), Is.False);
+			Assert.That(RA2CampaignEngine.ShouldEvaluateImmediatelyOnEnable(MakeTrigger((51, 10))), Is.False);
+			Assert.That(RA2CampaignEngine.ShouldEvaluateImmediatelyOnEnable(MakeTrigger((36, 5))), Is.False);
+
+			// 2. Behavioral test: speed-3 camera pan covers 8 cells (8192 WDist) in 8 ticks (1 cell/tick).
+			var pos = new WPos(0, 0, 0);
+			var dst = new WPos(8192, 0, 0);
+			var ticks = 0;
+			var reached = false;
+			while (!reached && ticks < 20)
+			{
+				pos = RA2CampaignEngine.StepCameraPan(pos, dst, speedParam: 3, out reached);
+				ticks++;
+			}
+
+			Assert.That(reached, Is.True);
+			Assert.That(ticks, Is.EqualTo(8));
+
+			var root = FindRepoRoot();
+
+			// 3. Sidebar radar movies must start immediately without a 1.25s artificial lead stall and never block EVA speech.
+			var radarSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Widgets", "Logic", "RA2RadarDisplayLogic.cs"));
+			Assert.That(radarSrc, Does.Not.Contain("IncomingTransmissionLeadMs"));
+			Assert.That(radarSrc, Does.Contain("\"IncomingTransmission\""));
+
+			var actionsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Actions.cs"));
+			Assert.That(actionsSrc, Does.Not.Contain("IsPlayingIngameMovie ||"));
+			Assert.That(actionsSrc, Does.Not.Contain("|| IsPlayingIngameMovie"));
+			Assert.That(actionsSrc, Does.Contain("ShouldEvaluateImmediatelyOnEnable(etr.Data)"));
+
+			// 4. Same-tick immediate trigger drain prevents cyclic double-firing and camera pan ticks right after EvaluateTriggers.
+			var eventsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Events.cs"));
+			Assert.That(eventsSrc, Does.Contain("pendingImmediateTriggers.Dequeue()"));
+			Assert.That(eventsSrc, Does.Contain("tr.LastFiredTick == currentTick"));
+			Assert.That(eventsSrc.IndexOf("EvaluateTriggers();", System.StringComparison.Ordinal),
+				Is.LessThan(eventsSrc.IndexOf("TickCameraPan();", System.StringComparison.Ordinal)));
+
+			// 5. Game loop must not throttle 30ms fast/campaign timesteps behind 60Hz VSync / 30fps render frames.
+			var gameSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Game", "Game.cs"));
+			Assert.That(gameSrc, Does.Contain("logicInterval > 33"));
+			Assert.That(gameSrc, Does.Not.Contain("logicInterval >= 25"));
+			Assert.That(gameSrc, Does.Contain("? 20 : MinReplayFps;"));
+
+			// 6. Server connection loop must keep active-game poll timeout short (<= 2ms) so lockstep ACKs on 30ms fast
+			// campaigns (90ms NetFrameInterval) are never trapped behind a 100ms idle poll (which caused a 1-tick stall
+			// every 6 ticks -> 35ms/tick instead of 30ms/tick).
+			Assert.That(OpenRA.Server.Connection.ComputePollTimeoutMicroseconds(hasQueuedData: true, gameActive: false, bulkActive: false), Is.EqualTo(0));
+			Assert.That(OpenRA.Server.Connection.ComputePollTimeoutMicroseconds(hasQueuedData: false, gameActive: true, bulkActive: false), Is.LessThanOrEqualTo(2000));
+			Assert.That(OpenRA.Server.Connection.ComputePollTimeoutMicroseconds(hasQueuedData: false, gameActive: false, bulkActive: true), Is.LessThanOrEqualTo(2000));
+			Assert.That(OpenRA.Server.Connection.ComputePollTimeoutMicroseconds(hasQueuedData: false, gameActive: false, bulkActive: false), Is.EqualTo(100000));
+		}
+
+		[Test]
+		public void YrSoviet01TimeShiftAlcatrazIntroAndBuildingIndexFixesHold()
+		{
+			var root = FindRepoRoot();
+
+			// 1. Campaign data must parse Basic.HomeCell and deduplicate BuildingTypesTable by raw INI name
+			// so distinct rulesmd.ini slots (CATIME vs CATIME01, CAURB01 vs CAURB03) never shift downstream indices.
+			const string SampleIni = """
+[CampaignMeta]
+Ra2Width=58
+Ra2Height=140
+PlayerHouse=Russians
+
+[Basic]
+Player=Russians
+HomeCell=699
+
+[BuildingTypesTable]
+0=NAPSYA
+1=NAPSYA
+2=CATIME
+3=CAURB01
+4=CAURB03
+5=CAPOWR
+6=CATIME01
+""";
+			using (var ms = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(SampleIni)))
+			{
+				var parsed = RA2CampaignData.Load(ms, 58, 280);
+				Assert.That(parsed.HomeCell, Is.EqualTo(699));
+				Assert.That(parsed.BuildingTypeByIndex[0], Is.EqualTo("napsya"));
+				Assert.That(parsed.BuildingTypeByIndex[1], Is.EqualTo("catime01"));
+				Assert.That(parsed.BuildingTypeByIndex[2], Is.EqualTo("caurb01"));
+				Assert.That(parsed.BuildingTypeByIndex[3], Is.EqualTo("caurb01"));
+				Assert.That(parsed.BuildingTypeByIndex[4], Is.EqualTo("capowr"));
+				Assert.That(parsed.BuildingTypeByIndex[5], Is.EqualTo("catime01"));
+			}
+
+			// 2. Time Machine actors have Power trait (and catime02 has MustBeDestroyed); yr-soviet-01 sets catime01 Power=-800.
+			var yrCampaignActors = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "rules", "yr-campaign-actors.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(yrCampaignActors["catime01"].ToDictionary().ContainsKey("Power"), Is.True);
+			Assert.That(yrCampaignActors["catime02"].ToDictionary().ContainsKey("Power"), Is.True);
+			Assert.That(yrCampaignActors["catime02"].ToDictionary().ContainsKey("MustBeDestroyed"), Is.True);
+
+			var sov01Rules = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "installer", "campaign-metadata", "yr-soviet-01", "rules.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(sov01Rules["catime01"].ToDictionary()["Power"].ToDictionary()["Amount"].Value, Is.EqualTo("-800"));
+
+			// 3. Gattling Cannon (yaggun) uses 7c0 ground range while Gattling Tank keeps 6c0.
+			var yrWeapons = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "weapons", "yuri-weapons.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(yrWeapons["YrGattlingGround"].ToDictionary()["Range"].Value, Is.EqualTo("6c0"));
+			Assert.That(yrWeapons["YrGattlingCannonGround"].ToDictionary()["Range"].Value, Is.EqualTo("7c0"));
+
+			var yrStructs = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "rules", "yuri-structures.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(yrStructs["yaggun"].ToDictionary()["Armament@primary"].ToDictionary()["Weapon"].Value, Is.EqualTo("YrGattlingCannonGround"));
+
+			// 4. TRexBite must not deal 100% full damage to Rocket/special_2 armor (catime02 on Dinosaur Island).
+			var yrWepOverrides = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "weapons", "yr-weapons-overrides.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			var rocketVersus = int.Parse(yrWepOverrides["TRexBite"].ToDictionary()["Warhead@1Dam"].ToDictionary()["Versus"].ToDictionary()["Rocket"].Value);
+			Assert.That(rocketVersus, Is.LessThanOrEqualTo(10));
+
+			// 5. Campaign engine centers on HomeCell, prevents immediate AirportBound fighter crashes, and drives Action 127 chrono warp widget.
+			var engineSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.cs"));
+			Assert.That(engineSrc, Does.Contain("data.HomeCell"));
+			Assert.That(engineSrc, Does.Contain("ChronoScreenEffectRemainingTicks"));
+
+			var teamsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Teams.cs"));
+			Assert.That(teamsSrc, Does.Contain("new FlyIdle(actor, 2)"));
+			Assert.That(teamsSrc, Does.Contain("member.QueueActivity(true, new FlyOffMap(member))"));
+
+			var ingameWorld = File.ReadAllText(Path.Combine(root.FullName, "mods", "ra2", "chrome", "ingame-world.yaml"));
+			Assert.That(ingameWorld, Does.Contain("RA2ChronoWarp@CHRONO_WARP_OVERLAY:"));
+		}
+
+		[Test]
+		public void YrSoviet01CursorRubbleSquidTransportAndBorisFixesHold()
+		{
+			var root = FindRepoRoot();
+
+			// 1. Chrono warp overlay widget must return null from GetCursor so world hover cursors are never hijacked.
+			var warpWidgetSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Widgets", "RA2ChronoWarpWidget.cs"));
+			Assert.That(warpWidgetSrc, Does.Contain("public override string GetCursor(int2 pos) => null;"));
+
+			// 2. Boris MiGs (bpln / YrMigMaverick) match retail YR [BPLN] Ammo=1 and [MIGWH] CellSpread=0 (TargetDamage, DirectHitTarget).
+			var yrSoviets = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "rules", "yr-soviet-overrides.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(yrSoviets["bpln"].ToDictionary()["AmmoPool"].ToDictionary()["Ammo"].Value, Is.EqualTo("1"));
+
+			var yrWepOverrides = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "weapons", "yr-weapons-overrides.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			var migDict = yrWepOverrides["YrMigMaverick"].ToDictionary();
+			Assert.That(migDict["Warhead@1Dam"].Value, Is.EqualTo("TargetDamage"));
+			Assert.That(migDict["Warhead@1Dam"].ToDictionary()["Damage"].Value, Is.EqualTo("750"));
+			Assert.That(migDict["Projectile"].ToDictionary()["DirectHitTarget"].Value, Is.EqualTo("true"));
+
+			var borisSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Traits", "Yuri", "YrBorisAirstrike.cs"));
+			Assert.That(borisSrc, Does.Contain("Ra2BorisLaserTargetEffect"));
+			Assert.That(borisSrc, Does.Contain("bomber?.SetTarget(capturedTarget)"));
+
+			// 3. Health=0 structures emit .rubble actors on import and casanf10.rubble exists for the Golden Gate Bridge.
+			var yrCampaignActors = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "yr", "rules", "yr-campaign-actors.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			Assert.That(yrCampaignActors.ContainsKey("casanf10.rubble"), Is.True);
+
+			var importerSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "UtilityCommands", "ImportRA2CampaignMapCommand.cs"));
+			Assert.That(importerSrc, Does.Contain("if (sectionType == \"Structures\" && rawHealth <= 0)"));
+
+			// 4. Giant Squid pending-release recruitment, transport exit unblocking, and non-blocking HasHumanExitingTeam.
+			var actionsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Actions.cs"));
+			Assert.That(actionsSrc, Does.Contain("!member.Info.HasTraitInfo<CargoInfo>()"));
+
+			var teamsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Teams.cs"));
+			Assert.That(teamsSrc, Does.Contain("pendingReleasedSquids"));
+			Assert.That(teamsSrc, Does.Contain("assignedExitEdgeCells"));
+			Assert.That(teamsSrc, Does.Contain("class CampaignExitDrag"));
+		}
+
+		[Test]
+		public void YrSoviet01Part3OwnerRaceAudioCaseShipExitAndChronoPixelWarpHold()
+		{
+			var root = FindRepoRoot();
+
+			// 1. Authentic live-framebuffer ChronoScreenEffect refracts pixels at mid-warp and settles cleanly at edges.
+			const int W = 96;
+			const int H = 96;
+			var worldPx = new byte[W * H * 4];
+			var overlayPx = new byte[W * H * 4];
+			for (var y = 0; y < H; y++)
+			{
+				for (var x = 0; x < W; x++)
+				{
+					var off = 4 * (y * W + x);
+					worldPx[off] = (byte)((x * 3) & 255);
+					worldPx[off + 1] = (byte)((y * 3) & 255);
+					worldPx[off + 2] = (byte)(((x + y) * 2) & 255);
+					worldPx[off + 3] = 255;
+				}
+			}
+
+			Assert.That(OpenRA.Mods.RA2.Effects.Ra2ChronoScreenWarpRenderable.ComputeEnvelopeIntensity(0f), Is.EqualTo(0f));
+			Assert.That(OpenRA.Mods.RA2.Effects.Ra2ChronoScreenWarpRenderable.ComputeEnvelopeIntensity(0.30f), Is.EqualTo(1f));
+			Assert.That(OpenRA.Mods.RA2.Effects.Ra2ChronoScreenWarpRenderable.ComputeEnvelopeIntensity(1f), Is.EqualTo(0f));
+
+			OpenRA.Mods.RA2.Effects.Ra2ChronoScreenWarpRenderable.BlendChronoWarpPixels(worldPx, overlayPx, W, H, W, W, 0.30f);
+			var changedPixels = 0;
+			for (var i = 0; i < W * H; i++)
+			{
+				var off = i * 4;
+				Assert.That(overlayPx[off + 3], Is.EqualTo(255));
+				if (overlayPx[off] != worldPx[off] || overlayPx[off + 1] != worldPx[off + 1] || overlayPx[off + 2] != worldPx[off + 2])
+					changedPixels++;
+			}
+
+			Assert.That(changedPixels, Is.GreaterThan(W * H / 2));
+
+			var actionsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Actions.cs"));
+			Assert.That(actionsSrc, Does.Contain("new Ra2ChronoScreenWarpEffect(w, durationTicks)"));
+
+			// 2. Pending owner transfers & newly added actors are reflected synchronously before FrameEndTask runs,
+			// preventing same-tick Action 36 + Action 53 false Mission Failed (e.g. yr-soviet-01 Audio_Sov Base Gained -> _Lose_Condition).
+			var engineSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.cs"));
+			Assert.That(engineSrc, Does.Contain("pendingOwnerChanges"));
+			Assert.That(engineSrc, Does.Contain("TransferActorOwner("));
+			Assert.That(engineSrc, Does.Contain("pendingAddedActors"));
+			Assert.That(actionsSrc, Does.Not.Contain("a.ChangeOwner("));
+
+			// 3. Case-insensitive EVA & campaign audio lookup fixes uppercase YR PIP voices (S01_p03 -> s01_p03.wav, A01_p01..S07_p01).
+			Assert.That(actionsSrc, Does.Contain("ResolveCampaignAudioFile("));
+
+			// 4. Smooth lane-preserving off-map ship exit avoids backward jumps and edge blocking.
+			var teamsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Teams.cs"));
+			Assert.That(teamsSrc, Does.Contain("FindBestPlayableExitCell("));
+			Assert.That(teamsSrc, Does.Contain("StartActorOffMapExit("));
+			Assert.That(teamsSrc, Does.Contain("protected override void OnFirstRun(Actor self)"));
+		}
+
+		[Test]
+		public void TechTreeCacheAresPrereqVersionGateAndActiveTickUpgradesPreventYrAllies02FpsDrop()
+		{
+			var root = FindRepoRoot();
+
+			var techTreeSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Mods.Common", "Traits", "Player", "TechTree.cs"));
+			Assert.That(techTreeSrc, Does.Contain("public int Version { get; private set; }"));
+			Assert.That(techTreeSrc, Does.Contain("cachedOwnedPrerequisites"));
+
+			var aresSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Traits", "AresPhobos", "AresExtendedTraits.cs"));
+			Assert.That(aresSrc, Does.Contain("if (version == lastTechTreeVersion)"));
+
+			var cratesSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignCrates.cs"));
+			Assert.That(cratesSrc, Does.Contain("IActiveTick"));
+			Assert.That(cratesSrc, Does.Contain("GrantInvulnerability("));
+
+			var defaults = MiniYaml.FromFile(Path.Combine(root.FullName, "mods", "ra2", "rules", "defaults.yaml"))
+				.ToDictionary(n => n.Key, n => n.Value);
+			var treeTraits = defaults["^Tree"].ToDictionary();
+			Assert.That(treeTraits.ContainsKey("-RA2DrawLineToTarget"), Is.True);
+		}
+
+		[Test]
+		public void YrSoviet03LocalSizeHeadroomAndArmedHostileSubHousesHold()
+		{
+			var root = FindRepoRoot();
+			var engineSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.cs"));
+			Assert.That(engineSrc, Does.Contain("CollectArmedHostilePlayers("));
+			Assert.That(engineSrc, Does.Contain("p.OverrideNonCombatant(false);"));
+			Assert.That(engineSrc, Does.Contain("worldRenderer.Viewport.ClearDynamicBounds();"));
+			Assert.That(engineSrc, Does.Contain("y * 2 - 5"));
+
+			var playerSrc = File.ReadAllText(Path.Combine(root.FullName, "engine", "OpenRA.Game", "Player.cs"));
+			Assert.That(playerSrc, Does.Contain("public void OverrideNonCombatant(bool nonCombatant)"));
+
+			var teamsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Teams.cs"));
+			Assert.That(teamsSrc, Does.Contain("class CampaignEntryDrag"));
+			Assert.That(teamsSrc, Does.Contain("IsActorEnteringFromOffMap("));
+
+			var snapshotsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Snapshots.cs"));
+			Assert.That(snapshotsSrc, Does.Contain("new CampaignEntryDrag("));
+		}
+
+		[Test]
+		public void DisjointCutsceneLocalSizeDeferralAndSyncTeleportPreventShroudFlash()
+		{
+			var root = FindRepoRoot();
+			var engineSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.cs"));
+			Assert.That(engineSrc, Does.Contain("pendingLocalSizeBounds"));
+			Assert.That(engineSrc, Does.Contain("void ApplyCampaignLocalSizeBounds("));
+			Assert.That(engineSrc, Does.Contain("void FlushPendingLocalSizeBounds()"));
+
+			var actionsSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Campaign", "RA2CampaignEngine.Actions.cs"));
+			Assert.That(actionsSrc, Does.Contain("ApplyCampaignLocalSizeBounds(act.Param2, act.Param3, act.Param4, act.Param5);"));
+			Assert.That(actionsSrc, Does.Contain("FlushPendingLocalSizeBounds();"));
+
+			// Action 128 (TeleportAllToWaypoint) must move units synchronously so AffectsShroud updates
+			// before any same-tick Action 51 (ReshroudMap) and Shroud.Tick() resolve visibility.
+			var case128Start = actionsSrc.IndexOf("case 128:", System.StringComparison.Ordinal);
+			var case129Start = actionsSrc.IndexOf("case 129:", case128Start, System.StringComparison.Ordinal);
+			var case128Body = actionsSrc[case128Start..case129Start];
+			Assert.That(case128Body, Does.Not.Contain("AddFrameEndTask"));
+			Assert.That(case128Body, Does.Contain("mob.SetPosition("));
+
+			// Campaign briefing video -> mission load transition must keep blackout active and keep menu music paused.
+			var browserSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Widgets", "Logic", "RA2CampaignBrowserLogic.cs"));
+			Assert.That(browserSrc, Does.Contain("selectRoot.IsVisible = () => !showingBriefing && !launchingMission;"));
+			Assert.That(browserSrc, Does.Contain("briefingRoot.IsVisible = () => showingBriefing && !launchingMission;"));
+			Assert.That(browserSrc, Does.Contain("resumeMusicOnFinish: false"));
+
+			var videoSrc = File.ReadAllText(Path.Combine(root.FullName, "OpenRA.Mods.RA2", "Widgets", "Logic", "RA2CampaignVideoLogic.cs"));
+			Assert.That(videoSrc, Does.Contain("PlayFullscreenMovies("));
+			Assert.That(videoSrc, Does.Contain("holdBlackoutUntilGameStart"));
 		}
 	}
 }

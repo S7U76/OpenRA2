@@ -548,6 +548,27 @@ namespace OpenRA.Mods.RA2.Campaign
 			var atks = actor.TraitsImplementing<AttackBase>().ToArray();
 			if (atks.Length == 1)
 			{
+				// Preserve any in-progress off-map CampaignEntryDrag, and smoothly drag stranded off-playable-bounds
+				// units (e.g. elevated northern border units like yr-soviet-03 init#1345) onto a playable cell first
+				// so PathFinder can actually route them into the map instead of stranding them off-screen.
+				if (IsActorEnteringFromOffMap(actor))
+				{
+					actor.QueueActivity(true, new Hunt(actor));
+					return;
+				}
+
+				if (!world.Map.ContainsPlayableCell(actor.Location) && actor.TraitOrDefault<Mobile>() is { } mobile)
+				{
+					var entry = FindNearestPlayableEntryCell(actor.Location, actor.Location, mobile);
+					if (entry.HasValue)
+					{
+						var endPos = world.Map.CenterOfCell(entry.Value);
+						actor.QueueActivity(false, new CampaignEntryDrag(mobile, entry.Value, endPos));
+						actor.QueueActivity(true, new Hunt(actor));
+						return;
+					}
+				}
+
 				actor.QueueActivity(false, new Hunt(actor));
 				return;
 			}
@@ -595,7 +616,7 @@ namespace OpenRA.Mods.RA2.Campaign
 				if (a.IsDead)
 					return;
 
-				var owner = a.Owner;
+				var owner = GetEffectiveOwner(a);
 				var typeName = a.Info.Name.ToLowerInvariant();
 				cachedGlobalActorTypes.Add(typeName);
 				cachedGlobalActorTypeCounts[typeName] = cachedGlobalActorTypeCounts.GetValueOrDefault(typeName) + 1;
@@ -660,6 +681,10 @@ namespace OpenRA.Mods.RA2.Campaign
 			foreach (var a in world.Actors)
 				if (a.IsInWorld)
 					CountActor(a, checkCargo: true);
+
+			foreach (var a in pendingAddedActors)
+				if (a != null && !a.IsDead && !a.Disposed && !a.IsInWorld)
+					CountActor(a, checkCargo: false);
 
 			foreach (var a in stagedOffMapActors)
 				CountActor(a, checkCargo: false);

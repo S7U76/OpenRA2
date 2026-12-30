@@ -73,6 +73,10 @@ namespace OpenRA.Mods.RA2.Campaign
 			currentTick++;
 			tickSpawnReservedVehicles.Clear();
 			tickSpawnReservedInfantry.Clear();
+			if (pendingOwnerChanges.Count > 0)
+				pendingOwnerChanges.Clear();
+			if (pendingAddedActors.Count > 0)
+				pendingAddedActors.RemoveAll(a => a == null || a.IsDead || a.Disposed || a.IsInWorld);
 
 			if (missionTimerActive && missionTimerRunning && missionTimerTicks > 0)
 				missionTimerTicks--;
@@ -80,13 +84,14 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (radarBlackoutRemainingTicks > 0)
 				radarBlackoutRemainingTicks--;
 
+			if (chronoScreenEffectRemainingTicks > 0)
+				chronoScreenEffectRemainingTicks--;
+
 			TickActiveCampaignStorms();
 
 			UpdateMissionTimerHud();
 
 			TickEvaSpeechQueue();
-
-			TickCameraPan();
 
 			EvaluateCellTags();
 
@@ -94,6 +99,8 @@ namespace OpenRA.Mods.RA2.Campaign
 			TickActiveTeams();
 
 			EvaluateTriggers();
+
+			TickCameraPan();
 
 			TickAITriggers();
 
@@ -313,6 +320,24 @@ namespace OpenRA.Mods.RA2.Campaign
 
 				TryFireTrigger(tr, tagId, null);
 			}
+
+			// Evaluate newly enabled immediate triggers (e.g. EV=13,0 or EV=8) on the same tick
+			// without allowing any trigger to fire twice in the same tick.
+			const int MaxImmediateCascadePerTick = 32;
+			var cascadeCount = 0;
+			while (pendingImmediateTriggers.Count > 0 && cascadeCount < MaxImmediateCascadePerTick)
+			{
+				var tr = pendingImmediateTriggers.Dequeue();
+				if (!tr.Enabled || tr.Destroyed || tr.LastFiredTick == currentTick)
+					continue;
+
+				primaryTagByTriggerId.TryGetValue(tr.Data.Id, out var tagId);
+				TryFireTrigger(tr, tagId, null);
+				cascadeCount++;
+			}
+
+			if (pendingImmediateTriggers.Count > 0)
+				pendingImmediateTriggers.Clear();
 		}
 
 		bool EvaluateEventCondition(TriggerRuntime tr, int index)
@@ -630,6 +655,7 @@ namespace OpenRA.Mods.RA2.Campaign
 				repeatMode = tag.RepeatMode;
 
 			tr.HasFired = true;
+			tr.LastFiredTick = currentTick;
 			if (repeatMode == 2)
 			{
 				// Repeating trigger: reset elapsed timer, latched event flags, and random delay rolls

@@ -34,6 +34,7 @@ namespace OpenRA.Mods.RA2.Campaign
 		public string LoseMovie = "";
 		public string PostScoreMovie = "";
 		public bool FreeRadar;
+		public int HomeCell = -1;
 		public int CampaignMoneyDeltaEasy = 50;
 		public int CampaignMoneyDeltaHard = -50;
 		public int[] TeamDelays = { 1000, 750, 500 };
@@ -288,6 +289,7 @@ namespace OpenRA.Mods.RA2.Campaign
 			data.LoseMovie = CleanMovieVal(GetVal("Basic", "Lose", ""));
 			data.PostScoreMovie = CleanMovieVal(GetVal("Basic", "PostScore", ""));
 			data.FreeRadar = GetBool("Basic", "FreeRadar", false);
+			data.HomeCell = ParseWaypointString(GetVal("Basic", "HomeCell", ""));
 			data.CampaignMoneyDeltaEasy = GetInt("General", "CampaignMoneyDeltaEasy",
 				GetInt("CampaignMeta", "CampaignMoneyDeltaEasy", 50));
 			data.CampaignMoneyDeltaHard = GetInt("General", "CampaignMoneyDeltaHard",
@@ -837,8 +839,10 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (!sections.TryGetValue(sectionName, out var list))
 				return;
 
-			// Match RA2/YR Find_Or_Allocate: duplicate type names in rules*.ini
+			// Match RA2/YR Find_Or_Allocate: duplicate raw type names in rules*.ini
 			// (e.g. NAPSYA in BuildingTypes; GAWEAP_1/TWLT100 in Animations) reuse the earlier index rather than shifting later entries.
+			// Deduplicate on the raw INI name BEFORE actor alias normalization so distinct rulesmd.ini slots
+			// (e.g. CATIME vs CATIME01, CAURB01 vs CAURB03) preserve exact runtime indices (314, 355, 369, 402..407).
 			var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 			var nextIdx = 0;
 			foreach (var (_, _, v) in list
@@ -846,8 +850,12 @@ namespace OpenRA.Mods.RA2.Campaign
 				.Where(x => x.Ok)
 				.OrderBy(x => x.Idx))
 			{
-				var name = normalize ? NormalizeActorType(v) : v.Trim();
-				if (string.IsNullOrEmpty(name) || !seen.Add(name))
+				var rawName = v.Trim();
+				if (string.IsNullOrEmpty(rawName) || !seen.Add(rawName))
+					continue;
+
+				var name = normalize ? NormalizeActorType(rawName) : rawName;
+				if (string.IsNullOrEmpty(name))
 					continue;
 
 				target[nextIdx++] = name;

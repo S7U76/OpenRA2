@@ -10,6 +10,7 @@
 #endregion
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using OpenRA.Mods.Common.Widgets;
 using OpenRA.Widgets;
@@ -64,20 +65,52 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			return false;
 		}
 
-		public static void PlayFullscreenMovie(string movieName, Action onComplete)
+		public static void PlayFullscreenMovie(string movieName, Action onComplete, bool resumeMusicOnFinish = true, bool holdBlackoutUntilGameStart = false)
+		{
+			PlayFullscreenMovies(new[] { movieName }, onComplete, resumeMusicOnFinish, holdBlackoutUntilGameStart);
+		}
+
+		public static void PlayFullscreenMovies(IEnumerable<string> movieNames, Action onComplete, bool resumeMusicOnFinish = true, bool holdBlackoutUntilGameStart = false)
 		{
 			onComplete ??= () => { };
 
-			if (!MovieExists(movieName, out var fileName))
+			var files = new List<string>();
+			if (movieNames != null)
 			{
-				onComplete();
+				foreach (var name in movieNames)
+				{
+					if (MovieExists(name, out var fileName) &&
+						(files.Count == 0 || !files[^1].Equals(fileName, StringComparison.OrdinalIgnoreCase)))
+						files.Add(fileName);
+				}
+			}
+
+			if (files.Count == 0)
+			{
+				if (holdBlackoutUntilGameStart)
+				{
+					Ui.OpenWindow("RA2_CAMPAIGN_VIDEO", new WidgetArgs
+					{
+						{ "movieFiles", files },
+						{ "onComplete", onComplete },
+						{ "resumeMusicOnFinish", resumeMusicOnFinish },
+						{ "holdBlackoutUntilGameStart", true }
+					});
+				}
+				else
+				{
+					onComplete();
+				}
+
 				return;
 			}
 
 			Ui.OpenWindow("RA2_CAMPAIGN_VIDEO", new WidgetArgs
 			{
-				{ "movieFile", fileName },
-				{ "onComplete", onComplete }
+				{ "movieFiles", files },
+				{ "onComplete", onComplete },
+				{ "resumeMusicOnFinish", resumeMusicOnFinish },
+				{ "holdBlackoutUntilGameStart", holdBlackoutUntilGameStart }
 			});
 		}
 
@@ -139,26 +172,76 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 
 	public sealed class RA2CampaignVideoLogic : ChromeLogic
 	{
+		readonly Widget windowWidget;
 		readonly VideoPlayerWidget player;
+		readonly ButtonWidget skipButton;
+		readonly LabelWidget skipHint;
+		readonly List<string> movieFiles;
 		readonly Action onComplete;
+		readonly bool resumeMusicOnFinish;
+		readonly bool holdBlackoutUntilGameStart;
+		int currentMovieIndex;
 		bool finished;
+		bool holdingBlackout;
 		bool musicWasPlaying;
 
 		[ObjectCreator.UseCtor]
-		public RA2CampaignVideoLogic(Widget widget, string movieFile, Action onComplete)
+		public RA2CampaignVideoLogic(
+			Widget widget,
+			List<string> movieFiles,
+			Action onComplete,
+			bool resumeMusicOnFinish = true,
+			bool holdBlackoutUntilGameStart = false)
 		{
+			windowWidget = widget;
+			this.movieFiles = movieFiles ?? new List<string>();
 			this.onComplete = onComplete ?? (() => { });
+			this.resumeMusicOnFinish = resumeMusicOnFinish;
+			this.holdBlackoutUntilGameStart = holdBlackoutUntilGameStart;
 			player = widget.Get<VideoPlayerWidget>("MOVIE_PLAYER");
+			skipButton = widget.GetOrNull<ButtonWidget>("SKIP_CLICK_OVERLAY");
+			skipHint = widget.GetOrNull<LabelWidget>("SKIP_HINT");
 
 			musicWasPlaying = Game.Sound.MusicPlaying;
 			if (musicWasPlaying)
 				Game.Sound.PauseMusic();
 
-			var skipButton = widget.GetOrNull<ButtonWidget>("SKIP_CLICK_OVERLAY");
 			if (skipButton != null)
-				skipButton.OnClick = Finish;
+				skipButton.OnClick = AdvanceOrFinish;
 
-			player.LoadAndPlayAsync(movieFile, Finish);
+			if (this.movieFiles.Count == 0)
+			{
+				Finish();
+				return;
+			}
+
+			PlayCurrentMovie();
+		}
+
+		void PlayCurrentMovie()
+		{
+			var expectedIndex = currentMovieIndex;
+			player.LoadAndPlayAsync(movieFiles[expectedIndex], () =>
+			{
+				if (!finished && currentMovieIndex == expectedIndex)
+					AdvanceOrFinish();
+			});
+		}
+
+		void AdvanceOrFinish()
+		{
+			if (finished)
+				return;
+
+			player.CloseVideo();
+			currentMovieIndex++;
+			if (currentMovieIndex < movieFiles.Count)
+			{
+				PlayCurrentMovie();
+				return;
+			}
+
+			Finish();
 		}
 
 		void Finish()
@@ -168,24 +251,55 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 
 			finished = true;
 			player.CloseVideo();
-			if (musicWasPlaying)
+			if (musicWasPlaying && resumeMusicOnFinish)
 				Game.Sound.PlayMusic();
+
+			if (holdBlackoutUntilGameStart)
+			{
+				holdingBlackout = true;
+				if (skipButton != null)
+					skipButton.Visible = false;
+				if (skipHint != null)
+					skipHint.Visible = false;
+
+				Game.BeforeGameStart += OnBeforeGameStart;
+				Game.RunAfterTick(onComplete);
+				return;
+			}
 
 			Game.RunAfterTick(() =>
 			{
-				Ui.CloseWindow();
+				if (Ui.CurrentWindow() == windowWidget)
+					Ui.CloseWindow();
 				onComplete();
 			});
 		}
 
+		void OnBeforeGameStart()
+		{
+			Game.BeforeGameStart -= OnBeforeGameStart;
+			holdingBlackout = false;
+			if (Ui.CurrentWindow() == windowWidget)
+				Ui.CloseWindow();
+		}
+
 		protected override void Dispose(bool disposing)
 		{
-			if (disposing && !finished)
+			if (disposing)
 			{
-				finished = true;
-				player.CloseVideo();
-				if (musicWasPlaying)
-					Game.Sound.PlayMusic();
+				if (holdingBlackout)
+				{
+					Game.BeforeGameStart -= OnBeforeGameStart;
+					holdingBlackout = false;
+				}
+
+				if (!finished)
+				{
+					finished = true;
+					player.CloseVideo();
+					if (musicWasPlaying && resumeMusicOnFinish)
+						Game.Sound.PlayMusic();
+				}
 			}
 
 			base.Dispose(disposing);

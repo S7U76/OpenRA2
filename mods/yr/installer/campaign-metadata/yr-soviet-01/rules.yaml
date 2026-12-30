@@ -16,3 +16,7 @@ Player:
 		ResourceValues:
 			Ore: 50
 			Gems: 100
+
+catime01:
+	Power:
+		Amount: -800

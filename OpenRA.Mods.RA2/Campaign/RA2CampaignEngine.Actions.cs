@@ -16,6 +16,7 @@ using System.Linq;
 using System.Text;
 using OpenRA.Activities;
 using OpenRA.Effects;
+using OpenRA.FileSystem;
 using OpenRA.Graphics;
 using OpenRA.Mods.Common;
 using OpenRA.Mods.Common.Activities;
@@ -214,8 +215,8 @@ namespace OpenRA.Mods.RA2.Campaign
 							{
 								var a = world.Actors.FirstOrDefault(x => x.ActorID == id && !x.IsDead && x.IsInWorld)
 									?? stagedOffMapActors.FirstOrDefault(x => x.ActorID == id && !x.IsDead);
-								if (a != null && a.Owner != newOwner && IsTransferableCampaignActor(a))
-									a.ChangeOwner(newOwner);
+								if (a != null && GetEffectiveOwner(a) != newOwner && IsTransferableCampaignActor(a))
+									TransferActorOwner(a, newOwner);
 							}
 						}
 
@@ -412,10 +413,12 @@ namespace OpenRA.Mods.RA2.Campaign
 						var newOwner = ResolvePlayerByIndex(act.Param1Int);
 						if (triggerHouse != null && newOwner != null && triggerHouse != newOwner)
 						{
-							foreach (var a in world.Actors.Where(x => x.Owner == triggerHouse && !x.IsDead && x.IsInWorld && IsTransferableCampaignActor(x)).ToArray())
-								a.ChangeOwner(newOwner);
-							foreach (var a in stagedOffMapActors.Where(x => x.Owner == triggerHouse && !x.IsDead && IsTransferableCampaignActor(x)).ToArray())
-								a.ChangeOwner(newOwner);
+							foreach (var a in world.Actors.Where(x => GetEffectiveOwner(x) == triggerHouse && !x.IsDead && x.IsInWorld && IsTransferableCampaignActor(x)).ToArray())
+								TransferActorOwner(a, newOwner);
+							foreach (var a in pendingAddedActors.Where(x => x != null && GetEffectiveOwner(x) == triggerHouse && !x.IsDead && IsTransferableCampaignActor(x)).ToArray())
+								TransferActorOwner(a, newOwner);
+							foreach (var a in stagedOffMapActors.Where(x => GetEffectiveOwner(x) == triggerHouse && !x.IsDead && IsTransferableCampaignActor(x)).ToArray())
+								TransferActorOwner(a, newOwner);
 						}
 
 						break;
@@ -451,7 +454,7 @@ namespace OpenRA.Mods.RA2.Campaign
 
 					case 40: // ResizePlayerView (RA2 LocalSize: Param2=X, Param3=Y, Param4=W, Param5=H)
 					{
-						ApplyLocalSizeBounds(act.Param2, act.Param3, act.Param4, act.Param5);
+						ApplyCampaignLocalSizeBounds(act.Param2, act.Param3, act.Param4, act.Param5);
 						break;
 					}
 
@@ -507,10 +510,12 @@ namespace OpenRA.Mods.RA2.Campaign
 
 					case 47: // UnlockInput
 						InputLocked = false;
+						FlushPendingLocalSizeBounds();
 						break;
 
 					case 48: // MoveCameraToWaypoint (smooth pan at speed act.Param1Int; snap during GameSave replay)
 					{
+						FlushPendingLocalSizeBounds();
 						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
 						if (worldRenderer != null && data.Waypoints.TryGetValue(wpIdx, out var cell))
 						{
@@ -540,6 +545,8 @@ namespace OpenRA.Mods.RA2.Campaign
 							etr.EnabledTick = currentTick;
 							Array.Clear(etr.EventLatched, 0, etr.EventLatched.Length);
 							Array.Clear(etr.EventDelayTicks, 0, etr.EventDelayTicks.Length);
+							if (ShouldEvaluateImmediatelyOnEnable(etr.Data))
+								pendingImmediateTriggers.Enqueue(etr);
 						}
 
 						break;
@@ -878,6 +885,7 @@ namespace OpenRA.Mods.RA2.Campaign
 
 					case 112: // CenterCameraAtWaypoint (:Set_Tactical_Position)
 					{
+						FlushPendingLocalSizeBounds();
 						var wpIdx = act.WaypointIndex >= 0 ? act.WaypointIndex : act.Param1Int;
 						if (worldRenderer != null && data.Waypoints.TryGetValue(wpIdx, out var cell))
 						{
@@ -1032,13 +1040,21 @@ namespace OpenRA.Mods.RA2.Campaign
 						break;
 					}
 
-					case 127: // YR ChronoScreenEffect (sound + chrono shimmer visual feedback)
+					case 127: // YR ChronoScreenEffect (full-screen time-warp live pixel distortion + sound)
 					{
 						PlayCampaignSound("Chronosphere", null);
-						if (!world.IsLoadingGameSave && HumanPlayer != null)
+						var durationTicks = Math.Clamp(act.Param1Int > 0 ? act.Param1Int * 3 : 90, 45, 300);
+						chronoScreenEffectTotalTicks = durationTicks;
+						chronoScreenEffectRemainingTicks = durationTicks;
+						if (!world.IsLoadingGameSave)
 						{
-							foreach (var a in world.Actors.Where(x => !x.IsDead && x.IsInWorld && x.Owner == HumanPlayer).Take(12))
-								world.AddFrameEndTask(w => w.Add(new FlashTarget(a, new float3(0.75f, 1.5f, 2.2f), 4, 6, holdHalfInterval: true)));
+							OnChronoScreenEffect?.Invoke(durationTicks);
+							world.AddFrameEndTask(w => w.Add(new Ra2ChronoScreenWarpEffect(w, durationTicks)));
+							if (HumanPlayer != null)
+							{
+								foreach (var a in world.Actors.Where(x => !x.IsDead && x.IsInWorld && x.Owner == HumanPlayer).Take(12))
+									world.AddFrameEndTask(w => w.Add(new FlashTarget(a, new float3(0.75f, 1.5f, 2.2f), 4, 6, holdHalfInterval: true)));
+							}
 						}
 
 						break;
@@ -1070,23 +1086,20 @@ namespace OpenRA.Mods.RA2.Campaign
 									toTeleport.Add((a, dest, sub));
 								}
 
-								world.AddFrameEndTask(w =>
+								foreach (var (a, dest, sub) in toTeleport)
 								{
-									foreach (var (a, dest, sub) in toTeleport)
+									if (a.IsDead || !a.IsInWorld)
+										continue;
+									a.CancelActivity();
+									var mob = a.TraitOrDefault<Mobile>();
+									if (mob != null)
 									{
-										if (a.IsDead || !a.IsInWorld)
-											continue;
-										a.CancelActivity();
-										var mob = a.TraitOrDefault<Mobile>();
-										if (mob != null)
-										{
-											if (mob.Info.LocomotorInfo.SharesCell)
-												mob.SetPosition(a, dest, sub != SubCell.Invalid ? sub : SubCell.Any);
-											else
-												mob.SetPosition(a, dest);
-										}
+										if (mob.Info.LocomotorInfo.SharesCell)
+											mob.SetPosition(a, dest, sub != SubCell.Invalid ? sub : SubCell.Any);
+										else
+											mob.SetPosition(a, dest);
 									}
-								});
+								}
 							}
 						}
 
@@ -1153,8 +1166,19 @@ namespace OpenRA.Mods.RA2.Campaign
 									continue;
 								var bi = bAi.TraitInfoOrDefault<BuildingInfo>();
 								if (bi != null && bi.Tiles(sLoc).All(c => world.Map.Contains(c)
-									&& !world.ActorMap.GetActorsAt(c).Any(x => !x.IsDead && x.IsInWorld && x.Info.HasTraitInfo<BuildingInfo>())))
+									&& !world.ActorMap.GetActorsAt(c).Any(x => !x.IsDead && x.IsInWorld
+										&& x.Info.HasTraitInfo<BuildingInfo>()
+										&& !x.Info.Name.EndsWith(".rubble", StringComparison.OrdinalIgnoreCase))))
+								{
+									var rubbleActors = bi.Tiles(sLoc)
+										.SelectMany(c => world.ActorMap.GetActorsAt(c))
+										.Where(x => !x.IsDead && x.IsInWorld && x.Info.Name.EndsWith(".rubble", StringComparison.OrdinalIgnoreCase))
+										.Distinct()
+										.ToList();
+									foreach (var rubble in rubbleActors)
+										rubble.Dispose();
 									CreateCampaignActor(p, sType, sLoc, addToWorld: true);
+								}
 							}
 						}
 
@@ -1287,8 +1311,8 @@ namespace OpenRA.Mods.RA2.Campaign
 							var center = world.Map.CenterOfCell(wpCell);
 							foreach (var a in world.FindActorsOnCircle(center, WDist.FromCells(3)))
 							{
-								if (!a.IsDead && a.IsInWorld && a.Owner != triggerHouse && IsTransferableCampaignActor(a))
-									a.ChangeOwner(triggerHouse);
+								if (!a.IsDead && a.IsInWorld && GetEffectiveOwner(a) != triggerHouse && IsTransferableCampaignActor(a))
+									TransferActorOwner(a, triggerHouse);
 							}
 						}
 
@@ -1556,7 +1580,8 @@ namespace OpenRA.Mods.RA2.Campaign
 				for (var m = 0; m < team.Members.Count; m++)
 				{
 					var member = team.Members[m];
-					if (member != null && !member.IsDead && !member.Disposed && member.IsInWorld)
+					if (member != null && !member.IsDead && !member.Disposed && member.IsInWorld
+						&& !member.Info.HasTraitInfo<CargoInfo>())
 						return true;
 				}
 			}
@@ -1732,6 +1757,26 @@ namespace OpenRA.Mods.RA2.Campaign
 			}
 		}
 
+		public static string ResolveCampaignAudioFile(string rawFileName, IReadOnlyFileSystem fs, IReadOnlyPackage mapPackage = null)
+		{
+			if (string.IsNullOrWhiteSpace(rawFileName))
+				return null;
+
+			var candidate = rawFileName.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)
+				? rawFileName
+				: rawFileName + ".wav";
+
+			if ((mapPackage != null && mapPackage.Contains(candidate)) || (fs != null && fs.Exists(candidate)))
+				return candidate;
+
+			var lower = candidate.ToLowerInvariant();
+			if (!string.Equals(lower, candidate, StringComparison.Ordinal) &&
+				((mapPackage != null && mapPackage.Contains(lower)) || (fs != null && fs.Exists(lower))))
+				return lower;
+
+			return null;
+		}
+
 		void PlayEvaSpeech(string evaKey)
 		{
 			if (world.IsLoadingGameSave || string.IsNullOrEmpty(evaKey))
@@ -1748,14 +1793,15 @@ namespace OpenRA.Mods.RA2.Campaign
 			if (string.IsNullOrEmpty(wav))
 				data.EvaSovietWav.TryGetValue(evaKey, out wav);
 
-			if (string.IsNullOrEmpty(wav))
+			if (string.IsNullOrEmpty(wav) || Game.Sound == null)
 				return;
 
-			var file = wav + ".wav";
-			if (Game.Sound == null || !Game.ModData.DefaultFileSystem.Exists(file))
+			var file = ResolveCampaignAudioFile(wav, Game.ModData?.DefaultFileSystem, world.Map?.Package);
+			if (string.IsNullOrEmpty(file))
 				return;
 
-			if (IsPlayingIngameMovie || (activeEvaSpeech != null && !activeEvaSpeech.Complete))
+			// Sidebar PIP movies play on their own channel and must not delay EVA speech cues.
+			if (activeEvaSpeech != null && !activeEvaSpeech.Complete)
 			{
 				if (evaSpeechQueue.Count < 8)
 					evaSpeechQueue.Enqueue(file);
@@ -1767,14 +1813,14 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		void TickEvaSpeechQueue()
 		{
-			if (evaSpeechQueue.Count == 0 || Game.Sound == null || IsPlayingIngameMovie)
+			if (evaSpeechQueue.Count == 0 || Game.Sound == null)
 				return;
 
 			if (activeEvaSpeech != null && !activeEvaSpeech.Complete)
 				return;
 
-			var nextFile = evaSpeechQueue.Dequeue();
-			if (Game.ModData.DefaultFileSystem.Exists(nextFile))
+			var nextFile = ResolveCampaignAudioFile(evaSpeechQueue.Dequeue(), Game.ModData?.DefaultFileSystem, world.Map?.Package);
+			if (!string.IsNullOrEmpty(nextFile))
 				activeEvaSpeech = Game.Sound.Play(SoundType.UI, nextFile);
 		}
 
@@ -1796,8 +1842,8 @@ namespace OpenRA.Mods.RA2.Campaign
 
 			// Use CosmeticRandom (never world.SharedRandom) so audio playback never causes save/replay desyncs.
 			var pick = entry.Files[Game.CosmeticRandom.Next(entry.Files.Length)];
-			var file = pick + ".wav";
-			if (!world.Map.Package.Contains(file) && !Game.ModData.DefaultFileSystem.Exists(file))
+			var file = ResolveCampaignAudioFile(pick, Game.ModData?.DefaultFileSystem, world.Map?.Package);
+			if (string.IsNullOrEmpty(file))
 				return;
 
 			if (cell.HasValue)
@@ -1814,13 +1860,17 @@ namespace OpenRA.Mods.RA2.Campaign
 
 		void TryPlayWav(string file, CPos? cell)
 		{
-			if (world.IsLoadingGameSave || Game.Sound == null || !Game.ModData.DefaultFileSystem.Exists(file))
+			if (world.IsLoadingGameSave || Game.Sound == null)
+				return;
+
+			var resolved = ResolveCampaignAudioFile(file, Game.ModData?.DefaultFileSystem, world.Map?.Package);
+			if (string.IsNullOrEmpty(resolved))
 				return;
 
 			if (cell.HasValue)
-				Game.Sound.Play(SoundType.World, file, world.Map.CenterOfCell(cell.Value));
+				Game.Sound.Play(SoundType.World, resolved, world.Map.CenterOfCell(cell.Value));
 			else
-				Game.Sound.Play(SoundType.UI, file);
+				Game.Sound.Play(SoundType.UI, resolved);
 		}
 
 		void TriggerLightningStormCluster(CPos centerCell)

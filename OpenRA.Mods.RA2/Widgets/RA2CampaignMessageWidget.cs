@@ -137,10 +137,17 @@ namespace OpenRA.Mods.RA2.Widgets
 			var lineHeight = Math.Max(font.Measure("Ag").Y + 6, 18);
 			var yOffset = 0;
 
-			// Shift down by one line if the Weather Storm warning is also visible at the top-left corner.
-			var weatherWarning = weather?.WarningStartedAt ?? -1;
-			if (weatherWarning >= 0 && (now >> 4) - (weatherWarning >> 4) < 150)
-				yOffset += lineHeight;
+			// Shift down if any top-left status banners (e.g. Low Power, Weather Storm) are visible.
+			var statusWidget = Parent?.GetOrNull<WeatherStormWarningWidget>("WEATHER_STORM_WARNING");
+			var statusLines = statusWidget?.VisibleLineCount ?? 0;
+			if (statusLines > 0)
+				yOffset += statusLines * lineHeight;
+			else
+			{
+				var weatherWarning = weather?.WarningStartedAt ?? -1;
+				if (weatherWarning >= 0 && (now >> 4) - (weatherWarning >> 4) < 150)
+					yOffset += lineHeight;
+			}
 
 			var baseColor = world.LocalPlayer?.Color ?? Color.Yellow;
 			var luminance = (0.299f * baseColor.R + 0.587f * baseColor.G + 0.114f * baseColor.B) / 255f;
