@@ -99,6 +99,21 @@ namespace OpenRA.Platforms.Default
 			OpenGL.CheckGLError();
 		}
 
+		public void BindNoClear()
+		{
+			VerifyThreadAffinity();
+
+			// Cache viewport rect to restore when unbinding
+			cv = ViewportRectangle();
+
+			OpenGL.glFlush();
+			OpenGL.CheckGLError();
+			OpenGL.glBindFramebuffer(OpenGL.GL_FRAMEBUFFER, framebuffer);
+			OpenGL.CheckGLError();
+			OpenGL.glViewport(0, 0, size.Width, size.Height);
+			OpenGL.CheckGLError();
+		}
+
 		public void Unbind()
 		{
 			if (scissored)

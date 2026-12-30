@@ -144,6 +144,7 @@ namespace OpenRA
 	public interface IFrameBuffer : IDisposable
 	{
 		void Bind();
+		void BindNoClear();
 		void Unbind();
 		void EnableScissor(Rectangle rect);
 		void DisableScissor();

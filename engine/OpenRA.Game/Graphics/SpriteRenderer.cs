@@ -253,13 +253,13 @@ namespace OpenRA.Graphics
 			shader.SetTexture("ColorShifts", colorShifts);
 		}
 
-		public void SetViewportParams(Size sheetSize, int downscale, float depthMargin, int2 scroll)
+		public void SetViewportParams(Size sheetSize, int downscale, float depthMargin, int2 scroll, int upscale = 1)
 		{
 			// Calculate the scale (r1) and offset (r2) that convert from OpenRA viewport pixels
 			// to OpenGL normalized device coordinates (NDC). OpenGL expects coordinates to vary from [-1, 1],
 			// so we rescale viewport pixels to the range [0, 2] using r1 then subtract 1 using r2.
-			var width = 2f / (downscale * sheetSize.Width);
-			var height = 2f / (downscale * sheetSize.Height);
+			var width = 2f * upscale / (downscale * sheetSize.Width);
+			var height = 2f * upscale / (downscale * sheetSize.Height);
 
 			// Depth is more complicated:
 			// * The OpenGL z axis is inverted (negative is closer) relative to OpenRA (positive is closer).
@@ -275,7 +275,7 @@ namespace OpenRA.Graphics
 			// * If depthMargin == 0 (which indicates per-pixel depth testing is disabled) sprites that
 			//   extend beyond the top of bottom edges of the screen may be pushed outside [-1, 1] and
 			//   culled by the GPU. We avoid this by forcing everything into the z = 0 plane.
-			var depth = depthMargin != 0f ? 2f / (downscale * (sheetSize.Height + depthMargin)) : 0;
+			var depth = depthMargin != 0f ? 2f / ((downscale * sheetSize.Height / (float)upscale) + depthMargin) : 0;
 			shader.SetVec("DepthTextureScale", 128 * depth);
 			shader.SetVec("Scroll", scroll.X, scroll.Y, depthMargin != 0f ? scroll.Y : 0);
 			shader.SetVec("r1", width, height, -depth);

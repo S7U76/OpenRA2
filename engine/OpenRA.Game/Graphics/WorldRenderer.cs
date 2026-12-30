@@ -317,7 +317,7 @@ namespace OpenRA.Graphics
 			Game.Renderer.EnableScissor(bounds);
 
 			if (enableDepthBuffer)
-				Game.Renderer.Context.EnableDepthBuffer();
+				Game.Renderer.EnableDepthBuffer();
 
 			terrainRenderer?.RenderTerrain(this, Viewport);
 
@@ -350,7 +350,7 @@ namespace OpenRA.Graphics
 			World.ApplyToActorsWithTrait<IRenderShroud>((actor, trait) => trait.RenderShroud(this));
 
 			if (enableDepthBuffer)
-				Game.Renderer.Context.DisableDepthBuffer();
+				Game.Renderer.DisableDepthBuffer();
 
 			Game.Renderer.DisableScissor();
 

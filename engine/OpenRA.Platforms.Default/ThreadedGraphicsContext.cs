@@ -459,6 +459,7 @@ namespace OpenRA.Platforms.Default
 		readonly ThreadedGraphicsContext device;
 		readonly Func<ITexture> getTexture;
 		readonly Action bind;
+		readonly Action bindNoClear;
 		readonly Action unbind;
 		readonly Action dispose;
 		readonly Action<object> enableScissor;
@@ -469,6 +470,7 @@ namespace OpenRA.Platforms.Default
 			this.device = device;
 			getTexture = () => frameBuffer.Texture;
 			bind = frameBuffer.Bind;
+			bindNoClear = frameBuffer.BindNoClear;
 			unbind = frameBuffer.Unbind;
 			dispose = frameBuffer.Dispose;
 
@@ -481,6 +483,11 @@ namespace OpenRA.Platforms.Default
 		public void Bind()
 		{
 			device.Post(bind);
+		}
+
+		public void BindNoClear()
+		{
+			device.Post(bindNoClear);
 		}
 
 		public void Unbind()

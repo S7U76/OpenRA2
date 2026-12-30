@@ -379,5 +379,44 @@ namespace OpenRA.Test
 			Assert.That(maxBody2Drift, Is.LessThanOrEqualTo(maxBody1Drift), "2x alignment should be at least as accurate as 1x.");
 			Assert.That(maxTurretRel2Drift, Is.LessThanOrEqualTo(maxTurretRel1Drift), "2x turret alignment should be at least as accurate as 1x.");
 		}
+
+		[Test]
+		public void RendererWorldScaleCapsAt4096AndFallsBackTo1xWithoutShimmer()
+		{
+			// Default HdVoxelScale must be Off (1)
+			var defaults = new GraphicSettings();
+			Assert.That(defaults.HdVoxelScale, Is.EqualTo(1));
+
+			// 1080p with depth buffer enabled:
+			// Off -> 2048x2048; 2x -> 4096x4096 (capped at 4096)
+			var bufOff = Renderer.ComputeWorldBufferSize(new Size(1920, 1080), new Size(1920, 1080), 480f, 1);
+			var buf2x = Renderer.ComputeWorldBufferSize(new Size(1920, 1080), new Size(1920, 1080), 480f, 2);
+			Assert.That(bufOff, Is.EqualTo(new Size(2048, 2048)));
+			Assert.That(buf2x, Is.EqualTo(new Size(4096, 4096)));
+
+			// 720p at 2x -> 4096x2048 (doesn't waste 4096 height when 2048 suffices)
+			var buf720p2x = Renderer.ComputeWorldBufferSize(new Size(1280, 720), new Size(1920, 1080), 480f, 2);
+			Assert.That(buf720p2x, Is.EqualTo(new Size(4096, 2048)));
+
+			// 1080p viewport inside 4096x4096 buffer -> 2x active
+			Renderer.ResolveWorldScale(new Size(1920, 1080), buf2x, 2, out var up1080, out var down1080);
+			Assert.That(up1080, Is.EqualTo(2));
+			Assert.That(down1080, Is.EqualTo(1));
+
+			// Zoomed-out spectator / 4K viewport exceeding 4096 when doubled (2560x1440 * 2 = 5120 > 4096) -> clean fallback to 1x!
+			Renderer.ResolveWorldScale(new Size(2560, 1440), buf2x, 2, out var up4k, out var down4k);
+			Assert.That(up4k, Is.EqualTo(1));
+			Assert.That(down4k, Is.EqualTo(1));
+
+			// Zooming back in (1920x1080 or 1280x720) re-enables 2x cleanly
+			Renderer.ResolveWorldScale(new Size(1280, 720), buf2x, 2, out var upZoomed, out var downZoomed);
+			Assert.That(upZoomed, Is.EqualTo(2));
+			Assert.That(downZoomed, Is.EqualTo(1));
+
+			// Off setting always resolves to 1x regardless of buffer size
+			Renderer.ResolveWorldScale(new Size(960, 540), buf2x, 1, out var upOff, out var downOff);
+			Assert.That(upOff, Is.EqualTo(1));
+			Assert.That(downOff, Is.EqualTo(1));
+		}
 	}
 }

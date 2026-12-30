@@ -251,6 +251,9 @@ namespace OpenRA
 
 		public int BatchSize = 8192;
 		public int SheetSize = 2048;
+
+		[Desc("Render voxel models at higher sub-pixel resolution (1 = Off, 2 = 2x).")]
+		public int HdVoxelScale = 1;
 	}
 
 	public class SoundSettings

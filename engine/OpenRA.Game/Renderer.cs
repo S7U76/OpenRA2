@@ -24,6 +24,8 @@ namespace OpenRA
 	{
 		enum RenderType { None, World, UI }
 
+		const int MaxHdWorldBufferDim = 4096;
+
 		public SpriteRenderer WorldSpriteRenderer { get; }
 		public RgbaSpriteRenderer WorldRgbaSpriteRenderer { get; }
 		public RgbaColorRenderer WorldRgbaColorRenderer { get; }
@@ -52,11 +54,17 @@ namespace OpenRA
 		IFrameBuffer worldBuffer;
 		Sheet worldSheet;
 		Sprite worldSprite;
+		IFrameBuffer readbackBuffer;
+		Size readbackBufferSize;
 		Size lastMaximumViewportSize;
 		Size lastWorldViewportSize;
+		int lastHdVoxelScale = 1;
+		int lastWorldUpscaleFactor = 1;
+		bool depthBufferEnabled;
 
 		public Size WorldFrameBufferSize => worldSheet.Size;
 		public int WorldDownscaleFactor { get; private set; } = 1;
+		public int WorldUpscaleFactor { get; private set; } = 1;
 
 		SheetBuilder fontSheetBuilder;
 		readonly IPlatform platform;
@@ -186,22 +194,45 @@ namespace OpenRA
 			}
 		}
 
+		static int DesiredHdUpscale => Game.Settings?.Graphics?.HdVoxelScale >= 2 ? 2 : 1;
+
+		public static Size ComputeWorldBufferSize(Size maxViewportSize, Size surfaceSize, float depthMargin, int desiredUpscale)
+		{
+			var baseSize = depthMargin == 0
+				? new Size(Math.Min(maxViewportSize.Width, 2 * surfaceSize.Width), Math.Min(maxViewportSize.Height, 2 * surfaceSize.Height)).NextPowerOf2()
+				: maxViewportSize.NextPowerOf2();
+
+			if (desiredUpscale <= 1)
+				return baseSize;
+
+			var hdSize = new Size(maxViewportSize.Width * desiredUpscale, maxViewportSize.Height * desiredUpscale).NextPowerOf2();
+			return new Size(
+				Math.Max(baseSize.Width, Math.Min(hdSize.Width, MaxHdWorldBufferDim)),
+				Math.Max(baseSize.Height, Math.Min(hdSize.Height, MaxHdWorldBufferDim)));
+		}
+
+		public static void ResolveWorldScale(Size viewportSize, Size bufferSize, int desiredUpscale, out int upscale, out int downscale)
+		{
+			if (desiredUpscale > 1 && viewportSize.Width * desiredUpscale <= bufferSize.Width && viewportSize.Height * desiredUpscale <= bufferSize.Height)
+			{
+				upscale = desiredUpscale;
+				downscale = 1;
+				return;
+			}
+
+			upscale = 1;
+			downscale = 1;
+			while (viewportSize.Width / downscale > bufferSize.Width || viewportSize.Height / downscale > bufferSize.Height)
+				downscale++;
+		}
+
 		public void SetMaximumViewportSize(Size size)
 		{
-			// Aim to render the world into a framebuffer at 1:1 scaling which is then up/downscaled using a custom
-			// filter to provide crisp scaling and avoid rendering glitches when the depth buffer is used and samples don't match.
-			// This approach does not scale well to large sizes, first saturating GPU fill rate and then crashing when
-			// reaching the framebuffer size limits (typically 16k). We therefore clamp the maximum framebuffer size to
-			// twice the window surface size, which strikes a reasonable balance between rendering quality and performance.
-			// Mods that use the depth buffer must instead limit their artwork resolution or maximum zoom-out levels.
-			Size worldBufferSize;
-			if (depthMargin == 0)
-			{
-				var surfaceSize = Window.SurfaceSize;
-				worldBufferSize = new Size(Math.Min(size.Width, 2 * surfaceSize.Width), Math.Min(size.Height, 2 * surfaceSize.Height)).NextPowerOf2();
-			}
-			else
-				worldBufferSize = size.NextPowerOf2();
+			// Aim to render the world into a framebuffer at 1:1 scaling (or 2x when HD voxels are enabled, capped at 4096)
+			// which is then up/downscaled to provide crisp scaling and avoid depth-buffer artifacts.
+			var desiredUpscale = DesiredHdUpscale;
+			lastHdVoxelScale = desiredUpscale;
+			var worldBufferSize = ComputeWorldBufferSize(size, Window.SurfaceSize, depthMargin, desiredUpscale);
 
 			if (worldSprite == null || worldSheet.Size != worldBufferSize)
 			{
@@ -216,10 +247,27 @@ namespace OpenRA
 
 				// Invalidate cached state to force a shader update
 				lastWorldViewport = Rectangle.Empty;
+				lastWorldUpscaleFactor = 0;
 				worldSprite = null;
 			}
 
 			lastMaximumViewportSize = size;
+		}
+
+		// Finalize WorldUpscaleFactor and buffer allocation BEFORE PrepareRenderables so voxel sprites
+		// always match the exact world framebuffer scale for the current frame (zero 1-frame zoom mismatch).
+		public void PrepareWorldViewport(Rectangle worldViewport)
+		{
+			if (worldSheet == null)
+				return;
+
+			var desiredUpscale = DesiredHdUpscale;
+			if (desiredUpscale != lastHdVoxelScale && lastMaximumViewportSize.Width > 0 && lastMaximumViewportSize.Height > 0)
+				SetMaximumViewportSize(lastMaximumViewportSize);
+
+			ResolveWorldScale(worldViewport.Size, worldSheet.Size, desiredUpscale, out var upscale, out var downscale);
+			WorldUpscaleFactor = upscale;
+			WorldDownscaleFactor = downscale;
 		}
 
 		public void BeginWorld(Rectangle worldViewport)
@@ -232,30 +280,26 @@ namespace OpenRA
 			if (worldSheet == null)
 				throw new InvalidOperationException("BeginWorld called before SetMaximumViewportSize has been set.");
 
-			if (worldSprite == null || worldViewport.Size != lastWorldViewportSize)
+			PrepareWorldViewport(worldViewport);
+
+			if (worldSprite == null || worldViewport.Size != lastWorldViewportSize || WorldUpscaleFactor != lastWorldUpscaleFactor)
 			{
-				// Downscale world rendering if needed to fit within the framebuffer
 				var vw = worldViewport.Size.Width;
 				var vh = worldViewport.Size.Height;
-				var bw = worldSheet.Size.Width;
-				var bh = worldSheet.Size.Height;
-				WorldDownscaleFactor = 1;
-				while (vw / WorldDownscaleFactor > bw || vh / WorldDownscaleFactor > bh)
-					WorldDownscaleFactor++;
-
-				var s = new Size(vw / WorldDownscaleFactor, vh / WorldDownscaleFactor);
+				var s = new Size(vw * WorldUpscaleFactor / WorldDownscaleFactor, vh * WorldUpscaleFactor / WorldDownscaleFactor);
 				worldSprite = new Sprite(worldSheet, new Rectangle(int2.Zero, s), TextureChannel.RGBA);
 				lastWorldViewportSize = worldViewport.Size;
 			}
 
 			worldBuffer.Bind();
 
-			if (lastWorldViewport != worldViewport)
+			if (lastWorldViewport != worldViewport || lastWorldUpscaleFactor != WorldUpscaleFactor)
 			{
-				WorldSpriteRenderer.SetViewportParams(worldSheet.Size, WorldDownscaleFactor, depthMargin, worldViewport.Location);
+				WorldSpriteRenderer.SetViewportParams(worldSheet.Size, WorldDownscaleFactor, depthMargin, worldViewport.Location, WorldUpscaleFactor);
 				WorldModelRenderer.SetViewportParams();
 
 				lastWorldViewport = worldViewport;
+				lastWorldUpscaleFactor = WorldUpscaleFactor;
 			}
 
 			renderType = RenderType.World;
@@ -275,7 +319,11 @@ namespace OpenRA
 				var scale = Window.EffectiveWindowScale;
 				var bufferScale = new float3((int)(screenSprite.Bounds.Width / scale) / worldSprite.Size.X, (int)(-screenSprite.Bounds.Height / scale) / worldSprite.Size.Y, 1f);
 
-				SpriteRenderer.SetAntialiasingPixelsPerTexel(Window.SurfaceSize.Height * 1f / worldSprite.Bounds.Height);
+				// Use crisp pixel-art antialiasing when magnifying worldBuffer; use pure hardware bilinear SSAA when minifying a 2x worldBuffer.
+				var pxPerTx = Window.SurfaceSize.Height > worldSprite.Bounds.Height
+					? Window.SurfaceSize.Height * 1f / worldSprite.Bounds.Height
+					: 0f;
+				SpriteRenderer.SetAntialiasingPixelsPerTexel(pxPerTx);
 				RgbaSpriteRenderer.DrawSprite(worldSprite, float3.Zero, bufferScale);
 				Flush();
 				SpriteRenderer.SetAntialiasingPixelsPerTexel(0);
@@ -357,17 +405,95 @@ namespace OpenRA
 		{
 			if (renderType != RenderType.World)
 				throw new InvalidOperationException("World pixels are only available during world rendering.");
-			var scale = WorldDownscaleFactor;
-			var left = Math.Clamp((int)Math.Floor((double)(bounds.Left - lastWorldViewport.X) / scale), 0, worldSprite.Bounds.Width);
-			var top = Math.Clamp((int)Math.Floor((double)(bounds.Top - lastWorldViewport.Y) / scale), 0, worldSprite.Bounds.Height);
-			var right = Math.Clamp((int)Math.Ceiling((double)(bounds.Right - lastWorldViewport.X) / scale), left, worldSprite.Bounds.Width);
-			var bottom = Math.Clamp((int)Math.Ceiling((double)(bounds.Bottom - lastWorldViewport.Y) / scale), top, worldSprite.Bounds.Height);
-			sampledBounds = new Rectangle(lastWorldViewport.X + left * scale, lastWorldViewport.Y + top * scale,
-				(right - left) * scale, (bottom - top) * scale);
-			if (right == left || bottom == top)
+
+			if (WorldUpscaleFactor <= 1)
+			{
+				var scale = WorldDownscaleFactor;
+				var left = Math.Clamp((int)Math.Floor((double)(bounds.Left - lastWorldViewport.X) / scale), 0, worldSprite.Bounds.Width);
+				var top = Math.Clamp((int)Math.Floor((double)(bounds.Top - lastWorldViewport.Y) / scale), 0, worldSprite.Bounds.Height);
+				var right = Math.Clamp((int)Math.Ceiling((double)(bounds.Right - lastWorldViewport.X) / scale), left, worldSprite.Bounds.Width);
+				var bottom = Math.Clamp((int)Math.Ceiling((double)(bounds.Bottom - lastWorldViewport.Y) / scale), top, worldSprite.Bounds.Height);
+				sampledBounds = new Rectangle(lastWorldViewport.X + left * scale, lastWorldViewport.Y + top * scale,
+					(right - left) * scale, (bottom - top) * scale);
+				if (right == left || bottom == top)
+					return Array.Empty<byte>();
+				Flush();
+				return Context.ReadPixels(Rectangle.FromLTRB(left, top, right, bottom));
+			}
+
+			// GPU-downsample only the requested sub-region from the 2x worldBuffer into a reusable 1x FBO
+			// before glReadPixels so Prism/Magnetron/Chronosphere keep identical 1x readback bandwidth.
+			var upscale = WorldUpscaleFactor;
+			var maxW = worldSprite.Bounds.Width / upscale;
+			var maxH = worldSprite.Bounds.Height / upscale;
+			var left1x = Math.Clamp(bounds.Left - lastWorldViewport.X, 0, maxW);
+			var top1x = Math.Clamp(bounds.Top - lastWorldViewport.Y, 0, maxH);
+			var right1x = Math.Clamp(bounds.Right - lastWorldViewport.X, left1x, maxW);
+			var bottom1x = Math.Clamp(bounds.Bottom - lastWorldViewport.Y, top1x, maxH);
+			var w1x = right1x - left1x;
+			var h1x = bottom1x - top1x;
+			sampledBounds = new Rectangle(lastWorldViewport.X + left1x, lastWorldViewport.Y + top1x, w1x, h1x);
+			if (w1x <= 0 || h1x <= 0)
 				return Array.Empty<byte>();
+
 			Flush();
-			return Context.ReadPixels(Rectangle.FromLTRB(left, top, right, bottom));
+
+			var reqW = Exts.NextPowerOf2(w1x);
+			var reqH = Exts.NextPowerOf2(h1x);
+			if (readbackBuffer == null || readbackBufferSize.Width < reqW || readbackBufferSize.Height < reqH)
+			{
+				var newSize = new Size(
+					readbackBuffer == null ? reqW : Math.Max(readbackBufferSize.Width, reqW),
+					readbackBuffer == null ? reqH : Math.Max(readbackBufferSize.Height, reqH));
+				readbackBuffer?.Dispose();
+				readbackBuffer = Context.CreateFrameBuffer(newSize);
+				readbackBufferSize = newSize;
+			}
+
+			var hadScissor = scissorState.Count > 0;
+			if (hadScissor)
+				worldBuffer.DisableScissor();
+			if (depthBufferEnabled)
+				Context.DisableDepthBuffer();
+
+			worldBuffer.Unbind();
+			readbackBuffer.BindNoClear();
+
+			SpriteRenderer.SetViewportParams(readbackBufferSize, 1, 0f, int2.Zero, 1);
+			SpriteRenderer.SetAntialiasingPixelsPerTexel(0);
+			var subSprite = new Sprite(
+				worldSheet,
+				new Rectangle(left1x * upscale, top1x * upscale, w1x * upscale, h1x * upscale),
+				0f,
+				float3.Zero,
+				TextureChannel.RGBA,
+				BlendMode.None);
+			RgbaSpriteRenderer.DrawSprite(subSprite, float3.Zero, new float3(1f / upscale, 1f / upscale, 1f));
+			Flush();
+
+			var pixels = Context.ReadPixels(new Rectangle(0, 0, w1x, h1x));
+
+			if (lastBufferSize.Width > 0 && lastBufferSize.Height > 0)
+				SpriteRenderer.SetViewportParams(lastBufferSize, 1, 0f, int2.Zero, 1);
+
+			readbackBuffer.Unbind();
+			worldBuffer.BindNoClear();
+
+			if (depthBufferEnabled)
+				Context.EnableDepthBuffer();
+			if (hadScissor)
+				worldBuffer.EnableScissor(ScaleWorldScissorRect(scissorState.Peek()));
+
+			return pixels;
+		}
+
+		Rectangle ScaleWorldScissorRect(Rectangle rect)
+		{
+			return Rectangle.FromLTRB(
+				rect.Left * WorldUpscaleFactor / WorldDownscaleFactor,
+				rect.Top * WorldUpscaleFactor / WorldDownscaleFactor,
+				(rect.Right * WorldUpscaleFactor + WorldDownscaleFactor - 1) / WorldDownscaleFactor,
+				(rect.Bottom * WorldUpscaleFactor + WorldDownscaleFactor - 1) / WorldDownscaleFactor);
 		}
 
 		public Size Resolution => Window.EffectiveWindowSize;
@@ -407,14 +533,7 @@ namespace OpenRA
 			Flush();
 
 			if (renderType == RenderType.World)
-			{
-				var r = Rectangle.FromLTRB(
-					rect.Left / WorldDownscaleFactor,
-					rect.Top / WorldDownscaleFactor,
-					(rect.Right + WorldDownscaleFactor - 1) / WorldDownscaleFactor,
-					(rect.Bottom + WorldDownscaleFactor - 1) / WorldDownscaleFactor);
-				worldBuffer.EnableScissor(r);
-			}
+				worldBuffer.EnableScissor(ScaleWorldScissorRect(rect));
 			else
 				Context.EnableScissor(rect.X, rect.Y, rect.Width, rect.Height);
 
@@ -430,15 +549,7 @@ namespace OpenRA
 			{
 				// Restore previous scissor rect
 				if (scissorState.Count > 0)
-				{
-					var rect = scissorState.Peek();
-					var r = Rectangle.FromLTRB(
-						rect.Left / WorldDownscaleFactor,
-						rect.Top / WorldDownscaleFactor,
-						(rect.Right + WorldDownscaleFactor - 1) / WorldDownscaleFactor,
-						(rect.Bottom + WorldDownscaleFactor - 1) / WorldDownscaleFactor);
-					worldBuffer.EnableScissor(r);
-				}
+					worldBuffer.EnableScissor(ScaleWorldScissorRect(scissorState.Peek()));
 				else
 					worldBuffer.DisableScissor();
 			}
@@ -458,12 +569,14 @@ namespace OpenRA
 		public void EnableDepthBuffer()
 		{
 			Flush();
+			depthBufferEnabled = true;
 			Context.EnableDepthBuffer();
 		}
 
 		public void DisableDepthBuffer()
 		{
 			Flush();
+			depthBufferEnabled = false;
 			Context.DisableDepthBuffer();
 		}
 
@@ -522,6 +635,9 @@ namespace OpenRA
 
 		public void Dispose()
 		{
+			readbackBuffer?.Dispose();
+			worldBuffer?.Dispose();
+			screenBuffer?.Dispose();
 			WorldModelRenderer.Dispose();
 			tempBuffer.Dispose();
 			fontSheetBuilder?.Dispose();

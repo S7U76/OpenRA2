@@ -111,8 +111,10 @@ namespace OpenRA.Mods.RA2.Traits
 		readonly Ra2VoxelRasterizer rasterizer = new();
 		readonly Dictionary<string, LoadedModel> models = new(StringComparer.OrdinalIgnoreCase);
 		readonly Dictionary<CacheKey, Sprite> spriteCache = new();
+		readonly Dictionary<CacheKey, Sprite> spriteCache2x = new();
 		Ra2VplFile vpl;
 		SheetBuilder sheetBuilder;
+		SheetBuilder sheetBuilder2x;
 		IReadOnlyPackage[] mixPackages;
 		bool disposed;
 
@@ -253,8 +255,11 @@ namespace OpenRA.Mods.RA2.Traits
 				? ((frame % hva.FrameCount) + hva.FrameCount) % hva.FrameCount
 				: 0;
 
+			var use2x = allowHd && Game.Renderer != null && Game.Renderer.WorldUpscaleFactor >= 2;
+			var activeCache = use2x ? spriteCache2x : spriteCache;
+
 			var key = new CacheKey(modelKey, normalizedFrame, facingIndex, (short)clampedFacings, normalizedRamp, pitchKey, rollKey, isShadow, ignoreHva);
-			if (spriteCache.TryGetValue(key, out var cached))
+			if (activeCache.TryGetValue(key, out var cached))
 				return cached;
 
 			var yaw = Ra2VoxelMath.FacingIndexToRa2YawRadians(facingIndex, clampedFacings);
@@ -278,12 +283,14 @@ namespace OpenRA.Mods.RA2.Traits
 			var modelMat = Ra2Matrix3D.Multiply(rampMat, rotMat);
 			var worldMat = Ra2Matrix3D.Multiply(Ra2VoxelMath.IsoView, modelMat);
 
+			var hdScale = use2x ? 2 : 1;
 			var result = isShadow
-				? rasterizer.RasterizeShadow(loaded.Vxl, hva, normalizedFrame, worldMat)
-				: rasterizer.RasterizeBody(loaded.Vxl, hva, normalizedFrame, worldMat, vpl);
+				? rasterizer.RasterizeShadow(loaded.Vxl, hva, normalizedFrame, worldMat, hdScale)
+				: rasterizer.RasterizeBody(loaded.Vxl, hva, normalizedFrame, worldMat, vpl, hdScale);
 
-			var sprite = sheetBuilder.AddRowCommitted(result.Pixels, SpriteFrameType.Indexed8, result.Size, 0f, result.SpriteOffset);
-			spriteCache[key] = sprite;
+			var activeBuilder = use2x ? (sheetBuilder2x ??= new SheetBuilder(SheetType.Indexed, info.SheetSize)) : sheetBuilder;
+			var sprite = activeBuilder.AddRowCommitted(result.Pixels, SpriteFrameType.Indexed8, result.Size, 0f, result.SpriteOffset, use2x ? 0.5f : 1f);
+			activeCache[key] = sprite;
 			return sprite;
 		}
 
@@ -302,9 +309,12 @@ namespace OpenRA.Mods.RA2.Traits
 
 			disposed = true;
 			spriteCache.Clear();
+			spriteCache2x.Clear();
 			models.Clear();
 			sheetBuilder?.Dispose();
 			sheetBuilder = null;
+			sheetBuilder2x?.Dispose();
+			sheetBuilder2x = null;
 		}
 	}
 }

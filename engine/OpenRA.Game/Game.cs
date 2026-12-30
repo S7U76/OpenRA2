@@ -687,6 +687,7 @@ namespace OpenRA
 					if (worldRenderer != null && !worldRenderer.World.IsLoadingGameSave)
 					{
 						worldRenderer.Viewport.Tick();
+						Renderer.PrepareWorldViewport(worldRenderer.Viewport.Rectangle);
 						worldRenderer.PrepareRenderables();
 					}
 
