@@ -51,11 +51,21 @@ namespace OpenRA.Mods.Common.Traits
 			var wasInAttackRange = inAttackRange;
 			inAttackRange = false;
 
-			if (self.IsInWorld)
+			if (self.IsInWorld && target.Type != TargetType.Invalid)
 			{
-				var dat = self.World.Map.DistanceAboveTerrain(target.CenterPosition);
-				target = Target.FromPos(target.CenterPosition - new WVec(WDist.Zero, WDist.Zero, dat));
+				if (target.Type == TargetType.Terrain)
+				{
+					var dat = self.World.Map.DistanceAboveTerrain(target.CenterPosition);
+					target = Target.FromPos(target.CenterPosition - new WVec(WDist.Zero, WDist.Zero, dat));
+				}
+				else if (!target.IsValidFor(self))
+				{
+					target = Target.Invalid;
+				}
+			}
 
+			if (self.IsInWorld && target.Type != TargetType.Invalid)
+			{
 				var wasFacingTarget = facingTarget;
 				facingTarget = TargetInFiringArc(self, target, info.FacingTolerance);
 
@@ -81,6 +91,7 @@ namespace OpenRA.Mods.Common.Traits
 		}
 
 		public void SetTarget(WPos pos) { target = Target.FromPos(pos); }
+		public void SetTarget(in Target newTarget) { target = newTarget; }
 
 		void INotifyRemovedFromWorld.RemovedFromWorld(Actor self)
 		{

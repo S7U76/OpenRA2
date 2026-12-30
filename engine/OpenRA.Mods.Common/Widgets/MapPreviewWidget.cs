@@ -150,16 +150,34 @@ namespace OpenRA.Mods.Common.Widgets
 				tooltipContainer.Value.RemoveTooltip();
 		}
 
+		public static float VerticalScale(MapGridType gridType)
+		{
+			// RectangularIsometric minimaps store 2 horizontal pixels per cell width (60px -> 30px/px)
+			// and 1 vertical pixel per half-row (30px/2 -> 15px/px), so each texel is 2:1 in world space.
+			return gridType == MapGridType.RectangularIsometric ? 0.5f : 1f;
+		}
+
+		public static void CalculatePreviewLayout(Rectangle renderBounds, float2 minimapSize, MapGridType gridType, out float scale, out Rectangle rect)
+		{
+			var effectiveHeight = minimapSize.Y * VerticalScale(gridType);
+			scale = Math.Min(renderBounds.Width / minimapSize.X, renderBounds.Height / effectiveHeight);
+			var w = (int)(scale * minimapSize.X);
+			var h = (int)(scale * effectiveHeight);
+			var x = renderBounds.X + (renderBounds.Width - w) / 2;
+			var y = renderBounds.Y + (renderBounds.Height - h) / 2;
+			rect = new Rectangle(x, y, w, h);
+		}
+
 		public int2 ConvertToPreview(CPos cell, MapGridType gridType)
 		{
 			var preview = Preview();
 			var point = cell.ToMPos(gridType);
 			var cellWidth = gridType == MapGridType.RectangularIsometric ? 2 : 1;
 			var dx = (int)(previewScale * cellWidth * (point.U - preview.Bounds.Left));
-			var dy = (int)(previewScale * (point.V - preview.Bounds.Top));
+			var dy = (int)(previewScale * VerticalScale(gridType) * (point.V - preview.Bounds.Top));
 
 			// Odd rows are shifted right by 1px
-			if ((point.V & 1) == 1)
+			if (gridType == MapGridType.RectangularIsometric && (point.V & 1) == 1)
 				dx += 1;
 
 			return new int2(mapRect.X + dx, mapRect.Y + dy);
@@ -178,12 +196,7 @@ namespace OpenRA.Mods.Common.Widgets
 				return;
 
 			// Update map rect
-			previewScale = Math.Min(RenderBounds.Width / minimap.Size.X, RenderBounds.Height / minimap.Size.Y);
-			var w = (int)(previewScale * minimap.Size.X);
-			var h = (int)(previewScale * minimap.Size.Y);
-			var x = RenderBounds.X + (RenderBounds.Width - w) / 2;
-			var y = RenderBounds.Y + (RenderBounds.Height - h) / 2;
-			mapRect = new Rectangle(x, y, w, h);
+			CalculatePreviewLayout(RenderBounds, minimap.Size.XY, preview.GridType, out previewScale, out mapRect);
 
 			WidgetUtils.DrawSprite(minimap, mapRect.Location, mapRect.Size);
 

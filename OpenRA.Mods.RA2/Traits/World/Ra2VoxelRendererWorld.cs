@@ -61,8 +61,9 @@ namespace OpenRA.Mods.RA2.Traits
 			public readonly sbyte PitchKey;
 			public readonly sbyte RollKey;
 			public readonly bool IsShadow;
+			public readonly bool IgnoreHva;
 
-			public CacheKey(string model, int frame, short facingIndex, short facings, byte rampIndex, sbyte pitchKey, sbyte rollKey, bool isShadow)
+			public CacheKey(string model, int frame, short facingIndex, short facings, byte rampIndex, sbyte pitchKey, sbyte rollKey, bool isShadow, bool ignoreHva)
 			{
 				Model = model;
 				Frame = frame;
@@ -72,6 +73,7 @@ namespace OpenRA.Mods.RA2.Traits
 				PitchKey = pitchKey;
 				RollKey = rollKey;
 				IsShadow = isShadow;
+				IgnoreHva = ignoreHva;
 			}
 
 			public bool Equals(CacheKey other)
@@ -83,6 +85,7 @@ namespace OpenRA.Mods.RA2.Traits
 					&& PitchKey == other.PitchKey
 					&& RollKey == other.RollKey
 					&& IsShadow == other.IsShadow
+					&& IgnoreHva == other.IgnoreHva
 					&& string.Equals(Model, other.Model, StringComparison.Ordinal);
 			}
 
@@ -98,6 +101,7 @@ namespace OpenRA.Mods.RA2.Traits
 				hash = (hash * 397) ^ PitchKey;
 				hash = (hash * 397) ^ RollKey;
 				hash = (hash * 397) ^ (IsShadow ? 1 : 0);
+				hash = (hash * 397) ^ (IgnoreHva ? 2 : 0);
 				return hash;
 			}
 		}
@@ -222,7 +226,8 @@ namespace OpenRA.Mods.RA2.Traits
 			bool isShadow,
 			WAngle pitch = default,
 			WAngle roll = default,
-			float3 pitchPivot = default)
+			float3 pitchPivot = default,
+			bool ignoreHva = false)
 		{
 			if (disposed || string.IsNullOrEmpty(modelName))
 				return null;
@@ -241,11 +246,13 @@ namespace OpenRA.Mods.RA2.Traits
 			var loaded = GetOrLoadModel(modelKey);
 			if (loaded == null)
 				return null;
-			var normalizedFrame = loaded.Hva != null && loaded.Hva.FrameCount > 0
-				? ((frame % loaded.Hva.FrameCount) + loaded.Hva.FrameCount) % loaded.Hva.FrameCount
+
+			var hva = ignoreHva ? null : loaded.Hva;
+			var normalizedFrame = hva != null && hva.FrameCount > 0
+				? ((frame % hva.FrameCount) + hva.FrameCount) % hva.FrameCount
 				: 0;
 
-			var key = new CacheKey(modelKey, normalizedFrame, facingIndex, (short)clampedFacings, normalizedRamp, pitchKey, rollKey, isShadow);
+			var key = new CacheKey(modelKey, normalizedFrame, facingIndex, (short)clampedFacings, normalizedRamp, pitchKey, rollKey, isShadow, ignoreHva);
 			if (spriteCache.TryGetValue(key, out var cached))
 				return cached;
 
@@ -271,8 +278,8 @@ namespace OpenRA.Mods.RA2.Traits
 			var worldMat = Ra2Matrix3D.Multiply(Ra2VoxelMath.IsoView, modelMat);
 
 			var result = isShadow
-				? rasterizer.RasterizeShadow(loaded.Vxl, loaded.Hva, normalizedFrame, worldMat)
-				: rasterizer.RasterizeBody(loaded.Vxl, loaded.Hva, normalizedFrame, worldMat, vpl);
+				? rasterizer.RasterizeShadow(loaded.Vxl, hva, normalizedFrame, worldMat)
+				: rasterizer.RasterizeBody(loaded.Vxl, hva, normalizedFrame, worldMat, vpl);
 
 			var sprite = sheetBuilder.Add(result.Pixels, SpriteFrameType.Indexed8, result.Size, 0f, result.SpriteOffset);
 			spriteCache[key] = sprite;

@@ -615,8 +615,10 @@ namespace OpenRA.Mods.RA2.Traits
 			var height = wr.World.Map.DistanceAboveTerrain(pos).Length;
 			var groundPos = height != 0 ? new WPos(pos.X, pos.Y, pos.Z - height) : pos;
 
-			var shadowSprite = voxelWorld.GetSprite(info.Image, 0, facing, 16, 0, true, pitch, roll);
-			var bodySprite = voxelWorld.GetSprite(info.Image, 0, facing, 16, 0, false, pitch, roll);
+			// Standalone voxel debris (TIRE, PIECE, GASTANK) do not apply HVA transforms;
+			// tire.hva carries a large off-center translation that would make spinning tires orbit wildly.
+			var shadowSprite = voxelWorld.GetSprite(info.Image, 0, facing, 16, 0, true, pitch, roll, ignoreHva: true);
+			var bodySprite = voxelWorld.GetSprite(info.Image, 0, facing, 16, 0, false, pitch, roll, ignoreHva: true);
 			if (bodySprite == null || bodySprite.Bounds.IsEmpty)
 				return SpriteRenderable.None;
 

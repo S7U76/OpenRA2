@@ -39,6 +39,7 @@ namespace OpenRA.Mods.RA2.Traits
 		string cloudSound;
 
 		public long WarningStartedAt { get; private set; } = -1;
+		public long StormStartedAt { get; private set; } = -1;
 		public Player ActiveOwner => owner;
 		public CPos? ActiveTargetCell { get; private set; }
 		public bool IsStormActive => ActiveTargetCell.HasValue;
@@ -115,7 +116,9 @@ namespace OpenRA.Mods.RA2.Traits
 
 		void Palette(bool enabled)
 		{
-			if (!enabled)
+			if (enabled)
+				StormStartedAt = Game.RunTime;
+			else
 				ActiveTargetCell = null;
 
 			foreach (var p in world.WorldActor.TraitsImplementing<WeatherPaletteEffect>().Where(p => p.Info.Type == paletteEffect))

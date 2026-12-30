@@ -11,6 +11,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -18,6 +19,7 @@ using NUnit.Framework;
 using OpenRA.Effects;
 using OpenRA.GameRules;
 using OpenRA.Mods.Common.Traits;
+using OpenRA.Mods.RA2.Graphics;
 using OpenRA.Mods.RA2.Traits;
 using OpenRA.Mods.RA2.Warheads;
 using OpenRA.Primitives;
@@ -650,6 +652,62 @@ namespace OpenRA.Test
 			Assert.That(victimA.Trait<IHealth>().HP, Is.EqualTo(victimB.Trait<IHealth>().HP));
 			Assert.That(worldA.Effects.Count, Is.EqualTo(0));
 			Assert.That(worldB.Effects.Count, Is.EqualTo(0));
+		}
+
+		[Test]
+		public void StandaloneVoxelDebrisStaysCenteredWithoutOffCenterHvaOrbit()
+		{
+			// Build a minimal centered 6x2x6 voxel limb matching tire.vxl bounds (-2.9..+2.9).
+			var spanStarts = new int[6 * 2];
+			Array.Fill(spanStarts, -1);
+			spanStarts[0] = 0;
+			var spanData = new byte[] { 2, 2, 16, 0, 16, 0, 2 }; // skip=2, count=2 voxels (color=16, norm=0), trailing count=2
+			var limb = new Ra2VxlLimb(
+				"TIRE01",
+				6, 2, 6, 4,
+				1f / 12f,
+				new float3(-2.9f, -0.76f, -2.9f),
+				new float3(2.9f, 0.76f, 2.9f),
+				spanStarts,
+				spanData);
+
+			var vxl = (Ra2VxlFile)RuntimeHelpers.GetUninitializedObject(typeof(Ra2VxlFile));
+			SetField(vxl, "Limbs", new[] { limb });
+
+			// Synthetic VPL identity shade table (32 * 256 bytes after 16 + 768 byte header).
+			var vplBytes = new byte[16 + 768 + 32 * 256];
+			for (var shade = 0; shade < 32; shade++)
+				for (var col = 0; col < 256; col++)
+					vplBytes[16 + 768 + shade * 256 + col] = (byte)col;
+			var vpl = new Ra2VplFile(new MemoryStream(vplBytes));
+
+			// Off-center HVA translation matching tire.hva (-13.93, -5.37, +5.00 scaled).
+			var offCenterHva = (Ra2HvaFile)RuntimeHelpers.GetUninitializedObject(typeof(Ra2HvaFile));
+			SetField(offCenterHva, "FrameCount", 1);
+			SetField(offCenterHva, "LimbCount", 1);
+			SetField(offCenterHva, "transforms", new[] { Ra2Matrix3D.CreateTranslation(-13.93f, -5.37f, 5.00f) });
+
+			var rasterizer = new Ra2VoxelRasterizer();
+			var maxWithoutHva = 0f;
+			var maxWithHva = 0f;
+
+			for (var f = 0; f < 16; f++)
+			{
+				var yaw = Ra2VoxelMath.FacingIndexToRa2YawRadians(f, 16);
+				var rot = Ra2Matrix3D.Multiply(
+					Ra2Matrix3D.CreateRotationZ(yaw),
+					Ra2Matrix3D.Multiply(Ra2Matrix3D.CreateRotationY(0.5f), Ra2Matrix3D.CreateRotationX(0.4f)));
+				var worldMat = Ra2Matrix3D.Multiply(Ra2VoxelMath.IsoView, rot);
+
+				var centered = rasterizer.RasterizeBody(vxl, null, 0, worldMat, vpl);
+				var orbiting = rasterizer.RasterizeBody(vxl, offCenterHva, 0, worldMat, vpl);
+
+				maxWithoutHva = MathF.Max(maxWithoutHva, MathF.Max(MathF.Abs(centered.SpriteOffset.X), MathF.Abs(centered.SpriteOffset.Y)));
+				maxWithHva = MathF.Max(maxWithHva, MathF.Max(MathF.Abs(orbiting.SpriteOffset.X), MathF.Abs(orbiting.SpriteOffset.Y)));
+			}
+
+			Assert.That(maxWithoutHva, Is.LessThanOrEqualTo(3.5f), "Centered voxel debris without HVA should spin in place.");
+			Assert.That(maxWithHva, Is.GreaterThan(10f), "Off-center HVA translation causes wide orbital swing when applied.");
 		}
 	}
 }

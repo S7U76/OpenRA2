@@ -834,9 +834,9 @@ namespace OpenRA
 
 						LogicTick();
 
-						// Force at least one render per tick on slower timesteps, but allow high-rate timesteps
-						// (such as 16ms ra2-reference) to keep simulation in lockstep when VSync or GPU frames run slower.
-						if (logicInterval >= 25 && OrderManager.World != null && !OrderManager.World.IsLoadingGameSave && !OrderManager.World.IsReplay)
+						// Force at least one render per tick only on slower timesteps (>33ms), so 30ms fast/campaign
+						// and 16ms timesteps stay locked to exact simulation time under 60Hz VSync or 30fps GPU frames.
+						if (logicInterval > 33 && OrderManager.World != null && !OrderManager.World.IsLoadingGameSave && !OrderManager.World.IsReplay)
 							renderBeforeNextTick = true;
 					}
 
@@ -849,9 +849,8 @@ namespace OpenRA
 						// Pick the minimum allowed FPS (the lower between 'minFps'
 						// and the user's max frame rate) and convert it to maximum time
 						// allowed between screen updates.
-						// We do this before rendering to include the time rendering takes
-						// in this interval.
-						var minFps = OrderManager.World != null && !OrderManager.World.IsReplay && !OrderManager.World.IsLoadingGameSave ? 30 : MinReplayFps;
+						// Keep minFps below 30 so 30ms fast/campaign ticks can catch up if a 60Hz VSync frame drops to 33.3ms.
+						var minFps = OrderManager.World != null && !OrderManager.World.IsReplay && !OrderManager.World.IsLoadingGameSave ? 20 : MinReplayFps;
 						var maxRenderInterval = Math.Max(1000 / minFps, renderInterval);
 						forcedNextRender = now + maxRenderInterval;
 

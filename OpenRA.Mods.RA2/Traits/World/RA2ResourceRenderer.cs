@@ -197,4 +197,51 @@ namespace OpenRA.Mods.RA2.Traits
 
 		public Color RadarColorOverride(Actor self, Color color) => info.Color;
 	}
+
+	[TraitLocation(SystemActors.World | SystemActors.EditorWorld)]
+	[Desc("Applies classic RA2 50% terrain darkening on the in-game radar so resources and actors stand out clearly.")]
+	public sealed class RA2RadarTerrainShadingInfo : TraitInfo
+	{
+		[Desc("Multiplier applied to base terrain RGB values on the in-game radar (0.5 matches classic RA2).")]
+		public readonly float Brightness = 0.5f;
+
+		public override object Create(ActorInitializer init) => new RA2RadarTerrainShading(init.Self, this);
+	}
+
+	public sealed class RA2RadarTerrainShading : IRadarTerrainLayer
+	{
+		readonly Map map;
+		readonly RA2RadarTerrainShadingInfo info;
+
+		event Action<CPos> IRadarTerrainLayer.CellEntryChanged
+		{
+			add { }
+			remove { }
+		}
+
+		public RA2RadarTerrainShading(Actor self, RA2RadarTerrainShadingInfo info)
+		{
+			map = self.World.Map;
+			this.info = info;
+		}
+
+		public static Color ShadeColor(Color color, float brightness = 0.5f)
+		{
+			if (brightness == 0.5f)
+				return Color.FromArgb(color.A, color.R >> 1, color.G >> 1, color.B >> 1);
+
+			return Color.FromArgb(
+				color.A,
+				((int)(color.R * brightness)).Clamp(0, 255),
+				((int)(color.G * brightness)).Clamp(0, 255),
+				((int)(color.B * brightness)).Clamp(0, 255));
+		}
+
+		bool IRadarTerrainLayer.TryGetTerrainColorPair(MPos uv, out (Color Left, Color Right) value)
+		{
+			var (left, right) = map.GetTerrainColorPair(uv);
+			value = (ShadeColor(left, info.Brightness), ShadeColor(right, info.Brightness));
+			return true;
+		}
+	}
 }

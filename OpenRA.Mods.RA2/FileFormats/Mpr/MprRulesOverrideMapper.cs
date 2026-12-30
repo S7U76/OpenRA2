@@ -493,9 +493,11 @@ namespace OpenRA.Mods.RA2.FileFormats.Mpr
 
 				if (key.Equals("Power", StringComparison.OrdinalIgnoreCase))
 				{
-					if (RequireTrait(profile, "Power", section.Name, key, raw, label, logWarning) &&
+					if ((profile.HasTrait("Power") || profile.HasTrait("Building")) &&
 						TryParseClampedInt(raw, MinPowerAmount, MaxPowerAmount, section.Name, key, label, logWarning, out var power))
 						state.SetField("Power", "Amount", power.ToString(CultureInfo.InvariantCulture));
+					else if (!profile.HasTrait("Power") && !profile.HasTrait("Building"))
+						RequireTrait(profile, "Power", section.Name, key, raw, label, logWarning);
 					continue;
 				}
 

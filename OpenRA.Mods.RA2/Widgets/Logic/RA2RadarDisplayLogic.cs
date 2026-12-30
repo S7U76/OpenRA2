@@ -26,15 +26,12 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 	{
 		// classic RA2 advances one radar.shp frame per four 16 ms timer counts.
 		const int FrameDuration = 64;
-		const long IncomingTransmissionLeadMs = 1250;
 
 		readonly World world;
 		readonly Player localPlayer;
 		readonly RA2CampaignEngine campaign;
 		readonly VideoPlayerWidget videoPlayer;
 		readonly Queue<string> movieQueue = new();
-		string pendingMovieFile;
-		long pendingMovieReadyAt;
 		bool playingMovie;
 		bool disposed;
 
@@ -95,12 +92,6 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			widget.Get<LogicTickerWidget>("RADAR_TICKER").OnTick = () =>
 			{
 				var now = Game.RunTime;
-				if (!disposed && pendingMovieFile != null && now >= pendingMovieReadyAt)
-				{
-					var fileToPlay = pendingMovieFile;
-					pendingMovieFile = null;
-					StartQueuedMoviePlayback(fileToPlay);
-				}
 
 				var enabled = !(campaign?.IsRadarBlackedOut ?? false)
 					&& (devMode.DisableShroud
@@ -143,7 +134,7 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 				return;
 
 			movieQueue.Enqueue(fileName);
-			if (!playingMovie && pendingMovieFile == null)
+			if (!playingMovie)
 				PlayNextQueuedMovie();
 		}
 
@@ -164,12 +155,7 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			if (campaign != null)
 				campaign.IsPlayingIngameMovie = true;
 			if (localPlayer != null)
-			{
 				Game.Sound.PlayNotification(world.Map.Rules, localPlayer, "Speech", "IncomingTransmission", localPlayer.Faction.InternalName);
-				pendingMovieFile = fileName;
-				pendingMovieReadyAt = Game.RunTime + IncomingTransmissionLeadMs;
-				return;
-			}
 
 			StartQueuedMoviePlayback(fileName);
 		}
@@ -198,7 +184,6 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			if (disposing && !disposed)
 			{
 				disposed = true;
-				pendingMovieFile = null;
 				if (campaign != null)
 				{
 					campaign.IsPlayingIngameMovie = false;

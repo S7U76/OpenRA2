@@ -113,6 +113,11 @@ namespace OpenRA.Mods.Common.Traits
 
 		void INotifyPassengerEntered.OnPassengerEntered(Actor self, Actor passenger)
 		{
+			OnPassengerEntered(self, passenger);
+		}
+
+		protected virtual void OnPassengerEntered(Actor self, Actor passenger)
+		{
 			paxFacing.Add(passenger, passenger.Trait<IFacing>());
 			paxPos.Add(passenger, passenger.Trait<IPositionable>());
 			paxRender.Add(passenger, passenger.Trait<RenderSprites>());
@@ -125,6 +130,11 @@ namespace OpenRA.Mods.Common.Traits
 		}
 
 		void INotifyPassengerExited.OnPassengerExited(Actor self, Actor passenger)
+		{
+			OnPassengerExited(self, passenger);
+		}
+
+		protected virtual void OnPassengerExited(Actor self, Actor passenger)
 		{
 			paxFacing.Remove(passenger);
 			paxPos.Remove(passenger);
@@ -200,6 +210,11 @@ namespace OpenRA.Mods.Common.Traits
 		}
 
 		IEnumerable<IRenderable> IRender.Render(Actor self, WorldRenderer wr)
+		{
+			return Render(self, wr);
+		}
+
+		protected virtual IEnumerable<IRenderable> Render(Actor self, WorldRenderer wr)
 		{
 			var pal = wr.Palette(Info.MuzzlePalette);
 

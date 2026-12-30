@@ -355,10 +355,22 @@ namespace OpenRA.Graphics
 			Game.Renderer.DisableScissor();
 
 			// HACK: Keep old grouping behaviour
+			pixelBlendBatch.Clear();
 			var groupedOverlayRenderables = preparedOverlayRenderables.GroupBy(prs => prs.GetType());
 			foreach (var g in groupedOverlayRenderables)
 				foreach (var r in g)
-					r.Render(this);
+				{
+					if (r is IWorldPixelBlendRenderable pixelBlend)
+						pixelBlendBatch.Add(pixelBlend);
+					else
+						r.Render(this);
+				}
+
+			if (pixelBlendBatch.Count > 0)
+			{
+				Game.Renderer.Flush();
+				FlushPixelBlendBatch();
+			}
 
 			Game.Renderer.Flush();
 		}

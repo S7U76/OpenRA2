@@ -85,6 +85,20 @@ namespace OpenRA.Server
 			return ms.GetBuffer();
 		}
 
+		public static int ComputePollTimeoutMicroseconds(bool hasQueuedData, bool gameActive, bool bulkActive)
+		{
+			if (hasQueuedData)
+				return 0;
+
+			// During active gameplay (and bulk map transfers), keep the socket poll short (2ms)
+			// so server-queued lockstep ACKs are never trapped behind a 100ms idle poll on
+			// fast/faster/fastest timesteps (90ms/60ms/48ms NetFrame intervals with OrderLatency=1).
+			if (gameActive || bulkActive)
+				return 2000;
+
+			return 100000;
+		}
+
 		void SendReceiveLoop(object s)
 		{
 			var (server, socket) = ((Server, Socket))s;
@@ -102,11 +116,10 @@ namespace OpenRA.Server
 			{
 				while (true)
 				{
-					// Poll immediately when outgoing data is queued; use a short 2ms poll while bulk transfer is active
-					// so server-queued chunks after an incoming ack are never delayed by the 100ms idle poll.
 					var hasQueuedData = sendQueue.Count > 0 || bulkSendQueue.Count > 0;
 					var bulkActive = lastBulkActivityMs > 0 && (Game.RunTime - lastBulkActivityMs) < 5000;
-					var pollTimeout = hasQueuedData ? 0 : (bulkActive ? 2000 : 100000);
+					var gameActive = server.State == ServerState.GameStarted;
+					var pollTimeout = ComputePollTimeoutMicroseconds(hasQueuedData, gameActive, bulkActive);
 					if (socket.Poll(pollTimeout, SelectMode.SelectRead))
 					{
 						var read = socket.Receive(receiveBuffer);

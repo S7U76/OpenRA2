@@ -46,6 +46,8 @@
   "launcherFreeAssets": [
     "openra2-icon.ico",
     "openra2-icon.png",
+    "openra2-launcher-bg.jpg",
+    "openra2-radar-emblem.png",
     "fonts/jura-medium.ttf",
     "fonts/tektur-medium.ttf"
   ],

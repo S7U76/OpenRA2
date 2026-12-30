@@ -199,6 +199,16 @@ namespace OpenRA.Mods.RA2.FileFormats.Mpr
 				}
 
 				var owner = ResolveActorOwner(parts[0], doc, playerControlledHouses, customOwnedHouses);
+				if (rawHealth <= 0)
+				{
+					var rubbleType = actorType + ".rubble";
+					if (catalog.IsKnownActor(rubbleType))
+					{
+						actors.Add(new PlacedActor(rubbleType, cell, owner, ConvertRa2Facing(rawFacing), null, null));
+						continue;
+					}
+				}
+
 				var health = ConvertRa2Health(rawHealth);
 				var facing = ConvertRa2Facing(rawFacing);
 				actors.Add(new PlacedActor(actorType, cell, owner, facing, health < 100 ? health : null, null));
