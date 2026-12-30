@@ -22,10 +22,18 @@
   <ItemGroup>
     <AvaloniaResource Include="Assets/openra2-icon.png" Condition="Exists('Assets/openra2-icon.png')" />
     <AvaloniaResource Include="Assets/openra2-icon.ico" Condition="Exists('Assets/openra2-icon.ico')" />
+    <AvaloniaResource Include="Assets/openra2-launcher-bg.jpg" Condition="Exists('Assets/openra2-launcher-bg.jpg')" />
+    <AvaloniaResource Include="Assets/openra2-radar-emblem.png" Condition="Exists('Assets/openra2-radar-emblem.png')" />
     <Content Include="Assets/openra2-icon.png" Condition="Exists('Assets/openra2-icon.png')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Assets/openra2-icon.ico" Condition="Exists('Assets/openra2-icon.ico')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets/openra2-launcher-bg.jpg" Condition="Exists('Assets/openra2-launcher-bg.jpg')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets/openra2-radar-emblem.png" Condition="Exists('Assets/openra2-radar-emblem.png')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Assets/Fonts/*.ttf">

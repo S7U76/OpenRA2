@@ -8,6 +8,8 @@ The following files are **Copyright © 2026 Sami Saad (S7U76). All Rights Reserv
 
 - `OpenRA.RA2Launcher/Assets/openra2-icon.png`
 - `OpenRA.RA2Launcher/Assets/openra2-icon.ico`
+- `OpenRA.RA2Launcher/Assets/openra2-launcher-bg.jpg`
+- `OpenRA.RA2Launcher/Assets/openra2-radar-emblem.png`
 
 ## Rules for Forks and Modified Distributions
 

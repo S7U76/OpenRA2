@@ -173,24 +173,33 @@
     </Style>
 
     <Style Selector="Border.game-card">
-      <Setter Property="Background" Value="#131620" />
-      <Setter Property="BorderBrush" Value="#242A3A" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="14" />
-      <Setter Property="ClipToBounds" Value="True" />
+      <Setter Property="CornerRadius" Value="16" />
+    </Style>
+    <Style Selector="Border.game-card-ra2">
+      <Setter Property="Background" Value="#F219161C" />
+      <Setter Property="BorderBrush" Value="#663038" />
+      <Setter Property="BoxShadow" Value="0 10 36 0 #42CC222A" />
     </Style>
     <Style Selector="Border.game-card-ra2:pointerover">
-      <Setter Property="BorderBrush" Value="#762C34" />
-      <Setter Property="Background" Value="#171B27" />
+      <Setter Property="BorderBrush" Value="#A63A46" />
+      <Setter Property="Background" Value="#F61E1922" />
+      <Setter Property="BoxShadow" Value="0 12 44 2 #6ECC222A" />
+    </Style>
+    <Style Selector="Border.game-card-yr">
+      <Setter Property="Background" Value="#F2141824" />
+      <Setter Property="BorderBrush" Value="#464C94" />
+      <Setter Property="BoxShadow" Value="0 10 36 0 #425C62F6" />
     </Style>
     <Style Selector="Border.game-card-yr:pointerover">
-      <Setter Property="BorderBrush" Value="#4E54A8" />
-      <Setter Property="Background" Value="#171B27" />
+      <Setter Property="BorderBrush" Value="#6D74D6" />
+      <Setter Property="Background" Value="#F6181D2C" />
+      <Setter Property="BoxShadow" Value="0 12 44 2 #6E5C62F6" />
     </Style>
 
     <Style Selector="Border.map-card">
-      <Setter Property="Background" Value="#131620" />
-      <Setter Property="BorderBrush" Value="#242A3A" />
+      <Setter Property="Background" Value="#D9131620" />
+      <Setter Property="BorderBrush" Value="#283044" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Cursor" Value="Hand" />

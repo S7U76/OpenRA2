@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:OpenRA.RA2Launcher"
         x:Class="OpenRA.RA2Launcher.MainWindow"
         Title="OpenRA2 Launcher"
         Width="1160"
@@ -11,16 +12,22 @@
         ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaTitleBarHeightHint="56"
         Background="#0B0D12">
-  <Border BorderBrush="#1F2433" BorderThickness="1">
-    <Grid RowDefinitions="56,*,48">
-      <!-- Top Bar -->
-      <Border x:Name="TopBar"
-              Grid.Row="0"
-              Background="#0F121A"
-              BorderBrush="#1F2433"
-              BorderThickness="0,0,0,1"
-              PointerPressed="OnTopBarPointerPressed"
-              DoubleTapped="OnTopBarDoubleTapped">
+  <Border BorderBrush="#1F2433" BorderThickness="1" ClipToBounds="True">
+    <Grid>
+      <!-- OpenRA2 Tactical Command Background & 60 FPS Live Radar -->
+      <Image x:Name="LauncherBgImage" Stretch="UniformToFill" IsHitTestVisible="False" />
+      <local:TacticalRadarOverlay x:Name="LiveRadarOverlay" IsHitTestVisible="False" />
+      <Border x:Name="LauncherBgTabDim" Background="#8A090C12" IsVisible="False" IsHitTestVisible="False" />
+
+      <Grid RowDefinitions="56,*,48">
+        <!-- Top Bar -->
+        <Border x:Name="TopBar"
+                Grid.Row="0"
+                Background="#CC0C0F17"
+                BorderBrush="#252D40"
+                BorderThickness="0,0,0,1"
+                PointerPressed="OnTopBarPointerPressed"
+                DoubleTapped="OnTopBarDoubleTapped">
         <Grid ColumnDefinitions="Auto,Auto,*,Auto" Margin="18,0,10,0">
           <!-- Brand -->
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,0,28,0">
@@ -85,19 +92,19 @@
       </Border>
 
       <!-- Main Body -->
-      <Grid Grid.Row="1" Margin="34,24" MaxWidth="1280">
+      <Grid Grid.Row="1">
         <!-- Tab 1: Games -->
         <Grid x:Name="GamesPanel" RowDefinitions="Auto,*" IsVisible="True">
-          <StackPanel Grid.Row="0">
+          <StackPanel Grid.Row="0" Margin="34,14,34,0" MaxWidth="1120">
             <!-- GitHub Update Available Banner -->
             <Border x:Name="UpdateBanner"
                     IsVisible="False"
-                    Background="#111C2D"
+                    Background="#E0111C2D"
                     BorderBrush="#2563EB"
                     BorderThickness="1"
                     CornerRadius="10"
                     Padding="16,10"
-                    Margin="0,0,0,14">
+                    Margin="0,0,0,10">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
                   <TextBlock x:Name="UpdateBannerTitle" Text="Update available" FontSize="13" FontWeight="SemiBold" Foreground="#60A5FA" />
@@ -114,12 +121,12 @@
             <!-- Missing Retail Assets Prompt Banner -->
             <Border x:Name="MissingAssetsBanner"
                     IsVisible="False"
-                    Background="#1C1914"
+                    Background="#E01C1914"
                     BorderBrush="#5C4418"
                     BorderThickness="1"
                     CornerRadius="10"
                     Padding="16,10"
-                    Margin="0,0,0,18">
+                    Margin="0,0,0,8">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
                   <TextBlock Text="Retail game files not imported yet" FontSize="13" FontWeight="SemiBold" Foreground="#FBBF24" />
@@ -130,115 +137,139 @@
             </Border>
           </StackPanel>
 
-          <Grid Grid.Row="1" ColumnDefinitions="*,24,*" VerticalAlignment="Center" MaxHeight="520">
+          <Grid Grid.Row="1"
+                RowDefinitions="*,8.2*,*"
+                ColumnDefinitions="1.52*,2.58*,1.80*,2.58*,1.52*">
             <!-- Red Alert 2 Card -->
             <Border x:Name="Ra2Card"
-                    Grid.Column="0"
+                    Grid.Row="1"
+                    Grid.Column="1"
                     Classes="game-card game-card-ra2"
-                    MinHeight="430"
+                    MinHeight="370"
                     PointerEntered="OnRa2CardPointerEntered"
                     PointerExited="OnCardPointerExited">
-              <Grid RowDefinitions="3*,2*">
-                <!-- Card Artwork -->
-                <Grid Grid.Row="0" ClipToBounds="True">
-                  <Border>
-                    <Border.Background>
-                      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                        <GradientStop Color="#3E1014" Offset="0" />
-                        <GradientStop Color="#0E0A0E" Offset="1" />
-                      </LinearGradientBrush>
-                    </Border.Background>
-                  </Border>
-                  <Image x:Name="Ra2ArtImage" Stretch="UniformToFill" />
-                  <Border>
-                    <Border.Background>
-                      <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                        <GradientStop Color="#2E0A0C12" Offset="0" />
-                        <GradientStop Color="#CC131620" Offset="1" />
-                      </LinearGradientBrush>
-                    </Border.Background>
-                  </Border>
-                  <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20,18">
-                    <Border Background="#2E141A" BorderBrush="#6C262E" BorderThickness="1" CornerRadius="11" Padding="10,4">
-                      <TextBlock Text="CLASSIC EDITION" FontSize="10" FontWeight="Bold" LetterSpacing="0.8" Foreground="#FCA5A5" />
+              <Border CornerRadius="15" ClipToBounds="True">
+                <Grid RowDefinitions="58*,42*">
+                  <!-- Card Artwork -->
+                  <Grid Grid.Row="0" ClipToBounds="True">
+                    <Border>
+                      <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                          <GradientStop Color="#3E1014" Offset="0" />
+                          <GradientStop Color="#0E0A0E" Offset="1" />
+                        </LinearGradientBrush>
+                      </Border.Background>
                     </Border>
-                    <Border x:Name="Ra2ModBadge" IsVisible="False" Background="#1C1E3E" BorderBrush="#484E9A" BorderThickness="1" CornerRadius="11" Padding="10,4">
-                      <TextBlock x:Name="Ra2ModBadgeText" FontSize="10" FontWeight="Bold" Foreground="#A5B4FC" />
+                    <Image x:Name="Ra2ArtImage" Stretch="UniformToFill" />
+                    <Border>
+                      <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                          <GradientStop Color="#0019161C" Offset="0" />
+                          <GradientStop Color="#1E19161C" Offset="0.52" />
+                          <GradientStop Color="#B819161C" Offset="0.82" />
+                          <GradientStop Color="#FF19161C" Offset="1" />
+                        </LinearGradientBrush>
+                      </Border.Background>
                     </Border>
-                  </StackPanel>
-                </Grid>
+                  </Grid>
 
-                <!-- Card Footer Content -->
-                <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" Margin="26,16,26,24">
-                  <StackPanel Grid.Row="0" Spacing="4">
-                    <TextBlock Text="Red Alert 2" FontSize="23" FontWeight="Bold" Foreground="#F3F5FA" />
-                    <TextBlock Text="Classic Allies &amp; Soviets" FontSize="13" Foreground="#94A0B8" />
-                  </StackPanel>
+                  <!-- Card Footer Content -->
+                  <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*,Auto" Margin="22,4,22,20">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+                      <Border Background="#32161D" BorderBrush="#7A2E38" BorderThickness="1" CornerRadius="11" Padding="10,3">
+                        <TextBlock Text="CLASSIC EDITION" FontSize="9.5" FontWeight="Bold" LetterSpacing="0.8" Foreground="#FCA5A5" />
+                      </Border>
+                      <Border x:Name="Ra2ModBadge" IsVisible="False" Background="#1C1E3E" BorderBrush="#484E9A" BorderThickness="1" CornerRadius="11" Padding="10,3">
+                        <TextBlock x:Name="Ra2ModBadgeText" FontSize="9.5" FontWeight="Bold" Foreground="#A5B4FC" />
+                      </Border>
+                    </StackPanel>
 
-                  <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10">
-                    <Button x:Name="Ra2LaunchBtn" Classes="ra2-launch" Content="Play" Click="OnLaunchRa2Click" />
-                    <Button x:Name="Ra2MoreBtn" Classes="more-btn" Content="•••" ToolTip.Tip="Launch options" Click="OnRa2MoreClick" />
-                  </StackPanel>
+                    <StackPanel Grid.Row="1" Spacing="3">
+                      <TextBlock Text="Red Alert 2" FontSize="22" FontWeight="Bold" Foreground="#F3F5FA" />
+                      <TextBlock Text="Classic Allies &amp; Soviets" FontSize="12.5" Foreground="#94A0B8" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="10">
+                      <Button x:Name="Ra2LaunchBtn" Classes="ra2-launch" MinWidth="112" Height="38" Click="OnLaunchRa2Click">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                          <Path Width="9" Height="10" Stretch="Uniform" Fill="#FFFFFF" Data="M0,0 L9,5 L0,10 Z" VerticalAlignment="Center" />
+                          <TextBlock Text="Play" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                      <Button x:Name="Ra2MoreBtn" Classes="more-btn" Width="38" Height="38" Content="•••" ToolTip.Tip="Launch options" Click="OnRa2MoreClick" />
+                    </StackPanel>
+                  </Grid>
                 </Grid>
-              </Grid>
+              </Border>
             </Border>
 
             <!-- Yuri's Revenge Card -->
             <Border x:Name="YrCard"
-                    Grid.Column="2"
+                    Grid.Row="1"
+                    Grid.Column="3"
                     Classes="game-card game-card-yr"
-                    MinHeight="430"
+                    MinHeight="370"
                     PointerEntered="OnYrCardPointerEntered"
                     PointerExited="OnCardPointerExited">
-              <Grid RowDefinitions="3*,2*">
-                <!-- Card Artwork -->
-                <Grid Grid.Row="0" ClipToBounds="True">
-                  <Border>
-                    <Border.Background>
-                      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                        <GradientStop Color="#2C184E" Offset="0" />
-                        <GradientStop Color="#0E1220" Offset="1" />
-                      </LinearGradientBrush>
-                    </Border.Background>
-                  </Border>
-                  <Image x:Name="YrArtImage" Stretch="UniformToFill" />
-                  <Border>
-                    <Border.Background>
-                      <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                        <GradientStop Color="#2E0A0C12" Offset="0" />
-                        <GradientStop Color="#CC131620" Offset="1" />
-                      </LinearGradientBrush>
-                    </Border.Background>
-                  </Border>
-                  <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20,18">
-                    <Border Background="#1C1E3E" BorderBrush="#484E9A" BorderThickness="1" CornerRadius="11" Padding="10,4">
-                      <TextBlock Text="EXPANSION" FontSize="10" FontWeight="Bold" LetterSpacing="0.8" Foreground="#A5B4FC" />
+              <Border CornerRadius="15" ClipToBounds="True">
+                <Grid RowDefinitions="58*,42*">
+                  <!-- Card Artwork -->
+                  <Grid Grid.Row="0" ClipToBounds="True">
+                    <Border>
+                      <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                          <GradientStop Color="#2C184E" Offset="0" />
+                          <GradientStop Color="#0E1220" Offset="1" />
+                        </LinearGradientBrush>
+                      </Border.Background>
                     </Border>
-                    <Border x:Name="YrModBadge" IsVisible="False" Background="#1C1E3E" BorderBrush="#484E9A" BorderThickness="1" CornerRadius="11" Padding="10,4">
-                      <TextBlock x:Name="YrModBadgeText" FontSize="10" FontWeight="Bold" Foreground="#A5B4FC" />
+                    <Image x:Name="YrArtImage" Stretch="UniformToFill" />
+                    <Border>
+                      <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                          <GradientStop Color="#00141824" Offset="0" />
+                          <GradientStop Color="#1E141824" Offset="0.52" />
+                          <GradientStop Color="#B8141824" Offset="0.82" />
+                          <GradientStop Color="#FF141824" Offset="1" />
+                        </LinearGradientBrush>
+                      </Border.Background>
                     </Border>
-                  </StackPanel>
-                </Grid>
+                  </Grid>
 
-                <!-- Card Footer Content -->
-                <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" Margin="26,16,26,24">
-                  <StackPanel Grid.Row="0" Spacing="4">
-                    <TextBlock Text="Yuri's Revenge" FontSize="23" FontWeight="Bold" Foreground="#F3F5FA" />
-                    <TextBlock Text="Yuri Faction &amp; Expansion" FontSize="13" Foreground="#94A0B8" />
-                  </StackPanel>
+                  <!-- Card Footer Content -->
+                  <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*,Auto" Margin="22,4,22,20">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+                      <Border Background="#1C1E3E" BorderBrush="#4E55A8" BorderThickness="1" CornerRadius="11" Padding="10,3">
+                        <TextBlock Text="EXPANSION" FontSize="9.5" FontWeight="Bold" LetterSpacing="0.8" Foreground="#A5B4FC" />
+                      </Border>
+                      <Border x:Name="YrModBadge" IsVisible="False" Background="#1C1E3E" BorderBrush="#4E55A8" BorderThickness="1" CornerRadius="11" Padding="10,3">
+                        <TextBlock x:Name="YrModBadgeText" FontSize="9.5" FontWeight="Bold" Foreground="#A5B4FC" />
+                      </Border>
+                    </StackPanel>
 
-                  <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10">
-                    <Button x:Name="YrLaunchBtn" Classes="yr-launch" Content="Play" Click="OnLaunchYrClick" />
-                    <Button x:Name="YrMoreBtn" Classes="more-btn" Content="•••" ToolTip.Tip="Launch options" Click="OnYrMoreClick" />
-                  </StackPanel>
+                    <StackPanel Grid.Row="1" Spacing="3">
+                      <TextBlock Text="Yuri's Revenge" FontSize="22" FontWeight="Bold" Foreground="#F3F5FA" />
+                      <TextBlock Text="Yuri Faction &amp; Expansion" FontSize="12.5" Foreground="#94A0B8" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="10">
+                      <Button x:Name="YrLaunchBtn" Classes="yr-launch" MinWidth="112" Height="38" Click="OnLaunchYrClick">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                          <Path Width="9" Height="10" Stretch="Uniform" Fill="#FFFFFF" Data="M0,0 L9,5 L0,10 Z" VerticalAlignment="Center" />
+                          <TextBlock Text="Play" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                      <Button x:Name="YrMoreBtn" Classes="more-btn" Width="38" Height="38" Content="•••" ToolTip.Tip="Launch options" Click="OnYrMoreClick" />
+                    </StackPanel>
+                  </Grid>
                 </Grid>
-              </Grid>
+              </Border>
             </Border>
           </Grid>
         </Grid>
 
         <!-- Tab 2: Mods -->
-        <Grid x:Name="ModsPanel" RowDefinitions="Auto,*,Auto" IsVisible="False">
+        <Grid x:Name="ModsPanel" RowDefinitions="Auto,*,Auto" Margin="34,24" MaxWidth="1280" IsVisible="False">
           <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,18">
             <StackPanel Grid.Column="0" Spacing="3">
               <TextBlock Text="External Mods" FontSize="21" FontWeight="Bold" Foreground="#F3F5FA" />
@@ -250,13 +281,13 @@
             </StackPanel>
           </Grid>
 
-          <Border Grid.Row="1" Background="#131620" BorderBrush="#242A3A" BorderThickness="1" CornerRadius="12" Padding="10">
+          <Border Grid.Row="1" Background="#D9131620" BorderBrush="#283044" BorderThickness="1" CornerRadius="12" Padding="10">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel x:Name="ModListContainer" Spacing="4" />
             </ScrollViewer>
           </Border>
 
-          <Border Grid.Row="2" Background="#131620" BorderBrush="#242A3A" BorderThickness="1" CornerRadius="12" Padding="18,14" Margin="0,14,0,0">
+          <Border Grid.Row="2" Background="#D9131620" BorderBrush="#283044" BorderThickness="1" CornerRadius="12" Padding="18,14" Margin="0,14,0,0">
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
                 <TextBlock x:Name="SelectedModTitle" Text="Vanilla" FontSize="14.5" FontWeight="SemiBold" Foreground="#F3F5FA" />
@@ -269,7 +300,7 @@
         </Grid>
 
         <!-- Tab 3: Maps -->
-        <Grid x:Name="MapsPanel" RowDefinitions="Auto,*" IsVisible="False">
+        <Grid x:Name="MapsPanel" RowDefinitions="Auto,*" Margin="34,24" MaxWidth="1280" IsVisible="False">
           <StackPanel Grid.Row="0" Spacing="3" Margin="0,0,0,18">
             <TextBlock Text="Maps &amp; Directories" FontSize="21" FontWeight="Bold" Foreground="#F3F5FA" />
             <TextBlock Text="Quick access to system maps, user maps, mods, and launcher customization folders." FontSize="12.5" Foreground="#94A0B8" />
@@ -281,7 +312,7 @@
         </Grid>
 
         <!-- Tab 4: Settings -->
-        <Grid x:Name="SettingsPanel" RowDefinitions="Auto,*" IsVisible="False">
+        <Grid x:Name="SettingsPanel" RowDefinitions="Auto,*" Margin="34,24" MaxWidth="1280" IsVisible="False">
           <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,18">
             <StackPanel Grid.Column="0" Spacing="3">
               <TextBlock Text="Settings" FontSize="21" FontWeight="Bold" Foreground="#F3F5FA" />
@@ -293,7 +324,7 @@
           </Grid>
 
           <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <Border Background="#131620" BorderBrush="#242A3A" BorderThickness="1" CornerRadius="12" Padding="24,10">
+            <Border Background="#D9131620" BorderBrush="#283044" BorderThickness="1" CornerRadius="12" Padding="24,10">
               <StackPanel Spacing="0">
                 <!-- Row 1: Retail Game Asset Import -->
                 <Grid ColumnDefinitions="*,Auto" Margin="0,14">
@@ -389,7 +420,7 @@
       </Grid>
 
       <!-- Footer -->
-      <Border Grid.Row="2" Background="#0F121A" BorderBrush="#1F2433" BorderThickness="0,1,0,0" Padding="20,0">
+      <Border Grid.Row="2" Background="#CC0C0F17" BorderBrush="#252D40" BorderThickness="0,1,0,0" Padding="20,0">
         <Grid ColumnDefinitions="Auto,Auto,*,Auto">
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,22,0">
             <Ellipse x:Name="EngineStatusDot" Width="8" Height="8" Fill="#22C55E" VerticalAlignment="Center" />
@@ -415,6 +446,7 @@
           <Button Grid.Column="3" Classes="footer-btn" Content="Exit" Click="OnCloseClick" VerticalAlignment="Center" />
         </Grid>
       </Border>
+      </Grid>
     </Grid>
   </Border>
 </Window>

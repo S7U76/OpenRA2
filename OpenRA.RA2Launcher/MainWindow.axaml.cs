@@ -15,6 +15,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 
@@ -57,6 +58,8 @@ public sealed partial class MainWindow : Window
 	Bitmap? ra2BgBitmap;
 	Bitmap? yrBgBitmap;
 	Bitmap? brandIconBitmap;
+	Bitmap? launcherBgBitmap;
+	Bitmap? radarEmblemBitmap;
 
 	public MainWindow()
 		: this(Program.RootDir)
@@ -120,16 +123,35 @@ public sealed partial class MainWindow : Window
 		ra2BgBitmap?.Dispose();
 		yrBgBitmap?.Dispose();
 		brandIconBitmap?.Dispose();
+		launcherBgBitmap?.Dispose();
+		radarEmblemBitmap?.Dispose();
 	}
 
 	void LoadWindowIconAndArt()
 	{
+		launcherBgBitmap = TryLoadBitmapFromCandidates(
+		[
+			Path.Combine(rootDir, "OpenRA.RA2Launcher", "Assets", "openra2-launcher-bg.jpg"),
+			Path.Combine(AppContext.BaseDirectory, "Assets", "openra2-launcher-bg.jpg")
+		]) ?? TryLoadEmbeddedAssetBitmap("avares://RA2Launcher/Assets/openra2-launcher-bg.jpg");
+
+		if (launcherBgBitmap != null)
+			LauncherBgImage.Source = launcherBgBitmap;
+
+		radarEmblemBitmap = TryLoadBitmapFromCandidates(
+		[
+			Path.Combine(rootDir, "OpenRA.RA2Launcher", "Assets", "openra2-radar-emblem.png"),
+			Path.Combine(AppContext.BaseDirectory, "Assets", "openra2-radar-emblem.png")
+		]) ?? TryLoadEmbeddedAssetBitmap("avares://RA2Launcher/Assets/openra2-radar-emblem.png");
+
+		LiveRadarOverlay.EmblemBitmap = radarEmblemBitmap;
+
 		brandIconBitmap = TryLoadBitmapFromCandidates(
 		[
 			Path.Combine(rootDir, "OpenRA.RA2Launcher", "Assets", "openra2-icon.png"),
 			Path.Combine(AppContext.BaseDirectory, "Assets", "openra2-icon.png"),
 			Path.Combine(rootDir, "mods", "ra2", "icon.png")
-		]);
+		]) ?? TryLoadEmbeddedAssetBitmap("avares://RA2Launcher/Assets/openra2-icon.png");
 
 		if (brandIconBitmap != null)
 		{
@@ -223,6 +245,23 @@ public sealed partial class MainWindow : Window
 		return null;
 	}
 
+	static Bitmap? TryLoadEmbeddedAssetBitmap(string avaresUri)
+	{
+		try
+		{
+			var uri = new Uri(avaresUri);
+			if (!AssetLoader.Exists(uri))
+				return null;
+
+			using var stream = AssetLoader.Open(uri);
+			return new Bitmap(stream);
+		}
+		catch
+		{
+			return null;
+		}
+	}
+
 	void UpdateEngineAndImportStatus()
 	{
 		var engineReady = Program.IsEngineReady(rootDir);
@@ -246,7 +285,10 @@ public sealed partial class MainWindow : Window
 
 		activeTab = tab;
 		if (tab != LauncherTab.Games)
+		{
 			music.SetHoverTheme(LauncherMusicPlayer.ActiveTheme.None);
+			LiveRadarOverlay.SetHoverTheme(RadarHoverTheme.None);
+		}
 		if (tab == LauncherTab.Mods)
 			ReloadMods();
 
@@ -254,6 +296,7 @@ public sealed partial class MainWindow : Window
 		ModsPanel.IsVisible = tab == LauncherTab.Mods;
 		MapsPanel.IsVisible = tab == LauncherTab.Maps;
 		SettingsPanel.IsVisible = tab == LauncherTab.Settings;
+		LauncherBgTabDim.IsVisible = tab != LauncherTab.Games;
 
 		SetTabActiveClass(TabGamesBtn, tab == LauncherTab.Games);
 		SetTabActiveClass(TabModsBtn, tab == LauncherTab.Mods);
@@ -632,18 +675,23 @@ public sealed partial class MainWindow : Window
 	{
 		audio.PlayHover();
 		music.SetHoverTheme(LauncherMusicPlayer.ActiveTheme.RedAlert2);
+		LiveRadarOverlay.SetHoverTheme(RadarHoverTheme.RedAlert2);
 	}
 
 	void OnYrCardPointerEntered(object? sender, PointerEventArgs e)
 	{
 		audio.PlayHover();
 		music.SetHoverTheme(LauncherMusicPlayer.ActiveTheme.YurisRevenge);
+		LiveRadarOverlay.SetHoverTheme(RadarHoverTheme.YurisRevenge);
 	}
 
 	void OnCardPointerExited(object? sender, PointerEventArgs e)
 	{
 		if (!Ra2Card.IsPointerOver && !YrCard.IsPointerOver)
+		{
 			music.SetHoverTheme(LauncherMusicPlayer.ActiveTheme.None);
+			LiveRadarOverlay.SetHoverTheme(RadarHoverTheme.None);
+		}
 	}
 
 	void OnLaunchRa2Click(object? sender, RoutedEventArgs e) => LaunchSelectedMod("ra2");
