@@ -570,6 +570,8 @@
 	Inherits@1: ^ExistsInWorld
 	Inherits@2: ^SpriteActor
 	Inherits@shape: ^1x1Shape
+	RA2RadarColor:
+		Color: 424142
 	OwnerLostAction:
 		Action: ChangeOwner
 	FrozenUnderFog:
@@ -1256,7 +1258,9 @@
 	Building:
 		Footprint: x
 		Dimensions: 1, 1
-	AppearsOnRadar:
+	-AppearsOnRadar:
+	-RA2DrawLineToTarget:
+	-RA2Waypoints:
 	BodyOrientation:
 	Tooltip:
 		Name: Tree
@@ -1323,6 +1327,8 @@
 		Footprint: x
 		Dimensions: 1, 1
 	AppearsOnRadar:
+	RA2RadarColor:
+		Color: 424142
 	BodyOrientation:
 	Tooltip:
 		Name: Rock

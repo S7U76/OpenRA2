@@ -32,6 +32,10 @@ namespace OpenRA.Mods.Common.Traits
 	public class TechTree
 	{
 		readonly List<Watcher> watchers = new();
+		Dictionary<string, int> cachedOwnedPrerequisites;
+		ITechTreeActorFilter[] cachedFilters;
+
+		public int Version { get; private set; }
 
 		public TechTree(ActorInitializer init)
 		{
@@ -50,11 +54,14 @@ namespace OpenRA.Mods.Common.Traits
 		public void Update()
 		{
 			var ownedPrerequisites = GatherOwnedPrerequisites(Owner);
-			var filters = Owner?.PlayerActor != null
+			cachedOwnedPrerequisites = ownedPrerequisites;
+			Version++;
+
+			cachedFilters ??= Owner?.PlayerActor != null
 				? Owner.PlayerActor.TraitsImplementing<ITechTreeActorFilter>().ToArray()
 				: Array.Empty<ITechTreeActorFilter>();
 			foreach (var w in watchers)
-				w.Update(ownedPrerequisites, filters);
+				w.Update(ownedPrerequisites, cachedFilters);
 		}
 
 		public void Add(string key, string[] prerequisites, int limit, ITechTreeElement tte)
@@ -74,9 +81,19 @@ namespace OpenRA.Mods.Common.Traits
 
 		public bool HasPrerequisites(IEnumerable<string> prerequisites)
 		{
-			var ownedPrereqs = GatherOwnedPrerequisites(Owner);
-			return prerequisites.All(p => !(p.Replace("~", "").StartsWith("!", StringComparison.Ordinal)
-					^ !ownedPrereqs.ContainsKey(p.Replace("!", "").Replace("~", ""))));
+			var ownedPrereqs = cachedOwnedPrerequisites ??= GatherOwnedPrerequisites(Owner);
+			foreach (var p in prerequisites)
+			{
+				var key = p.IndexOf('~') >= 0 ? p.Replace("~", "") : p;
+				var inverted = key.StartsWith("!", StringComparison.Ordinal);
+				if (inverted)
+					key = key.Replace("!", "");
+
+				if (inverted ^ !ownedPrereqs.ContainsKey(key))
+					return false;
+			}
+
+			return true;
 		}
 
 		static Dictionary<string, int> GatherOwnedPrerequisites(Player player)
@@ -86,11 +103,11 @@ namespace OpenRA.Mods.Common.Traits
 				return ret;
 
 			// Add all actors that provide prerequisites
-			var prerequisites = player.World.ActorsWithTrait<ITechTreePrerequisite>()
-				.Where(a => a.Actor.Owner == player && a.Actor.IsInWorld && !a.Actor.IsDead);
-
-			foreach (var b in prerequisites)
+			foreach (var b in player.World.ActorsWithTrait<ITechTreePrerequisite>())
 			{
+				if (b.Actor.Owner != player || !b.Actor.IsInWorld || b.Actor.IsDead)
+					continue;
+
 				foreach (var p in b.Trait.ProvidesPrerequisites)
 				{
 					// Ignore bogus prerequisites
@@ -103,17 +120,15 @@ namespace OpenRA.Mods.Common.Traits
 			}
 
 			// Add buildables that have a build limit set and are not already in the list
-			var buildables = player.World.ActorsWithTrait<Buildable>()
-				.Where(a =>
-					a.Actor.Owner == player &&
-					a.Actor.IsInWorld &&
-					!a.Actor.IsDead &&
-					!ret.ContainsKey(a.Actor.Info.Name) &&
-					a.Actor.Info.TraitInfo<BuildableInfo>().BuildLimit > 0);
-
-			foreach (var buildable in buildables)
+			foreach (var buildable in player.World.ActorsWithTrait<Buildable>())
 			{
+				if (buildable.Actor.Owner != player || !buildable.Actor.IsInWorld || buildable.Actor.IsDead)
+					continue;
+
 				var name = buildable.Actor.Info.Name;
+				if (ret.ContainsKey(name) || buildable.Actor.Info.TraitInfo<BuildableInfo>().BuildLimit <= 0)
+					continue;
+
 				ret.TryGetValue(name, out var count);
 				ret[name] = count + 1;
 			}

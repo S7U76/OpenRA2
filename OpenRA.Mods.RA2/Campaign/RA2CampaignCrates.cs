@@ -59,7 +59,7 @@ namespace OpenRA.Mods.RA2.Campaign
 		public override object Create(ActorInitializer init) => new RA2CampaignUnitUpgrades();
 	}
 
-	public sealed class RA2CampaignUnitUpgrades : IDamageModifier, ISpeedModifier, IFirepowerModifier, ITick, ISync
+	public sealed class RA2CampaignUnitUpgrades : IDamageModifier, ISpeedModifier, IFirepowerModifier, IActiveTick, ISync
 	{
 		[Sync]
 		public bool HasArmorUpgrade;
@@ -73,10 +73,24 @@ namespace OpenRA.Mods.RA2.Campaign
 		[Sync]
 		public int InvulnerableTicks;
 
-		void ITick.Tick(Actor self)
+		public void GrantInvulnerability(Actor self, int ticks)
+		{
+			if (ticks <= 0)
+				return;
+
+			if (ticks > InvulnerableTicks)
+				InvulnerableTicks = ticks;
+
+			self.World.AddActiveTick(self, this);
+		}
+
+		void IActiveTick.ActiveTick(Actor self)
 		{
 			if (InvulnerableTicks > 0)
 				InvulnerableTicks--;
+
+			if (InvulnerableTicks <= 0)
+				self.World.RemoveActiveTick(this);
 		}
 
 		int IDamageModifier.GetDamageModifier(Actor attacker, Damage damage)
@@ -247,8 +261,7 @@ namespace OpenRA.Mods.RA2.Campaign
 					foreach (var u in GetRecipients(collector))
 					{
 						var up = u.TraitOrDefault<RA2CampaignUnitUpgrades>();
-						if (up != null)
-							up.InvulnerableTicks = Math.Max(up.InvulnerableTicks, info.InvulnerabilityDuration);
+						up?.GrantInvulnerability(u, info.InvulnerabilityDuration);
 						world.AddFrameEndTask(w => w.Add(new FlashTarget(u, Color.White, 0.6f, 12, 4)));
 					}
 

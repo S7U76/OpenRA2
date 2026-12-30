@@ -839,13 +839,19 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 
 	[TraitLocation(SystemActors.Player)]
 	[Desc("Ares Prerequisite.List / Prerequisite.List1..N multi-OR prerequisite evaluator attached to Player.")]
-	public class AresAlternativePrerequisitesInfo : TraitInfo
+	public class AresAlternativePrerequisitesInfo : TraitInfo, ITechTreePrerequisiteInfo
 	{
 		[Desc("Prerequisite name granted when ANY branch is satisfied.")]
 		public readonly string Prerequisite = null;
 
 		[Desc("Semicolon-separated prerequisite branches (comma-separated AND terms per branch).")]
 		public readonly string[] Branches = Array.Empty<string>();
+
+		IEnumerable<string> ITechTreePrerequisiteInfo.Prerequisites(ActorInfo info)
+		{
+			if (!string.IsNullOrEmpty(Prerequisite))
+				yield return Prerequisite;
+		}
 
 		public override object Create(ActorInitializer init) => new AresAlternativePrerequisites(init.Self, this);
 	}
@@ -855,6 +861,8 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		readonly Actor self;
 		readonly AresAlternativePrerequisitesInfo info;
 		readonly string[][] parsedBranches;
+		TechTree techTree;
+		int lastTechTreeVersion = -1;
 		bool satisfied;
 
 		public IEnumerable<string> ProvidesPrerequisites
@@ -870,8 +878,12 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 		{
 			this.self = self;
 			this.info = info;
-			parsedBranches = (info.Branches ?? Array.Empty<string>())
-				.Select(b => (b ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+			var joined = string.Join(",", info.Branches ?? Array.Empty<string>());
+			var rawBranches = joined.Contains(';')
+				? joined.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+				: (info.Branches ?? Array.Empty<string>());
+			parsedBranches = rawBranches
+				.Select(b => (b ?? "").Split(new[] { ',', '+' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
 				.Where(arr => arr.Length > 0)
 				.ToArray();
 		}
@@ -881,14 +893,20 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			if (parsedBranches.Length == 0 || string.IsNullOrEmpty(info.Prerequisite))
 				return;
 
-			var tt = self.TraitOrDefault<TechTree>();
-			if (tt == null)
+			techTree ??= self.TraitOrDefault<TechTree>();
+			if (techTree == null)
 				return;
+
+			var version = techTree.Version;
+			if (version == lastTechTreeVersion)
+				return;
+
+			lastTechTreeVersion = version;
 
 			var nowSatisfied = false;
 			for (var i = 0; i < parsedBranches.Length; i++)
 			{
-				if (tt.HasPrerequisites(parsedBranches[i]))
+				if (techTree.HasPrerequisites(parsedBranches[i]))
 				{
 					nowSatisfied = true;
 					break;
@@ -898,7 +916,8 @@ namespace OpenRA.Mods.RA2.Traits.AresPhobos
 			if (nowSatisfied != satisfied)
 			{
 				satisfied = nowSatisfied;
-				tt.ActorChanged(self);
+				techTree.ActorChanged(self);
+				lastTechTreeVersion = techTree.Version;
 			}
 		}
 	}
