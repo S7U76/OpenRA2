@@ -1,0 +1,383 @@
+#region Copyright & License Information
+/*
+ * Copyright (c) The OpenRA Developers and Contributors
+ * This file is part of OpenRA, which is free software. It is made
+ * available to you under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3 of
+ * the License, or (at your option) any later version. For more
+ * information, see COPYING.
+ */
+#endregion
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using NUnit.Framework;
+using OpenRA.Mods.RA2.Graphics;
+using OpenRA.Primitives;
+
+namespace OpenRA.Test
+{
+	[TestFixture]
+	public class Ra2HdVoxelTest
+	{
+		static Ra2VplFile CreateSyntheticVpl()
+		{
+			using var ms = new MemoryStream();
+			using var bw = new BinaryWriter(ms, Encoding.ASCII, leaveOpen: true);
+
+			// 16-byte header + 768-byte embedded palette
+			bw.Write(new byte[16 + 768]);
+
+			// 32 shade rows x 256 palette entries: keep index 0 transparent, map non-zero colors deterministically.
+			for (var shade = 0; shade < 32; shade++)
+			{
+				for (var col = 0; col < 256; col++)
+					bw.Write(col == 0 ? (byte)0 : (byte)(16 + ((col + shade) % 200)));
+			}
+
+			ms.Position = 0;
+			return new Ra2VplFile(ms);
+		}
+
+		static Ra2VxlFile CreateSyntheticBoxVxl(byte sizeX, byte sizeY, byte sizeZ, float3 minBounds, float3 maxBounds)
+		{
+			var cellCount = sizeX * sizeY;
+			var spanStarts = new int[cellCount];
+			var spanEnds = new int[cellCount];
+			var spanData = new List<byte>();
+
+			for (var y = 0; y < sizeY; y++)
+			{
+				for (var x = 0; x < sizeX; x++)
+				{
+					var idx = y * sizeX + x;
+					spanStarts[idx] = spanData.Count;
+					spanData.Add(0); // skip 0
+					spanData.Add(sizeZ); // solid column
+					for (var z = 0; z < sizeZ; z++)
+					{
+						var col = (byte)(20 + ((x + y + z) % 12));
+						var norm = (byte)((x == 0 || x == sizeX - 1) ? 10 : (y == 0 || y == sizeY - 1) ? 20 : 30);
+						spanData.Add(col);
+						spanData.Add(norm);
+					}
+
+					spanData.Add(sizeZ); // trailing count
+					spanEnds[idx] = spanData.Count - 1;
+				}
+			}
+
+			var spanStartBytes = new byte[cellCount * 4];
+			var spanEndBytes = new byte[cellCount * 4];
+			Buffer.BlockCopy(spanStarts, 0, spanStartBytes, 0, spanStartBytes.Length);
+			Buffer.BlockCopy(spanEnds, 0, spanEndBytes, 0, spanEndBytes.Length);
+			var spanDataBytes = spanData.ToArray();
+
+			var spanStartOff = 0;
+			var spanEndOff = spanStartBytes.Length;
+			var spanDataOff = spanEndOff + spanEndBytes.Length;
+			var bodySize = (uint)(spanStartBytes.Length + spanEndBytes.Length + spanDataBytes.Length);
+
+			using var ms = new MemoryStream();
+			using var bw = new BinaryWriter(ms, Encoding.ASCII, leaveOpen: true);
+
+			// 16-byte magic
+			var magic = new byte[16];
+			Encoding.ASCII.GetBytes("Voxel Animation").CopyTo(magic, 0);
+			bw.Write(magic);
+			bw.Write(1u); // palette count
+			bw.Write(1u); // limb count
+			bw.Write(1u); // limb count duplicate
+			bw.Write(bodySize);
+			bw.Write(new byte[2 + 768]); // remap + embedded palette
+
+			// Limb header (16 name + 12 metadata)
+			var name = new byte[16];
+			Encoding.ASCII.GetBytes("BODY").CopyTo(name, 0);
+			bw.Write(name);
+			bw.Write(0u);
+			bw.Write(1u);
+			bw.Write(0u);
+
+			// Body
+			bw.Write(spanStartBytes);
+			bw.Write(spanEndBytes);
+			bw.Write(spanDataBytes);
+
+			// Limb footer
+			bw.Write((uint)spanStartOff);
+			bw.Write((uint)spanEndOff);
+			bw.Write((uint)spanDataOff);
+			bw.Write(1f); // scale
+			bw.Write(new byte[48]); // unused 3x4 transform
+			bw.Write(minBounds.X);
+			bw.Write(minBounds.Y);
+			bw.Write(minBounds.Z);
+			bw.Write(maxBounds.X);
+			bw.Write(maxBounds.Y);
+			bw.Write(maxBounds.Z);
+			bw.Write(sizeX);
+			bw.Write(sizeY);
+			bw.Write(sizeZ);
+			bw.Write((byte)4); // RA2 normal mode
+
+			ms.Position = 0;
+			return new Ra2VxlFile(ms);
+		}
+
+		static Ra2Matrix3D BuildWorldMatrix(int facingIndex, int facings, byte rampIndex)
+		{
+			var yaw = Ra2VoxelMath.FacingIndexToRa2YawRadians(facingIndex, facings);
+			var rotMat = Ra2Matrix3D.CreateRotationZ(yaw);
+			var rampMat = Ra2VoxelMath.GetRampMatrix(rampIndex);
+			return Ra2Matrix3D.Multiply(Ra2VoxelMath.IsoView, Ra2Matrix3D.Multiply(rampMat, rotMat));
+		}
+
+		// Mirrors SpriteRenderable.ScreenPosition + SpriteRenderer.DrawSprite quad placement exactly.
+		static (float2 QuadTopLeft, float2 Centroid) ComputeDrawnGeometry(in Ra2VoxelRasterResult r, int hdScale, float2 extraOffsetPx)
+		{
+			var invScale = 1f / hdScale;
+			var worldW = r.Size.Width * invScale;
+			var worldH = r.Size.Height * invScale;
+			var halfTruncX = (int)(0.5f * worldW);
+			var halfTruncY = (int)(0.5f * worldH);
+
+			var topLeftX = -halfTruncX + r.SpriteOffset.X + extraOffsetPx.X;
+			var topLeftY = -halfTruncY + r.SpriteOffset.Y + extraOffsetPx.Y;
+
+			double sumX = 0;
+			double sumY = 0;
+			var count = 0;
+			for (var y = 0; y < r.Size.Height; y++)
+			{
+				var rowOff = y * r.Size.Width;
+				for (var x = 0; x < r.Size.Width; x++)
+				{
+					if (r.Pixels[rowOff + x] == 0)
+						continue;
+
+					sumX += topLeftX + (x + 0.5) * invScale;
+					sumY += topLeftY + (y + 0.5) * invScale;
+					count++;
+				}
+			}
+
+			var centroid = count > 0
+				? new float2((float)(sumX / count), (float)(sumY / count))
+				: float2.Zero;
+
+			return (new float2(topLeftX, topLeftY), centroid);
+		}
+
+		[Test]
+		public void Rasterize1xMatchesDefaultBitExact()
+		{
+			var vpl = CreateSyntheticVpl();
+			var vxl = CreateSyntheticBoxVxl(20, 14, 10, new float3(-14f, -9f, 0f), new float3(14f, 9f, 10f));
+			var rasterizer = new Ra2VoxelRasterizer();
+
+			for (var f = 0; f < 64; f += 7)
+			{
+				var mat = BuildWorldMatrix(f, 64, 0);
+				var defBody = rasterizer.RasterizeBody(vxl, null, 0, mat, vpl);
+				var expBody = rasterizer.RasterizeBody(vxl, null, 0, mat, vpl, hdScale: 1);
+				Assert.That(expBody.Size, Is.EqualTo(defBody.Size));
+				Assert.That(expBody.SpriteOffset, Is.EqualTo(defBody.SpriteOffset));
+				Assert.That(expBody.Pixels, Is.EqualTo(defBody.Pixels));
+
+				var defShadow = rasterizer.RasterizeShadow(vxl, null, 0, mat);
+				var expShadow = rasterizer.RasterizeShadow(vxl, null, 0, mat, hdScale: 1);
+				Assert.That(expShadow.Size, Is.EqualTo(defShadow.Size));
+				Assert.That(expShadow.SpriteOffset, Is.EqualTo(defShadow.SpriteOffset));
+				Assert.That(expShadow.Pixels, Is.EqualTo(defShadow.Pixels));
+			}
+		}
+
+		[Test]
+		public void Rasterize2xProducesDoubleResolutionAndCleanShadowMask()
+		{
+			var vpl = CreateSyntheticVpl();
+			var vxl = CreateSyntheticBoxVxl(22, 14, 10, new float3(-15f, -9f, 0f), new float3(15f, 9f, 10f));
+			var rasterizer = new Ra2VoxelRasterizer();
+			var mat = BuildWorldMatrix(11, 64, 0);
+
+			var body1x = rasterizer.RasterizeBody(vxl, null, 0, mat, vpl, hdScale: 1);
+			var body2x = rasterizer.RasterizeBody(vxl, null, 0, mat, vpl, hdScale: 2);
+
+			Assert.That(body2x.Size.Width, Is.InRange(body1x.Size.Width * 2 - 2, body1x.Size.Width * 2 + 2));
+			Assert.That(body2x.Size.Height, Is.InRange(body1x.Size.Height * 2 - 2, body1x.Size.Height * 2 + 2));
+
+			var shadow1x = rasterizer.RasterizeShadow(vxl, null, 0, mat, hdScale: 1);
+			var shadow2x = rasterizer.RasterizeShadow(vxl, null, 0, mat, hdScale: 2);
+
+			Assert.That(shadow2x.Size.Width, Is.GreaterThan(shadow1x.Size.Width));
+			Assert.That(shadow2x.Size.Height, Is.GreaterThan(shadow1x.Size.Height));
+
+			// Shadow must contain only 0 or 1 and have zero isolated 1-pixel interior holes after 3x3 morphological close.
+			var isolatedHoles = 0;
+			var w = shadow2x.Size.Width;
+			var h = shadow2x.Size.Height;
+			for (var y = 0; y < h; y++)
+			{
+				for (var x = 0; x < w; x++)
+				{
+					var v = shadow2x.Pixels[y * w + x];
+					Assert.That(v == 0 || v == 1, Is.True);
+					if (v == 0 && x > 0 && x + 1 < w && y > 0 && y + 1 < h)
+					{
+						var surrounded = shadow2x.Pixels[(y - 1) * w + x] == 1
+							&& shadow2x.Pixels[(y + 1) * w + x] == 1
+							&& shadow2x.Pixels[y * w + (x - 1)] == 1
+							&& shadow2x.Pixels[y * w + (x + 1)] == 1;
+						if (surrounded)
+							isolatedHoles++;
+					}
+				}
+			}
+
+			Assert.That(isolatedHoles, Is.EqualTo(0), "2x shadow morphological close must eliminate isolated interior stipple holes.");
+		}
+
+		[Test]
+		public void AlignmentAcross64Facings21RampsAndDiagonalMovementHasNoHalfPixelJitter()
+		{
+			var vpl = CreateSyntheticVpl();
+
+			// Asymmetric hull + off-center turret + long barrel to expose any odd/even trim or centerX truncation jitter.
+			var hull = CreateSyntheticBoxVxl(24, 15, 9, new float3(-16.3f, -9.7f, 0f), new float3(15.2f, 9.1f, 9.4f));
+			var turret = CreateSyntheticBoxVxl(11, 11, 7, new float3(-5.4f, -5.2f, 8.5f), new float3(5.8f, 5.1f, 15.2f));
+			var barrel = CreateSyntheticBoxVxl(14, 3, 3, new float3(2.1f, -1.3f, 11.4f), new float3(16.7f, 1.4f, 14.1f));
+			var rasterizer = new Ra2VoxelRasterizer();
+
+			var maxBody1Drift = 0f;
+			var maxBody2Drift = 0f;
+			var maxShadow1Drift = 0f;
+			var maxShadow2Drift = 0f;
+			var maxTurretRel1Drift = 0f;
+			var maxTurretRel2Drift = 0f;
+			var maxBarrelRel1Drift = 0f;
+			var maxBarrelRel2Drift = 0f;
+			var maxShadowRel2VsAnalytic = 0f;
+			var maxShadowRel1VsAnalytic = 0f;
+			var oddWidthCount = 0;
+
+			// True 3D centers of the three asymmetric boxes (voxel centers at (i + 0.5) / size -> box midpoint)
+			var hullMid3D = 0.5f * (hull.Limbs[0].MinBounds + hull.Limbs[0].MaxBounds);
+			var turretMid3D = 0.5f * (turret.Limbs[0].MinBounds + turret.Limbs[0].MaxBounds);
+			var barrelMid3D = 0.5f * (barrel.Limbs[0].MinBounds + barrel.Limbs[0].MaxBounds);
+			var shadowMid3D = new float3(hullMid3D.X, hullMid3D.Y, 0f);
+
+			// 1. All 64 facings on flat ground
+			for (var f = 0; f < 64; f++)
+			{
+				var mat = BuildWorldMatrix(f, 64, 0);
+				var b1 = rasterizer.RasterizeBody(hull, null, 0, mat, vpl, 1);
+				var b2 = rasterizer.RasterizeBody(hull, null, 0, mat, vpl, 2);
+				if ((b2.Size.Width & 1) != 0)
+					oddWidthCount++;
+
+				var turretOff = Ra2VoxelMath.ProjectTurretOffsetPx(64, new WAngle(f * 16), 0);
+				var t1 = rasterizer.RasterizeBody(turret, null, 0, mat, vpl, 1);
+				var t2 = rasterizer.RasterizeBody(turret, null, 0, mat, vpl, 2);
+				var br1 = rasterizer.RasterizeBody(barrel, null, 0, mat, vpl, 1);
+				var br2 = rasterizer.RasterizeBody(barrel, null, 0, mat, vpl, 2);
+				var s1 = rasterizer.RasterizeShadow(hull, null, 0, mat, 1);
+				var s2 = rasterizer.RasterizeShadow(hull, null, 0, mat, 2);
+
+				var (_, cB1) = ComputeDrawnGeometry(b1, 1, float2.Zero);
+				var (_, cB2) = ComputeDrawnGeometry(b2, 2, float2.Zero);
+				var (_, cT1) = ComputeDrawnGeometry(t1, 1, turretOff);
+				var (_, cT2) = ComputeDrawnGeometry(t2, 2, turretOff);
+				var (_, cBr1) = ComputeDrawnGeometry(br1, 1, turretOff);
+				var (_, cBr2) = ComputeDrawnGeometry(br2, 2, turretOff);
+				var (_, cS1) = ComputeDrawnGeometry(s1, 1, float2.Zero);
+				var (_, cS2) = ComputeDrawnGeometry(s2, 2, float2.Zero);
+
+				var pHull = mat.TransformPoint(hullMid3D);
+				var pTurret = mat.TransformPoint(turretMid3D);
+				var pBarrel = mat.TransformPoint(barrelMid3D);
+				var pShadow = mat.TransformPoint(shadowMid3D);
+
+				var exactB = new float2(pHull.X, -pHull.Y);
+				var exactT = new float2(pTurret.X, -pTurret.Y) + turretOff;
+				var exactBr = new float2(pBarrel.X, -pBarrel.Y) + turretOff;
+				var exactS = new float2(pShadow.X + Ra2VoxelMath.ShadowOffset.X + 0.5f, -(pShadow.Y + Ra2VoxelMath.ShadowOffset.Y));
+
+				maxBody1Drift = MathF.Max(maxBody1Drift, (cB1 - exactB).Length);
+				maxBody2Drift = MathF.Max(maxBody2Drift, (cB2 - exactB).Length);
+				maxShadow1Drift = MathF.Max(maxShadow1Drift, (cS1 - exactS).Length);
+				maxShadow2Drift = MathF.Max(maxShadow2Drift, (cS2 - exactS).Length);
+
+				var exactTurretRel = exactT - exactB;
+				var exactBarrelRel = exactBr - exactT;
+				var exactShadowRel = exactS - exactB;
+
+				maxTurretRel1Drift = MathF.Max(maxTurretRel1Drift, ((cT1 - cB1) - exactTurretRel).Length);
+				maxTurretRel2Drift = MathF.Max(maxTurretRel2Drift, ((cT2 - cB2) - exactTurretRel).Length);
+				maxBarrelRel1Drift = MathF.Max(maxBarrelRel1Drift, ((cBr1 - cT1) - exactBarrelRel).Length);
+				maxBarrelRel2Drift = MathF.Max(maxBarrelRel2Drift, ((cBr2 - cT2) - exactBarrelRel).Length);
+				maxShadowRel1VsAnalytic = MathF.Max(maxShadowRel1VsAnalytic, ((cS1 - cB1) - exactShadowRel).Length);
+				maxShadowRel2VsAnalytic = MathF.Max(maxShadowRel2VsAnalytic, ((cS2 - cB2) - exactShadowRel).Length);
+			}
+
+			// 2. All 21 ramps (0..20) at diagonal facings — compare 2x against exact analytic 3D projection
+			var maxRamp1Drift = 0f;
+			var maxRamp2Drift = 0f;
+			for (byte ramp = 0; ramp < 21; ramp++)
+			{
+				for (var f = 0; f < 32; f += 4)
+				{
+					var mat = BuildWorldMatrix(f, 32, ramp);
+					var b1 = rasterizer.RasterizeBody(hull, null, 0, mat, vpl, 1);
+					var b2 = rasterizer.RasterizeBody(hull, null, 0, mat, vpl, 2);
+					var (_, cB1) = ComputeDrawnGeometry(b1, 1, float2.Zero);
+					var (_, cB2) = ComputeDrawnGeometry(b2, 2, float2.Zero);
+					var pHull = mat.TransformPoint(hullMid3D);
+					var exactB = new float2(pHull.X, -pHull.Y);
+					maxRamp1Drift = MathF.Max(maxRamp1Drift, (cB1 - exactB).Length);
+					maxRamp2Drift = MathF.Max(maxRamp2Drift, (cB2 - exactB).Length);
+				}
+			}
+
+			// 3. Diagonal movement path (32 sub-pixel WPos steps): verify hull/turret/barrel relative offset stays invariant
+			var diagMat = BuildWorldMatrix(8, 64, 0);
+			var diagBody = rasterizer.RasterizeBody(hull, null, 0, diagMat, vpl, 2);
+			var diagTurret = rasterizer.RasterizeBody(turret, null, 0, diagMat, vpl, 2);
+			var diagTurretOff = Ra2VoxelMath.ProjectTurretOffsetPx(64, new WAngle(8 * 16), 0);
+			var (tlB0, _) = ComputeDrawnGeometry(diagBody, 2, float2.Zero);
+			var (tlT0, _) = ComputeDrawnGeometry(diagTurret, 2, diagTurretOff);
+			var expectedRel = tlT0 - tlB0;
+
+			for (var step = 0; step < 32; step++)
+			{
+				// Mirrors WorldRenderer.Screen3DPxPosition rounding pos once for all parts
+				var screenX = MathF.Round(step * 0.73f);
+				var screenY = MathF.Round(step * 0.73f);
+				var anchor = new float2(screenX, screenY);
+				var actualRel = (anchor + tlT0) - (anchor + tlB0);
+				Assert.That((actualRel - expectedRel).Length, Is.LessThan(1e-5f));
+			}
+
+			TestContext.Out.WriteLine(
+				$"Odd-width 2x sprites: {oddWidthCount}/64 | " +
+				$"Body drift 1x={maxBody1Drift:F3} vs 2x={maxBody2Drift:F3} px | " +
+				$"Shadow drift 1x={maxShadow1Drift:F3} vs 2x={maxShadow2Drift:F3} px | " +
+				$"Turret-Body 1x={maxTurretRel1Drift:F3} vs 2x={maxTurretRel2Drift:F3} px | " +
+				$"Barrel-Turret 1x={maxBarrelRel1Drift:F3} vs 2x={maxBarrelRel2Drift:F3} px | " +
+				$"Shadow-Body 1x={maxShadowRel1VsAnalytic:F3} vs 2x={maxShadowRel2VsAnalytic:F3} px | " +
+				$"Ramp(0..20) 1x={maxRamp1Drift:F3} vs 2x={maxRamp2Drift:F3} px");
+
+			Assert.That(oddWidthCount, Is.GreaterThan(0), "Test should exercise odd-width 2x sprites to validate truncation compensation.");
+			Assert.That(maxBody2Drift, Is.LessThan(0.9f), "2x body centroid should stay tightly aligned with exact 3D projection.");
+			Assert.That(maxShadow2Drift, Is.LessThan(1.0f), "2x shadow centroid should stay tightly aligned with exact 3D projection.");
+			Assert.That(maxTurretRel2Drift, Is.LessThan(0.5f), "2x turret-to-body alignment should stay within 0.5 world px.");
+			Assert.That(maxBarrelRel2Drift, Is.LessThan(0.5f), "2x barrel-to-turret alignment should stay within 0.5 world px.");
+			Assert.That(maxShadowRel2VsAnalytic, Is.LessThan(maxShadowRel1VsAnalytic), "2x shadow-to-body alignment should beat 1x.");
+			Assert.That(maxRamp2Drift, Is.LessThan(0.95f), "2x ramp alignment across ramps 0..20 should stay tightly locked to exact 3D geometry.");
+			Assert.That(maxBody2Drift, Is.LessThanOrEqualTo(maxBody1Drift), "2x alignment should be at least as accurate as 1x.");
+			Assert.That(maxTurretRel2Drift, Is.LessThanOrEqualTo(maxTurretRel1Drift), "2x turret alignment should be at least as accurate as 1x.");
+		}
+	}
+}

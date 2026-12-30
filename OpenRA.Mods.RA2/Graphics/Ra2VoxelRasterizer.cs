@@ -86,6 +86,8 @@ namespace OpenRA.Mods.RA2.Graphics
 
 		int canvasDim = DefaultCanvasDim;
 		byte[] canvas = new byte[DefaultCanvasDim * DefaultCanvasDim];
+		byte[] hdCanvas = Array.Empty<byte>();
+		byte[] morphScratch = Array.Empty<byte>();
 		readonly byte[] lightTable = new byte[256];
 		readonly uint[] zStepTable = new uint[257];
 		readonly int[] zStepX = new int[257];
@@ -103,6 +105,15 @@ namespace OpenRA.Mods.RA2.Graphics
 				canvasDim = target;
 				canvas = new byte[canvasDim * canvasDim];
 			}
+		}
+
+		void EnsureHdBuffers(int requiredPixels, bool needMorphScratch)
+		{
+			if (hdCanvas.Length < requiredPixels)
+				hdCanvas = new byte[requiredPixels];
+
+			if (needMorphScratch && morphScratch.Length < requiredPixels)
+				morphScratch = new byte[requiredPixels];
 		}
 
 		// Exact RA2 Blinn-Phong + Schlick specular lighting table
@@ -158,8 +169,9 @@ namespace OpenRA.Mods.RA2.Graphics
 			lightTable[255] = 16;
 		}
 
-		public Ra2VoxelRasterResult RasterizeBody(Ra2VxlFile vxl, Ra2HvaFile hva, int frame, in Ra2Matrix3D worldMat, Ra2VplFile vpl)
+		public Ra2VoxelRasterResult RasterizeBody(Ra2VxlFile vxl, Ra2HvaFile hva, int frame, in Ra2Matrix3D worldMat, Ra2VplFile vpl, int hdScale = 1)
 		{
+			var scale = hdScale > 1 ? 2 : 1;
 			var limbCount = vxl.Limbs.Length;
 			if (limbCount == 0)
 				return new Ra2VoxelRasterResult(Array.Empty<byte>(), new Size(0, 0), float3.Zero, 0, 0);
@@ -249,12 +261,61 @@ namespace OpenRA.Mods.RA2.Graphics
 			if (w <= 0 || h <= 0)
 				return new Ra2VoxelRasterResult(Array.Empty<byte>(), new Size(0, 0), float3.Zero, 0, 0);
 
+			var vplTable = vpl.Table;
+			var lastNormalMode = (byte)255;
+
+			if (scale == 1)
+			{
+				RasterizeBodyPass(limbCount, worldMat, vplTable, ref lastNormalMode, srcX, srcY, w, h, dim, halfDim, useFast256, centerX, centerY, 0, 0);
+				return ExtractSprite(srcX, srcY, w, h, centerX, centerY);
+			}
+
+			var hdW = w * scale;
+			var hdH = h * scale;
+			EnsureHdBuffers(hdW * hdH, false);
+
+			for (var gy = 0; gy < scale; gy++)
+			{
+				var subDy = -(gy * 256 / scale);
+				for (var gx = 0; gx < scale; gx++)
+				{
+					var subDx = -(gx * 256 / scale);
+					RasterizeBodyPass(limbCount, worldMat, vplTable, ref lastNormalMode, srcX, srcY, w, h, dim, halfDim, useFast256, centerX, centerY, subDx, subDy);
+
+					for (var y = 0; y < h; y++)
+					{
+						var srcRow = (srcY + y) * dim + srcX;
+						var dstRow = (y * scale + gy) * hdW + gx;
+						for (var x = 0; x < w; x++)
+							hdCanvas[dstRow + x * scale] = canvas[srcRow + x];
+					}
+				}
+			}
+
+			return ExtractHdSprite(hdW, hdH, scale, srcX, srcY, halfDim, centerX, centerY);
+		}
+
+		void RasterizeBodyPass(
+			int limbCount,
+			in Ra2Matrix3D worldMat,
+			byte[] vplTable,
+			ref byte lastNormalMode,
+			int srcX,
+			int srcY,
+			int w,
+			int h,
+			int dim,
+			int halfDim,
+			bool useFast256,
+			float centerX,
+			float centerY,
+			int subDx,
+			int subDy)
+		{
 			// Clear only the dirty bounding box in the scratch canvas
 			for (var row = srcY; row < srcY + h; row++)
 				Array.Clear(canvas, row * dim + srcX, w);
 
-			var vplTable = vpl.Table;
-			var lastNormalMode = (byte)255;
 			Span<byte> colColors = stackalloc byte[256];
 			Span<byte> colNorms = stackalloc byte[256];
 			Span<byte> colZs = stackalloc byte[256];
@@ -283,8 +344,8 @@ namespace OpenRA.Mods.RA2.Graphics
 				var sy = (int)limb.SizeY;
 				var sz = (int)limb.SizeZ;
 
-				var fx0 = (int)((p0.X + halfDim - centerX) * 256f);
-				var fy0 = (int)((p0.Y + halfDim - centerY) * 256f);
+				var fx0 = (int)((p0.X + halfDim - centerX) * 256f) + subDx;
+				var fy0 = (int)((p0.Y + halfDim - centerY) * 256f) + subDy;
 
 				var dxX = (int)(((pxEnd.X - p0.X) / sx) * 256f);
 				var dxY = (int)(((pxEnd.Y - p0.Y) / sx) * 256f);
@@ -555,15 +616,14 @@ namespace OpenRA.Mods.RA2.Graphics
 					}
 				}
 			}
-
-			return ExtractSprite(srcX, srcY, w, h, centerX, centerY);
 		}
 
 		// Exact RA2 shadow rasterizer
 		// Projects each limb's non-empty (x, y) footprint onto the ramp plane (z = 0 in unit/ramp space)
 		// and plots index 1 (OpenRA ShadowIndex) 2 pixels wide.
-		public Ra2VoxelRasterResult RasterizeShadow(Ra2VxlFile vxl, Ra2HvaFile hva, int frame, in Ra2Matrix3D worldMat)
+		public Ra2VoxelRasterResult RasterizeShadow(Ra2VxlFile vxl, Ra2HvaFile hva, int frame, in Ra2Matrix3D worldMat, int hdScale = 1)
 		{
+			var scale = hdScale > 1 ? 2 : 1;
 			var limbCount = vxl.Limbs.Length;
 			if (limbCount == 0)
 				return new Ra2VoxelRasterResult(Array.Empty<byte>(), new Size(0, 0), float3.Zero, 0, 0);
@@ -628,6 +688,51 @@ namespace OpenRA.Mods.RA2.Graphics
 			if (w <= 0 || h <= 0)
 				return new Ra2VoxelRasterResult(Array.Empty<byte>(), new Size(0, 0), float3.Zero, 0, 0);
 
+			if (scale == 1)
+			{
+				RasterizeShadowPass(limbCount, srcX, srcY, w, h, dim, halfDim, centerX, centerY, 0, 0);
+				return ExtractSprite(srcX, srcY, w, h, centerX, centerY);
+			}
+
+			var hdW = w * scale;
+			var hdH = h * scale;
+			EnsureHdBuffers(hdW * hdH, true);
+
+			for (var gy = 0; gy < scale; gy++)
+			{
+				var subDy = -(gy * 256 / scale);
+				for (var gx = 0; gx < scale; gx++)
+				{
+					var subDx = -(gx * 256 / scale);
+					RasterizeShadowPass(limbCount, srcX, srcY, w, h, dim, halfDim, centerX, centerY, subDx, subDy);
+
+					for (var y = 0; y < h; y++)
+					{
+						var srcRow = (srcY + y) * dim + srcX;
+						var dstRow = (y * scale + gy) * hdW + gx;
+						for (var x = 0; x < w; x++)
+							hdCanvas[dstRow + x * scale] = canvas[srcRow + x];
+					}
+				}
+			}
+
+			CloseShadowMask3x3(hdCanvas, morphScratch, hdW, hdH);
+			return ExtractHdSprite(hdW, hdH, scale, srcX, srcY, halfDim, centerX, centerY);
+		}
+
+		void RasterizeShadowPass(
+			int limbCount,
+			int srcX,
+			int srcY,
+			int w,
+			int h,
+			int dim,
+			int halfDim,
+			float centerX,
+			float centerY,
+			int subDx,
+			int subDy)
+		{
 			for (var row = srcY; row < srcY + h; row++)
 				Array.Clear(canvas, row * dim + srcX, w);
 
@@ -644,8 +749,8 @@ namespace OpenRA.Mods.RA2.Graphics
 				var pX = pts[1]; // (maxX, minY)
 				var pY = pts[3]; // (minX, maxY)
 
-				var fx0 = (int)((p0.X + halfDim - centerX) * 256f);
-				var fy0 = (int)((p0.Y + halfDim - centerY) * 256f);
+				var fx0 = (int)((p0.X + halfDim - centerX) * 256f) + subDx;
+				var fy0 = (int)((p0.Y + halfDim - centerY) * 256f) + subDy;
 				var dxX = (int)(((pX.X - p0.X) / sx) * 256f);
 				var dxY = (int)(((pX.Y - p0.Y) / sx) * 256f);
 				var dyX = (int)(((pY.X - p0.X) / sy) * 256f);
@@ -684,8 +789,112 @@ namespace OpenRA.Mods.RA2.Graphics
 					rowY += dyY;
 				}
 			}
+		}
 
-			return ExtractSprite(srcX, srcY, w, h, centerX, centerY);
+		// 3x3 morphological close (dilate then erode) to eliminate diagonal/stipple holes in interleaved HD shadows
+		// while preserving crisp 2x outer silhouettes.
+		static void CloseShadowMask3x3(byte[] mask, byte[] temp, int w, int h)
+		{
+			for (var y = 0; y < h; y++)
+			{
+				var y0 = y > 0 ? y - 1 : 0;
+				var y1 = y + 1 < h ? y + 1 : h - 1;
+				var rowOut = y * w;
+				for (var x = 0; x < w; x++)
+				{
+					var x0 = x > 0 ? x - 1 : 0;
+					var x1 = x + 1 < w ? x + 1 : w - 1;
+					byte any = 0;
+					for (var yy = y0; yy <= y1 && any == 0; yy++)
+					{
+						var r = yy * w;
+						for (var xx = x0; xx <= x1; xx++)
+						{
+							if (mask[r + xx] != 0)
+							{
+								any = 1;
+								break;
+							}
+						}
+					}
+
+					temp[rowOut + x] = any;
+				}
+			}
+
+			for (var y = 0; y < h; y++)
+			{
+				var rowOut = y * w;
+				var interiorY = y > 0 && y + 1 < h;
+				for (var x = 0; x < w; x++)
+				{
+					if (!interiorY || x == 0 || x + 1 >= w)
+					{
+						mask[rowOut + x] = 0;
+						continue;
+					}
+
+					var all = temp[(y - 1) * w + (x - 1)] != 0
+						&& temp[(y - 1) * w + x] != 0
+						&& temp[(y - 1) * w + (x + 1)] != 0
+						&& temp[rowOut + (x - 1)] != 0
+						&& temp[rowOut + x] != 0
+						&& temp[rowOut + (x + 1)] != 0
+						&& temp[(y + 1) * w + (x - 1)] != 0
+						&& temp[(y + 1) * w + x] != 0
+						&& temp[(y + 1) * w + (x + 1)] != 0;
+
+					mask[rowOut + x] = all ? (byte)1 : (byte)0;
+				}
+			}
+		}
+
+		Ra2VoxelRasterResult ExtractHdSprite(int hdW, int hdH, int scale, int srcX, int srcY, int halfDim, float centerX, float centerY)
+		{
+			var minX = hdW;
+			var minY = hdH;
+			var maxX = -1;
+			var maxY = -1;
+
+			for (var y = 0; y < hdH; y++)
+			{
+				var rowOff = y * hdW;
+				for (var x = 0; x < hdW; x++)
+				{
+					if (hdCanvas[rowOff + x] == 0)
+						continue;
+
+					if (x < minX) minX = x;
+					if (x > maxX) maxX = x;
+					if (y < minY) minY = y;
+					if (y > maxY) maxY = y;
+				}
+			}
+
+			if (maxX < minX || maxY < minY)
+				return new Ra2VoxelRasterResult(Array.Empty<byte>(), new Size(0, 0), float3.Zero, 0, 0);
+
+			var trimW = maxX - minX + 1;
+			var trimH = maxY - minY + 1;
+			var pixels = new byte[trimW * trimH];
+			for (var y = 0; y < trimH; y++)
+				Buffer.BlockCopy(hdCanvas, (minY + y) * hdW + minX, pixels, y * trimW, trimW);
+
+			// Exact fractional origin in 1x world pixels:
+			// Sub-pixel interleaving with -(gx * 256 / scale) shifts the mean pixel center by -(scale - 1) / (2 * scale),
+			// so adding +(scale - 1) / (2 * scale) aligns the 2x centroid to the exact 1x world projection.
+			var invScale = 1f / scale;
+			var subpixelCenterBias = (scale - 1) * 0.5f * invScale;
+			var worldTopLeftX = (srcX - halfDim) + centerX + subpixelCenterBias + minX * invScale;
+			var worldTopLeftY = (srcY - halfDim) + centerY + subpixelCenterBias + minY * invScale;
+
+			// Compensate for SpriteRenderable.ScreenPosition truncating (0.5f * sprite.Size) to int
+			// so odd-width/height 2x sprites never jitter by 0.5 world px across facings.
+			var halfTruncX = (int)(0.5f * (trimW * invScale));
+			var halfTruncY = (int)(0.5f * (trimH * invScale));
+			var spriteOffset = new float3(worldTopLeftX + halfTruncX, worldTopLeftY + halfTruncY, 0f);
+
+			return new Ra2VoxelRasterResult(pixels, new Size(trimW, trimH), spriteOffset, (int)MathF.Floor(worldTopLeftX), (int)MathF.Floor(worldTopLeftY));
 		}
 
 		Ra2VoxelRasterResult ExtractSprite(int srcX, int srcY, int w, int h, float centerX, float centerY)
