@@ -78,9 +78,10 @@ namespace OpenRA.Graphics
 				dirty = false;
 				firstDirtyRow = int.MaxValue;
 				endDirtyRow = 0;
-				if (releaseBufferOnCommit)
-					data = null;
 			}
+
+			if (data != null && releaseBufferOnCommit && !dirty && firstDirtyRow >= endDirtyRow)
+				data = null;
 
 			return texture;
 		}
@@ -155,7 +156,8 @@ namespace OpenRA.Graphics
 		{
 			if (!Buffered)
 				return;
-			dirty = true;
+			if (texture == null)
+				dirty = true;
 			releaseBufferOnCommit = true;
 
 			// Commit data from the buffer to the texture, allowing the buffer to be released and reclaimed by GC.

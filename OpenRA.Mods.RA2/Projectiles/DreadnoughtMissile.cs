@@ -330,7 +330,7 @@ namespace OpenRA.Mods.RA2.Projectiles
 
 			// Clear Dreadnought hull GPU DepthOffset (~33-45px in WithRa2VoxelUnit) so launching missiles never draw under the ship.
 			var liftedSprite = new Sprite(sprite.Sheet, sprite.Bounds, sprite.ZRamp,
-				sprite.Offset + new float3(0f, 0f, 64f), sprite.Channel, sprite.BlendMode);
+				sprite.Offset + new float3(0f, 0f, 64f), sprite.Channel, sprite.BlendMode, sprite.Scale);
 			var palette = wr.Palette("player" + args.SourceActor.Owner.InternalName);
 			yield return new SpriteRenderable(liftedSprite, worldPos, WVec.Zero, 1024, palette, 1f, 1f, float3.Ones, TintModifiers.None, false);
 		}

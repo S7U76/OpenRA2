@@ -623,13 +623,13 @@ namespace OpenRA.Mods.RA2.Traits
 				return SpriteRenderable.None;
 
 			var bodyRenderable = new SpriteRenderable(
-				new Sprite(bodySprite.Sheet, bodySprite.Bounds, bodySprite.ZRamp, bodySprite.Offset + new float3(0f, 0f, 32f), bodySprite.Channel, bodySprite.BlendMode),
+				new Sprite(bodySprite.Sheet, bodySprite.Bounds, bodySprite.ZRamp, bodySprite.Offset + new float3(0f, 0f, 32f), bodySprite.Channel, bodySprite.BlendMode, bodySprite.Scale),
 				pos, WVec.Zero, 0, cachedVoxelPalette, 1f, 1f, float3.Ones, TintModifiers.None, false);
 
 			if (shadowSprite != null && !shadowSprite.Bounds.IsEmpty)
 			{
 				var shadowRenderable = new SpriteRenderable(
-					new Sprite(shadowSprite.Sheet, shadowSprite.Bounds, shadowSprite.ZRamp, shadowSprite.Offset + new float3(0f, 0f, 31.5f), shadowSprite.Channel, shadowSprite.BlendMode),
+					new Sprite(shadowSprite.Sheet, shadowSprite.Bounds, shadowSprite.ZRamp, shadowSprite.Offset + new float3(0f, 0f, 31.5f), shadowSprite.Channel, shadowSprite.BlendMode, shadowSprite.Scale),
 					groundPos, WVec.Zero, -4, cachedVoxelPalette, 1f, 1f, float3.Ones, TintModifiers.IgnoreWorldTint, false);
 				return new IRenderable[] { shadowRenderable, bodyRenderable };
 			}

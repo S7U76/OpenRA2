@@ -227,7 +227,8 @@ namespace OpenRA.Mods.RA2.Traits
 			WAngle pitch = default,
 			WAngle roll = default,
 			float3 pitchPivot = default,
-			bool ignoreHva = false)
+			bool ignoreHva = false,
+			bool allowHd = true)
 		{
 			if (disposed || string.IsNullOrEmpty(modelName))
 				return null;
@@ -281,7 +282,7 @@ namespace OpenRA.Mods.RA2.Traits
 				? rasterizer.RasterizeShadow(loaded.Vxl, hva, normalizedFrame, worldMat)
 				: rasterizer.RasterizeBody(loaded.Vxl, hva, normalizedFrame, worldMat, vpl);
 
-			var sprite = sheetBuilder.Add(result.Pixels, SpriteFrameType.Indexed8, result.Size, 0f, result.SpriteOffset);
+			var sprite = sheetBuilder.AddRowCommitted(result.Pixels, SpriteFrameType.Indexed8, result.Size, 0f, result.SpriteOffset);
 			spriteCache[key] = sprite;
 			return sprite;
 		}

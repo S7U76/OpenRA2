@@ -10,7 +10,10 @@
 #endregion
 
 using NUnit.Framework;
+using OpenRA.FileFormats;
+using OpenRA.Graphics;
 using OpenRA.Mods.RA2.Traits.Render;
+using OpenRA.Primitives;
 
 namespace OpenRA.Test
 {
@@ -70,6 +73,44 @@ namespace OpenRA.Test
 			// then clears Offset.Z = 56 cleanly once above the glass wall rim (height = 1600).
 			Assert.That(WithRa2VoxelUnit.ResolveAirborneDepthOffset(24.5f, 0), Is.LessThan(56f));
 			Assert.That(WithRa2VoxelUnit.ResolveAirborneDepthOffset(24.5f, 1600), Is.GreaterThan(56f));
+		}
+
+		[Test]
+		public void SpriteScaleIsPreservedAcrossSheetBuilderSecondaryDataAndWithOffset()
+		{
+			using var sheet = new Sheet(SheetType.Indexed, new Size(256, 256));
+			using var builder = new SheetBuilder(SheetType.Indexed, 256);
+
+			var pixels1x = new byte[32 * 24];
+			var pixels2x = new byte[64 * 48];
+			var offset = new float3(3f, -2f, 0f);
+
+			var sprite1x = builder.AddRowCommitted(pixels1x, SpriteFrameType.Indexed8, new Size(32, 24), 0f, offset, 1f);
+			var sprite2x = builder.AddRowCommitted(pixels2x, SpriteFrameType.Indexed8, new Size(64, 48), 0f, offset, 0.5f);
+
+			Assert.That(sprite1x.Scale, Is.EqualTo(1f));
+			Assert.That(sprite2x.Scale, Is.EqualTo(0.5f));
+			Assert.That(sprite2x.Bounds.Width, Is.EqualTo(64));
+			Assert.That(sprite2x.Bounds.Height, Is.EqualTo(48));
+			Assert.That(sprite2x.Size, Is.EqualTo(sprite1x.Size));
+
+			var shifted2x = WithRa2VoxelUnit.WithOffset(sprite2x, new float2(4f, -3f), 16f);
+			Assert.That(shifted2x.Scale, Is.EqualTo(0.5f));
+			Assert.That(shifted2x.Size, Is.EqualTo(sprite1x.Size));
+			Assert.That(shifted2x.Offset, Is.EqualTo(offset + new float3(4f, -3f, 16f)));
+
+			var bodyBottom1x = sprite1x.Offset.Y + 0.5f * sprite1x.Size.Y;
+			var bodyBottom2x = sprite2x.Offset.Y + 0.5f * sprite2x.Size.Y;
+			Assert.That(WithRa2VoxelUnit.ResolveDepthOffset(16f, bodyBottom2x),
+				Is.EqualTo(WithRa2VoxelUnit.ResolveDepthOffset(16f, bodyBottom1x)));
+
+			var secondary = new SpriteWithSecondaryData(sprite2x, sheet, new Rectangle(0, 0, 64, 48), TextureChannel.Green);
+			Assert.That(secondary.Scale, Is.EqualTo(0.5f));
+			Assert.That(secondary.Size, Is.EqualTo(sprite1x.Size));
+
+			var added2x = builder.Add(pixels2x, SpriteFrameType.Indexed8, new Size(64, 48), 0f, offset, 0.5f);
+			Assert.That(added2x.Scale, Is.EqualTo(0.5f));
+			Assert.That(added2x.Size, Is.EqualTo(sprite1x.Size));
 		}
 	}
 }

@@ -172,7 +172,8 @@ namespace OpenRA.Mods.RA2.Traits.Render
 		IEnumerable<IRenderable> IActorPreview.Render(WorldRenderer wr, WPos pos)
 		{
 			return WithRa2VoxelUnit.BuildRenderables(
-				rendererWorld, info, bodyName, info.Turret, 0, pos, pos, 0, bodyFacing, turretFacing, 0, WAngle.Zero, WAngle.Zero, palette);
+				rendererWorld, info, bodyName, info.Turret, 0, pos, pos, 0, bodyFacing, turretFacing, 0, WAngle.Zero, WAngle.Zero, palette,
+				allowHd: false);
 		}
 
 		static int2 CenteredUiPos(int2 pos, Sprite sprite, float2 offsetPx, float scale)
@@ -187,7 +188,7 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			var visualOffset = info.VisualOffset;
 			var body = string.IsNullOrEmpty(bodyName)
 				? null
-				: rendererWorld.GetSprite(bodyName, 0, bodyFacing, info.Facings, 0, false);
+				: rendererWorld.GetSprite(bodyName, 0, bodyFacing, info.Facings, 0, false, allowHd: false);
 			if (body != null && !body.Bounds.IsEmpty)
 				yield return new UISpriteRenderable(body, WPos.Zero, CenteredUiPos(pos, body, visualOffset, scale), info.ZOffset, palette, scale);
 
@@ -198,10 +199,10 @@ namespace OpenRA.Mods.RA2.Traits.Render
 					+ Ra2VoxelMath.ProjectTurretOffsetPx(info.TurretPivotOffset, turretFacing, 0);
 				var barrelOver = Ra2VoxelMath.DrawBarrelOverTurret(turretFacing);
 				var turretSprite = !string.IsNullOrEmpty(info.Turret)
-					? rendererWorld.GetSprite(info.Turret, 0, turretFacing, info.Facings, 0, false)
+					? rendererWorld.GetSprite(info.Turret, 0, turretFacing, info.Facings, 0, false, allowHd: false)
 					: null;
 				var barrelSprite = !string.IsNullOrEmpty(info.Barrel)
-					? rendererWorld.GetSprite(info.Barrel, 0, turretFacing, info.Facings, 0, false)
+					? rendererWorld.GetSprite(info.Barrel, 0, turretFacing, info.Facings, 0, false, allowHd: false)
 					: null;
 
 				if (barrelOver)
@@ -226,7 +227,7 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			var visualOffset = info.VisualOffset;
 			var body = string.IsNullOrEmpty(bodyName)
 				? null
-				: rendererWorld.GetSprite(bodyName, 0, bodyFacing, info.Facings, 0, false);
+				: rendererWorld.GetSprite(bodyName, 0, bodyFacing, info.Facings, 0, false, allowHd: false);
 			if (body != null && !body.Bounds.IsEmpty)
 				yield return SpriteScreenBounds(wr, pos, body, visualOffset);
 
@@ -237,14 +238,14 @@ namespace OpenRA.Mods.RA2.Traits.Render
 					+ Ra2VoxelMath.ProjectTurretOffsetPx(info.TurretPivotOffset, turretFacing, 0);
 				if (!string.IsNullOrEmpty(info.Turret))
 				{
-					var turretSprite = rendererWorld.GetSprite(info.Turret, 0, turretFacing, info.Facings, 0, false);
+					var turretSprite = rendererWorld.GetSprite(info.Turret, 0, turretFacing, info.Facings, 0, false, allowHd: false);
 					if (turretSprite != null && !turretSprite.Bounds.IsEmpty)
 						yield return SpriteScreenBounds(wr, pos, turretSprite, turretOffsetPx);
 				}
 
 				if (!string.IsNullOrEmpty(info.Barrel))
 				{
-					var barrelSprite = rendererWorld.GetSprite(info.Barrel, 0, turretFacing, info.Facings, 0, false);
+					var barrelSprite = rendererWorld.GetSprite(info.Barrel, 0, turretFacing, info.Facings, 0, false, allowHd: false);
 					if (barrelSprite != null && !barrelSprite.Bounds.IsEmpty)
 						yield return SpriteScreenBounds(wr, pos, barrelSprite, turretOffsetPx);
 				}
@@ -565,12 +566,12 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			return new Rectangle((int)screenPos.X, (int)screenPos.Y, (int)sprite.Size.X, (int)sprite.Size.Y);
 		}
 
-		static Sprite WithOffset(Sprite sprite, float2 offsetPx, float depthOffset)
+		public static Sprite WithOffset(Sprite sprite, float2 offsetPx, float depthOffset)
 		{
 			if (offsetPx.X == 0f && offsetPx.Y == 0f && depthOffset == 0f)
 				return sprite;
 
-			return new Sprite(sprite.Sheet, sprite.Bounds, sprite.ZRamp, sprite.Offset + new float3(offsetPx, depthOffset), sprite.Channel, sprite.BlendMode);
+			return new Sprite(sprite.Sheet, sprite.Bounds, sprite.ZRamp, sprite.Offset + new float3(offsetPx, depthOffset), sprite.Channel, sprite.BlendMode, sprite.Scale);
 		}
 
 		public static float ResolveDepthOffset(float baseDepthOffset, float bodyBottomY)
@@ -601,13 +602,14 @@ namespace OpenRA.Mods.RA2.Traits.Render
 			WAngle roll,
 			PaletteReference palette,
 			int turretFrame = 0,
-			WAngle? turretPitchOverride = null)
+			WAngle? turretPitchOverride = null,
+			bool allowHd = true)
 		{
 			var facings = rampIndex == 0 ? info.Facings : info.RampFacings;
 			var visualOffset = info.VisualOffset;
 			var bodySprite = string.IsNullOrEmpty(bodyName)
 				? null
-				: rendererWorld.GetSprite(bodyName, frame, bodyFacing, facings, rampIndex, false, pitch, roll);
+				: rendererWorld.GetSprite(bodyName, frame, bodyFacing, facings, rampIndex, false, pitch, roll, allowHd: allowHd);
 			var bodyBottomY = bodySprite != null && !bodySprite.Bounds.IsEmpty
 				? bodySprite.Offset.Y + 0.5f * bodySprite.Size.Y
 				: 0f;
@@ -616,7 +618,7 @@ namespace OpenRA.Mods.RA2.Traits.Render
 
 			if (info.ShowShadow && !string.IsNullOrEmpty(bodyName))
 			{
-				var shadowSprite = rendererWorld.GetSprite(bodyName, frame, bodyFacing, facings, rampIndex, true, pitch, roll);
+				var shadowSprite = rendererWorld.GetSprite(bodyName, frame, bodyFacing, facings, rampIndex, true, pitch, roll, allowHd: allowHd);
 				if (shadowSprite != null && !shadowSprite.Bounds.IsEmpty)
 				{
 					shadowSprite = WithOffset(shadowSprite, visualOffset, groundDepth - 0.5f);
@@ -646,10 +648,10 @@ namespace OpenRA.Mods.RA2.Traits.Render
 
 			var effectiveTurretPitch = turretPitchOverride ?? pitch;
 			var turretSprite = hasTurret
-				? rendererWorld.GetSprite(turretName, turretFrame, turretFacing, facings, rampIndex, false, effectiveTurretPitch, roll, info.TurretPitchPivot)
+				? rendererWorld.GetSprite(turretName, turretFrame, turretFacing, facings, rampIndex, false, effectiveTurretPitch, roll, info.TurretPitchPivot, allowHd: allowHd)
 				: null;
 			var barrelSprite = hasBarrel
-				? rendererWorld.GetSprite(info.Barrel, turretFrame, turretFacing, facings, rampIndex, false, effectiveTurretPitch, roll, info.TurretPitchPivot)
+				? rendererWorld.GetSprite(info.Barrel, turretFrame, turretFacing, facings, rampIndex, false, effectiveTurretPitch, roll, info.TurretPitchPivot, allowHd: allowHd)
 				: null;
 
 			if (barrelOverTurret)

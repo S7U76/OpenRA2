@@ -22,6 +22,7 @@ namespace OpenRA.Graphics
 		public readonly BlendMode BlendMode;
 		public readonly TextureChannel Channel;
 		public readonly float ZRamp;
+		public readonly float Scale;
 		public readonly float3 Size;
 		public readonly float3 Offset;
 		public readonly float Top, Left, Bottom, Right;
@@ -36,6 +37,7 @@ namespace OpenRA.Graphics
 			ContentBounds = contentBounds ?? new Rectangle(0, 0, bounds.Width, bounds.Height);
 			Offset = offset;
 			ZRamp = zRamp;
+			Scale = scale;
 			Channel = channel;
 			Size = scale * new float3(bounds.Size.Width, bounds.Size.Height, bounds.Size.Height * zRamp);
 			BlendMode = blendMode;
@@ -63,7 +65,7 @@ namespace OpenRA.Graphics
 		public readonly float SecondaryTop, SecondaryLeft, SecondaryBottom, SecondaryRight;
 
 		public SpriteWithSecondaryData(Sprite s, Sheet secondarySheet, Rectangle secondaryBounds, TextureChannel secondaryChannel)
-			: base(s.Sheet, s.Bounds, s.ZRamp, s.Offset, s.Channel, s.BlendMode, contentBounds: s.ContentBounds)
+			: base(s.Sheet, s.Bounds, s.ZRamp, s.Offset, s.Channel, s.BlendMode, s.Scale, contentBounds: s.ContentBounds)
 		{
 			SecondarySheet = secondarySheet;
 			SecondaryBounds = secondaryBounds;
