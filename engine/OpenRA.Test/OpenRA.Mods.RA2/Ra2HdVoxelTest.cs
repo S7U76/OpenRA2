@@ -540,5 +540,129 @@ namespace OpenRA.Test
 				}
 			}
 		}
+
+		[Test]
+		public void OptimizedCloseShadowMask3x3IsBitExactWithReference2DClose()
+		{
+			static void ReferenceCloseShadowMask3x3(byte[] mask, byte[] temp, int w, int h)
+			{
+				for (var y = 0; y < h; y++)
+				{
+					var y0 = y > 0 ? y - 1 : 0;
+					var y1 = y + 1 < h ? y + 1 : h - 1;
+					var rowOut = y * w;
+					for (var x = 0; x < w; x++)
+					{
+						var x0 = x > 0 ? x - 1 : 0;
+						var x1 = x + 1 < w ? x + 1 : w - 1;
+						byte any = 0;
+						for (var yy = y0; yy <= y1 && any == 0; yy++)
+						{
+							var r = yy * w;
+							for (var xx = x0; xx <= x1; xx++)
+							{
+								if (mask[r + xx] != 0)
+								{
+									any = 1;
+									break;
+								}
+							}
+						}
+
+						temp[rowOut + x] = any;
+					}
+				}
+
+				for (var y = 0; y < h; y++)
+				{
+					var rowOut = y * w;
+					var interiorY = y > 0 && y + 1 < h;
+					for (var x = 0; x < w; x++)
+					{
+						if (!interiorY || x == 0 || x + 1 >= w)
+						{
+							mask[rowOut + x] = 0;
+							continue;
+						}
+
+						var all = temp[(y - 1) * w + (x - 1)] != 0
+							&& temp[(y - 1) * w + x] != 0
+							&& temp[(y - 1) * w + (x + 1)] != 0
+							&& temp[rowOut + (x - 1)] != 0
+							&& temp[rowOut + x] != 0
+							&& temp[rowOut + (x + 1)] != 0
+							&& temp[(y + 1) * w + (x - 1)] != 0
+							&& temp[(y + 1) * w + x] != 0
+							&& temp[(y + 1) * w + (x + 1)] != 0;
+
+						mask[rowOut + x] = all ? (byte)1 : (byte)0;
+					}
+				}
+			}
+
+			var rng = new Random(424242);
+			var testShapes = new[]
+			{
+				(W: 1, H: 1), (W: 2, H: 2), (W: 3, H: 3), (W: 4, H: 3), (W: 3, H: 4),
+				(W: 7, H: 5), (W: 16, H: 16), (W: 64, H: 48), (W: 127, H: 93)
+			};
+
+			// Test empty, full, edge-touching, sparse, stipple, and random masks (with dirty temp buffers!)
+			foreach (var (w, h) in testShapes)
+			{
+				for (var trial = 0; trial < 8; trial++)
+				{
+					var len = w * h;
+					var expected = new byte[len];
+					var actual = new byte[len];
+					var tempRef = new byte[len];
+					var tempFast = new byte[len];
+
+					// Deliberately pre-fill tempFast with garbage (0xFF) to prove no uninitialized-temp reads!
+					Array.Fill(tempFast, (byte)0xFF);
+
+					if (trial == 0)
+					{
+						// Empty mask
+					}
+					else if (trial == 1)
+					{
+						// All 1s (touches every edge)
+						Array.Fill(expected, (byte)1);
+					}
+					else if (trial == 2)
+					{
+						// Checkerboard stipple touching corners
+						for (var y = 0; y < h; y++)
+							for (var x = 0; x < w; x++)
+								expected[y * w + x] = (byte)(((x + y) & 1) == 0 ? 1 : 0);
+					}
+					else if (trial == 3)
+					{
+						// Single pixel on border/corner
+						expected[0] = 1;
+						expected[len - 1] = 1;
+					}
+					else
+					{
+						// Random centered blob + random sparse noise
+						var cx = w / 2;
+						var cy = h / 2;
+						var rx = Math.Max(1, w / 4);
+						var ry = Math.Max(1, h / 4);
+						var density = trial < 6 ? 35 : 70;
+						for (var y = Math.Max(0, cy - ry); y < Math.Min(h, cy + ry + 1); y++)
+							for (var x = Math.Max(0, cx - rx); x < Math.Min(w, cx + rx + 1); x++)
+								expected[y * w + x] = (byte)(rng.Next(100) < density ? 1 : 0);
+					}
+
+					Array.Copy(expected, actual, len);
+					ReferenceCloseShadowMask3x3(expected, tempRef, w, h);
+					Ra2VoxelRasterizer.CloseShadowMask3x3(actual, tempFast, w, h);
+
+					Assert.That(actual, Is.EqualTo(expected), $"Mismatch for {w}x{h} trial {trial}");
+				}
+			}
+		}
 	}
 }

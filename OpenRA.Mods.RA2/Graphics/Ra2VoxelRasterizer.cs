@@ -863,59 +863,117 @@ namespace OpenRA.Mods.RA2.Graphics
 
 		// 3x3 morphological close (dilate then erode) to eliminate diagonal/stipple holes in interleaved HD shadows
 		// while preserving crisp 2x outer silhouettes.
-		static void CloseShadowMask3x3(byte[] mask, byte[] temp, int w, int h)
+		// Uses SIMD row-bounds pruning + separable 1D horizontal/vertical passes (bit-exact with full 2D 3x3 close).
+		public static void CloseShadowMask3x3(byte[] mask, byte[] temp, int w, int h)
 		{
-			for (var y = 0; y < h; y++)
-			{
-				var y0 = y > 0 ? y - 1 : 0;
-				var y1 = y + 1 < h ? y + 1 : h - 1;
-				var rowOut = y * w;
-				for (var x = 0; x < w; x++)
-				{
-					var x0 = x > 0 ? x - 1 : 0;
-					var x1 = x + 1 < w ? x + 1 : w - 1;
-					byte any = 0;
-					for (var yy = y0; yy <= y1 && any == 0; yy++)
-					{
-						var r = yy * w;
-						for (var xx = x0; xx <= x1; xx++)
-						{
-							if (mask[r + xx] != 0)
-							{
-								any = 1;
-								break;
-							}
-						}
-					}
+			if (w <= 0 || h <= 0)
+				return;
 
-					temp[rowOut + x] = any;
-				}
+			if (w < 3 || h < 3)
+			{
+				Array.Clear(mask, 0, w * h);
+				return;
 			}
 
+			// Find tight active bounding box of non-zero shadow pixels using vectorized Span scans.
+			var minX = w;
+			var maxX = -1;
+			var minY = h;
+			var maxY = -1;
+			var maskSpan = mask.AsSpan(0, w * h);
 			for (var y = 0; y < h; y++)
 			{
+				var row = maskSpan.Slice(y * w, w);
+				var first = row.IndexOfAnyExcept((byte)0);
+				if (first < 0)
+					continue;
+
+				var last = row.LastIndexOfAnyExcept((byte)0);
+				if (first < minX) minX = first;
+				if (last > maxX) maxX = last;
+				if (y < minY) minY = y;
+				maxY = y;
+			}
+
+			if (maxX < minX || maxY < minY)
+				return;
+
+			var dx0 = minX > 0 ? minX - 1 : 0;
+			var dx1 = maxX + 1 < w ? maxX + 1 : w - 1;
+			var dy0 = minY > 0 ? minY - 1 : 0;
+			var dy1 = maxY + 1 < h ? maxY + 1 : h - 1;
+			var dilW = dx1 - dx0 + 1;
+
+			// Pass 1 (mask -> temp): 1D horizontal 3-tap dilate on active rows [minY..maxY], clearing halo rows if needed.
+			if (dy0 < minY)
+				Array.Clear(temp, dy0 * w + dx0, dilW);
+			if (dy1 > maxY)
+				Array.Clear(temp, dy1 * w + dx0, dilW);
+
+			var hStart = dx0 == 0 ? 1 : dx0;
+			var hEnd = dx1 == w - 1 ? w - 2 : dx1;
+			for (var y = minY; y <= maxY; y++)
+			{
+				var row = y * w;
+				if (dx0 == 0)
+					temp[row] = (mask[row] | mask[row + 1]) != 0 ? (byte)1 : (byte)0;
+
+				for (var x = hStart; x <= hEnd; x++)
+					temp[row + x] = (mask[row + x - 1] | mask[row + x] | mask[row + x + 1]) != 0 ? (byte)1 : (byte)0;
+
+				if (dx1 == w - 1)
+					temp[row + w - 1] = (mask[row + w - 2] | mask[row + w - 1]) != 0 ? (byte)1 : (byte)0;
+			}
+
+			// Pass 2 (temp -> mask): 1D vertical 3-tap dilate on [dy0..dy1] x [dx0..dx1].
+			for (var y = dy0; y <= dy1; y++)
+			{
 				var rowOut = y * w;
-				var interiorY = y > 0 && y + 1 < h;
-				for (var x = 0; x < w; x++)
-				{
-					if (!interiorY || x == 0 || x + 1 >= w)
-					{
-						mask[rowOut + x] = 0;
-						continue;
-					}
+				var rowUp = (y > dy0 ? y - 1 : dy0) * w;
+				var rowDown = (y < dy1 ? y + 1 : dy1) * w;
+				for (var x = dx0; x <= dx1; x++)
+					mask[rowOut + x] = (byte)(temp[rowUp + x] | temp[rowOut + x] | temp[rowDown + x]);
+			}
 
-					var all = temp[(y - 1) * w + (x - 1)] != 0
-						&& temp[(y - 1) * w + x] != 0
-						&& temp[(y - 1) * w + (x + 1)] != 0
-						&& temp[rowOut + (x - 1)] != 0
-						&& temp[rowOut + x] != 0
-						&& temp[rowOut + (x + 1)] != 0
-						&& temp[(y + 1) * w + (x - 1)] != 0
-						&& temp[(y + 1) * w + x] != 0
-						&& temp[(y + 1) * w + (x + 1)] != 0;
+			// Pass 3 (mask -> temp): 1D horizontal 3-tap erode on [dy0..dy1] x [ex0..ex1].
+			// Any pixel outside [max(1,minX)..min(w-2,maxX)] x [max(1,minY)..min(h-2,maxY)] is guaranteed 0 after 3x3 erode.
+			var ex0 = minX > 1 ? minX : 1;
+			var ex1 = maxX < w - 2 ? maxX : w - 2;
+			var ey0 = minY > 1 ? minY : 1;
+			var ey1 = maxY < h - 2 ? maxY : h - 2;
 
-					mask[rowOut + x] = all ? (byte)1 : (byte)0;
-				}
+			if (ex0 > ex1 || ey0 > ey1)
+			{
+				for (var y = dy0; y <= dy1; y++)
+					Array.Clear(mask, y * w + dx0, dilW);
+				return;
+			}
+
+			for (var y = dy0; y <= dy1; y++)
+			{
+				var row = y * w;
+				for (var x = ex0; x <= ex1; x++)
+					temp[row + x] = (byte)(mask[row + x - 1] & mask[row + x] & mask[row + x + 1]);
+			}
+
+			// Pass 4 (temp -> mask): 1D vertical 3-tap erode on [ey0..ey1] x [ex0..ex1], clearing the 1px dilated border ring.
+			if (dy0 < ey0)
+				Array.Clear(mask, dy0 * w + dx0, dilW);
+			if (dy1 > ey1)
+				Array.Clear(mask, dy1 * w + dx0, dilW);
+
+			for (var y = ey0; y <= ey1; y++)
+			{
+				var rowOut = y * w;
+				var rowUp = (y - 1) * w;
+				var rowDown = (y + 1) * w;
+				if (dx0 < ex0)
+					mask[rowOut + dx0] = 0;
+				if (dx1 > ex1)
+					mask[rowOut + dx1] = 0;
+
+				for (var x = ex0; x <= ex1; x++)
+					mask[rowOut + x] = (byte)(temp[rowUp + x] & temp[rowOut + x] & temp[rowDown + x]);
 			}
 		}
 
