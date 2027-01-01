@@ -14,7 +14,7 @@ sealed class LauncherSettings
 {
 	public bool CloseOnLaunch { get; set; } = true;
 	public bool AudioEnabled { get; set; } = true;
-	public string WindowMode { get; set; } = "Default";
+	public string WindowMode { get; set; } = "Fullscreen";
 	public string ExtraLaunchArgs { get; set; } = "";
 	public string ActiveExternalMod { get; set; } = "";
 	public string ContentDirectory { get; set; } = "";
@@ -41,7 +41,11 @@ sealed class LauncherSettings
 				var json = File.ReadAllText(path);
 				var loaded = JsonSerializer.Deserialize<LauncherSettings>(json);
 				if (loaded != null)
+				{
+					if (string.IsNullOrWhiteSpace(loaded.WindowMode))
+						loaded.WindowMode = "Fullscreen";
 					return loaded;
+				}
 			}
 		}
 		catch

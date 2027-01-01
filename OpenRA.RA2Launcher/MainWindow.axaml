@@ -381,9 +381,9 @@
                   </StackPanel>
                   <Border Grid.Column="1" Background="#0C0F16" BorderBrush="#2E3548" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="2">
-                      <Button x:Name="ModeDefaultBtn" Classes="seg-btn active" Content="Default" Click="OnModeDefaultClick" />
-                      <Button x:Name="ModeFullscreenBtn" Classes="seg-btn" Content="Fullscreen" Click="OnModeFullscreenClick" />
+                      <Button x:Name="ModeFullscreenBtn" Classes="seg-btn active" Content="Fullscreen" Click="OnModeFullscreenClick" />
                       <Button x:Name="ModeWindowedBtn" Classes="seg-btn" Content="Windowed" Click="OnModeWindowedClick" />
+                      <Button x:Name="ModeDefaultBtn" Classes="seg-btn" Content="Default" Click="OnModeDefaultClick" />
                     </StackPanel>
                   </Border>
                 </Grid>

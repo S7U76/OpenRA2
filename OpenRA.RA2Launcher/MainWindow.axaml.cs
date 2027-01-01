@@ -876,7 +876,7 @@ public sealed partial class MainWindow : Window
 		settings.AudioEnabled = true;
 		settings.CheckForUpdates = true;
 		settings.SkippedUpdateVersion = "";
-		settings.WindowMode = "Default";
+		settings.WindowMode = "Fullscreen";
 		settings.ExtraLaunchArgs = "";
 		audio.Enabled = true;
 		music.Enabled = true;
