@@ -144,6 +144,19 @@ open(p, 'w', encoding='utf-8', newline='\n').write(txt)
 PY
 done
 
+# Lock DeveloperMode off and hidden in packaged release builds (dev source stays unlocked).
+"$PYTHON_BIN" - "$RUNTIME/mods/ra2/rules/player.yaml" "$RUNTIME/mods/ra2/rules/campaign-rules.yaml" <<'PY'
+import re, sys
+pattern = re.compile(r"(?m)(^\tDeveloperMode:\r?\n)(?:\t\tCheckbox(?:Enabled|Locked|Visible):[^\r\n]*\r?\n)+")
+verify = re.compile(r"(?m)^\tDeveloperMode:\r?\n\t\tCheckboxEnabled: false\r?\n\t\tCheckboxLocked: true\r?\n\t\tCheckboxVisible: false\r?$")
+for p in sys.argv[1:]:
+    txt = open(p, encoding='utf-8').read()
+    locked = pattern.sub(r"\1\t\tCheckboxEnabled: false\n\t\tCheckboxLocked: true\n\t\tCheckboxVisible: false\n", txt)
+    if not verify.search(locked):
+        raise SystemExit(f"Failed to lock DeveloperMode in staged release file: {p}")
+    open(p, 'w', encoding='utf-8', newline='\n').write(locked)
+PY
+
 # Strip any debug symbols or stale settings.
 find "$RUNTIME" -type f \( -name '*.pdb' -o -name '*.bak' -o -name '*.cs' -o -name '*.csproj' \) -delete
 rm -f "$RUNTIME/Assets/ra2-bg.jpg" "$RUNTIME/Assets/yr-bg.jpg" "$RUNTIME/launcher-settings.json"

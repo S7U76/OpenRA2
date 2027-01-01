@@ -144,5 +144,21 @@ namespace OpenRA.Test
 			Assert.That(GetBuildOrder(sovietVeh, "dtruck"), Is.LessThan(GetBuildOrder(sovietVeh, "apoc")));
 			Assert.That(GetBuildOrder(alliedNav, "aegis"), Is.LessThan(GetBuildOrder(alliedNav, "dlph")));
 		}
+
+		[Test]
+		public void ReleasePackagingScriptsLockDeveloperModeOff()
+		{
+			var winScript = File.ReadAllText(Path.Combine(RepoRoot, "packaging", "windows", "Build-WindowsRelease.ps1"));
+			var unixScript = File.ReadAllText(Path.Combine(RepoRoot, "packaging", "build-unix-release.sh"));
+
+			foreach (var script in new[] { winScript, unixScript })
+			{
+				Assert.That(script, Does.Contain("mods/ra2/rules/player.yaml"));
+				Assert.That(script, Does.Contain("mods/ra2/rules/campaign-rules.yaml"));
+				Assert.That(script, Does.Contain("CheckboxEnabled: false"));
+				Assert.That(script, Does.Contain("CheckboxLocked: true"));
+				Assert.That(script, Does.Contain("CheckboxVisible: false"));
+			}
+		}
 	}
 }

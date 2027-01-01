@@ -183,6 +183,21 @@ try {
         [IO.File]::WriteAllText($modYaml, $yamlText, [Text.UTF8Encoding]::new($false))
     }
 
+    # Lock DeveloperMode off and hidden in packaged release builds (dev source stays unlocked).
+    foreach ($relRule in @('mods/ra2/rules/player.yaml', 'mods/ra2/rules/campaign-rules.yaml')) {
+        $rulePath = Join-Path $runtime $relRule
+        $ruleText = [IO.File]::ReadAllText($rulePath)
+        $lockedText = [regex]::Replace(
+            $ruleText,
+            '(?m)(^\tDeveloperMode:\r?\n)(?:\t\tCheckbox(?:Enabled|Locked|Visible):[^\r\n]*\r?\n)+',
+            "`$1`t`tCheckboxEnabled: false`n`t`tCheckboxLocked: true`n`t`tCheckboxVisible: false`n"
+        )
+        if ($lockedText -notmatch '(?m)^\tDeveloperMode:\r?\n\t\tCheckboxEnabled: false\r?\n\t\tCheckboxLocked: true\r?\n\t\tCheckboxVisible: false\r?$') {
+            throw "Failed to lock DeveloperMode in staged release file: $relRule"
+        }
+        [IO.File]::WriteAllText($rulePath, $lockedText, [Text.UTF8Encoding]::new($false))
+    }
+
     # Strip any debug symbols or stale launcher settings.
     Get-ChildItem -LiteralPath $runtime -Filter '*.pdb' -File -Recurse | Remove-Item -Force
     foreach ($forbidden in @('Assets/ra2-bg.jpg', 'Assets/yr-bg.jpg', 'launcher-settings.json')) {
