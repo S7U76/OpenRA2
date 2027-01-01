@@ -64,7 +64,10 @@ namespace OpenRA.Mods.Common.Traits
 
 			exp = Util.ApplyPercentageModifiers(exp, experienceModifiers);
 
-			var killer = e.Attacker.TraitOrDefault<GainsExperience>();
+			var suppressPassengerXp = e.Attacker.TraitOrDefault<Passenger>()?.Transport is { Disposed: false } transport
+				&& transport.Info.TraitInfoOrDefault<AttackGarrisonedInfo>() is { GrantExperienceToPassengers: false };
+
+			var killer = suppressPassengerXp ? null : e.Attacker.TraitOrDefault<GainsExperience>();
 			if (killer != null)
 			{
 				var killerExperienceModifier = e.Attacker.TraitsImplementing<IGainsExperienceModifier>()

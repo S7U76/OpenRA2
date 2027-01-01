@@ -4,6 +4,9 @@
 yuri:
 	-Buildable:
 
+yuripr:
+	-Buildable:
+
 napsis:
 	-Buildable:
 
@@ -80,7 +83,7 @@ nabnkr:
 	Inherits@shape: ^2x2Shape
 	Buildable:
 		Queue: Support
-		BuildPaletteOrder: 5035
+		BuildPaletteOrder: 5060
 		Prerequisites: ~structures.soviets
 		Description: Fortified defensive bunker.\nGarrison up to 5 infantry to fire from cover.
 	Valued:
@@ -132,7 +135,7 @@ naindp:
 	Inherits@shape: ^3x3Shape
 	Buildable:
 		Queue: Building
-		BuildPaletteOrder: 5130
+		BuildPaletteOrder: 5180
 		BuildLimit: 1
 		Prerequisites: natech, refinery, ~structures.soviets
 		Description: Reduces the cost of all Soviet vehicles and naval units by 25%.\n  Maximum 1 can be built.

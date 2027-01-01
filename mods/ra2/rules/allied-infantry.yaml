@@ -58,7 +58,7 @@ dog:
 	Buildable:
 		Queue: Infantry
 		Prerequisites: ~barracks
-		BuildPaletteOrder: 40
+		BuildPaletteOrder: 30
 		Description: Anti-infantry unit.\nCan detect cloaked units and spies.\n  Strong vs Infantry\n  Weak vs Vehicles, Aircraft
 	Valued:
 		Cost: 200
@@ -201,6 +201,14 @@ e1:
 		Name: deployed-elite
 		Weapon: paraE
 		RequiresCondition: deployed && rank-elite
+	Armament@occupy:
+		Name: occupy
+		Weapon: UCPara
+		RequiresCondition: !rank-elite
+	Armament@occupy-elite:
+		Name: occupy
+		Weapon: UCElitePara
+		RequiresCondition: rank-elite
 	WithInfantryBody:
 		DefaultAttackSequence: shoot
 		RequiresCondition: undeployed
@@ -264,7 +272,7 @@ snipe:
 		Name: Sniper
 	Buildable:
 		Queue: Infantry
-		BuildPaletteOrder: 30
+		BuildPaletteOrder: 55
 		Prerequisites: radar, ~infantry.england
 		Description: Special anti-infantry unit.\n  Strong vs Infantry\n  Weak vs Vehicles, Aircraft
 	Selectable:
@@ -298,7 +306,7 @@ spy:
 	Inherits: ^Infantry
 	Buildable:
 		Queue: Infantry
-		BuildPaletteOrder: 60
+		BuildPaletteOrder: 70
 		Prerequisites: gatech, ~gapile
 		Description: Infiltrates enemy structures for intel or\nsabotage. Exact effect depends on the\nbuilding infiltrated.\n  Unarmed\nSpecial Ability: Disguises
 	Valued:
@@ -532,10 +540,9 @@ tany:
 	Inherits@SWIMSUIT: ^WithSwimSuit
 	Buildable:
 		Queue: Infantry
-		BuildPaletteOrder: 80
+		BuildPaletteOrder: 90
 		Prerequisites: gatech, ~gapile
-		BuildLimit: 1
-		Description: Elite commando infantry, armed with \ndual pistols and C4.\n  Strong vs Infantry, Buildings\n  Weak vs Vehicles, Aircraft\nSpecial Ability: Destroy Building with C4\n\nMaximum 1 can be trained.
+		Description: Elite commando infantry, armed with \ndual pistols and C4.\n  Strong vs Infantry, Buildings\n  Weak vs Vehicles, Aircraft\nSpecial Ability: Destroy Building with C4
 	Valued:
 		Cost: 1000
 	UpdatesPlayerStatistics:
@@ -558,7 +565,7 @@ tany:
 	Demolition:
 		Voice: Attack
 	Armor:
-		Type: Flak
+		Type: None
 	Passenger:
 		CustomPipType: red
 	Armament@primary:
@@ -706,7 +713,7 @@ cleg:
 		Name: Chrono Legionnaire
 	Buildable:
 		Queue: Infantry
-		BuildPaletteOrder: 90
+		BuildPaletteOrder: 80
 		Prerequisites: ~gapile, gatech
 		Description: High-tech soldier.\n Strong vs Infantry, Vehicles\n Weak vs Aircraft
 	ProducibleWithLevel:

@@ -335,41 +335,20 @@ CRMissileLauncher:
 	Warhead@1Dam: SpreadDamage
 		Damage: 30
 
-# --- Official YR 1.001 Civilian Garrison Occupy Weapons (SSAB Plate=80%) ---
+# --- Official YR 1.001 Civilian Garrison Occupy Weapons (SSAB Plate 70% -> 80% + Initiate UCInitiate) ---
 UCPara:
-	Inherits: ^MG
-	ReloadDelay: 15
-	Range: 6c0
-	Report: igiat2a.wav, igiat2b.wav, igiat2c.wav, igiat2d.wav
 	Warhead@1Dam: SpreadDamage
-		Damage: 30
 		Versus:
-			None: 100
-			Flak: 80
 			Plate: 80
-			Light: 50
-			Medium: 25
-			Heavy: 25
-			Wood: 75
-			Steel: 30
-			Concrete: 20
-			Drone: 100
-			Rocket: 100
-		DamageTypes: Prone70Percent, TriggerProne, BulletDeath
 
-UCElitePara:
-	Inherits: UCPara
+UCInitiate:
+	Inherits: YrPsychicJab
+	ReloadDelay: 15
+	Range: 7c0
 	Warhead@1Dam: SpreadDamage
-		Damage: 40
+		Damage: 35
 
-UCM1Carbine:
-	Inherits: UCPara
-	ReloadDelay: 20
-	Report: iconatta.wav, iconattb.wav, iconattc.wav, iconattd.wav, iconatte.wav
+UCEliteInitiate:
+	Inherits: UCInitiate
 	Warhead@1Dam: SpreadDamage
-		Damage: 20
-
-UCEliteM1Carbine:
-	Inherits: UCM1Carbine
-	Warhead@1Dam: SpreadDamage
-		Damage: 30
+		Damage: 50

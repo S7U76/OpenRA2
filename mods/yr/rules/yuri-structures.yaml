@@ -683,7 +683,7 @@ natbnk:
 	Inherits@shape: ^2x2Shape
 	Buildable:
 		Queue: Support
-		BuildPaletteOrder: 10020
+		BuildPaletteOrder: 10030
 		Prerequisites: ~structures.yuri
 		Description: Fortified bunker that houses and protects a tank.
 	Valued:
@@ -752,7 +752,7 @@ yaggun:
 	Inherits@AUTOTARGET: ^AutoTargetAll
 	Buildable:
 		Queue: Support
-		BuildPaletteOrder: 10030
+		BuildPaletteOrder: 10020
 		Prerequisites: barracks, ~structures.yuri
 		Description: Spin-up Gattling Cannon.\n  Strong vs Infantry, Aircraft\n  Weak vs Heavy Armor
 	Valued:

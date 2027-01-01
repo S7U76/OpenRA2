@@ -58,6 +58,44 @@ paraE:
 	Warhead@1Dam: SpreadDamage
 		Damage: 25
 
+UCPara:
+	Inherits: ^MG
+	ReloadDelay: 15
+	Range: 6c0
+	Report: igiat2a.wav, igiat2b.wav, igiat2c.wav, igiat2d.wav
+	Warhead@1Dam: SpreadDamage
+		Damage: 30
+		Versus:
+			None: 100
+			Flak: 80
+			Plate: 70
+			Light: 50
+			Medium: 25
+			Heavy: 25
+			Wood: 75
+			Steel: 30
+			Concrete: 20
+			Drone: 100
+			Rocket: 100
+		DamageTypes: Prone70Percent, TriggerProne, BulletDeath
+
+UCElitePara:
+	Inherits: UCPara
+	Warhead@1Dam: SpreadDamage
+		Damage: 40
+
+UCM1Carbine:
+	Inherits: UCPara
+	ReloadDelay: 20
+	Report: iconatta.wav, iconattb.wav, iconattc.wav, iconattd.wav, iconatte.wav
+	Warhead@1Dam: SpreadDamage
+		Damage: 20
+
+UCEliteM1Carbine:
+	Inherits: UCM1Carbine
+	Warhead@1Dam: SpreadDamage
+		Damage: 30
+
 MP5:
 	Inherits: ^MG
 	ReloadDelay: 10

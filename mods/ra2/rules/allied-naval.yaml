@@ -181,7 +181,7 @@ aegis:
 	Inherits@MC: ^MindControllable
 	Buildable:
 		Queue: Ship
-		BuildPaletteOrder: 270
+		BuildPaletteOrder: 250
 		Prerequisites: radar, ~gayard
 		Description: Anti-Air naval unit.\n  Strong vs Aircraft\n  Grounds units, Ships
 	Valued:
@@ -249,7 +249,7 @@ dlph:
 	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
 	Buildable:
 		Queue: Ship
-		BuildPaletteOrder: 250
+		BuildPaletteOrder: 260
 		Prerequisites: gatech, ~gayard
 		Description: Trained dolphin\narmed with sonic beams.\n  Strong vs Ships
 	Valued:

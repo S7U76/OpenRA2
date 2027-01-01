@@ -47,6 +47,9 @@ namespace OpenRA.Mods.Common.Traits
 		[PaletteReference]
 		public readonly string MuzzlePalette = "effect";
 
+		[Desc("Whether garrisoned passengers gain veterancy experience from kills while firing from this host.")]
+		public readonly bool GrantExperienceToPassengers = true;
+
 		public override object Create(ActorInitializer init) { return new AttackGarrisoned(init.Self, this); }
 		public override void RulesetLoaded(Ruleset rules, ActorInfo ai)
 		{

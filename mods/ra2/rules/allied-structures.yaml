@@ -838,7 +838,7 @@ gtgcan:
 	Inherits@AUTOTARGET: ^AutoTargetGround
 	Buildable:
 		Queue: Support
-		BuildPaletteOrder: 10100
+		BuildPaletteOrder: 85
 		Prerequisites: radar, ~structures.france
 		Description: Automated, long ranged anti-ground defense.
 	Valued:

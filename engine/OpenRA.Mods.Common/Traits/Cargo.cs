@@ -74,6 +74,9 @@ namespace OpenRA.Mods.Common.Traits
 		[Desc("Actor types forbidden from entering this transport/garrison.")]
 		public readonly HashSet<string> DisallowedPassengers = new();
 
+		[Desc("If non-empty, only these actor types are allowed to enter this transport/garrison.")]
+		public readonly HashSet<string> AllowedPassengers = new();
+
 		[GrantedConditionReference]
 		[Desc("The condition to grant to self while waiting for cargo to load.")]
 		public readonly string LoadingCondition = null;
@@ -259,6 +262,9 @@ namespace OpenRA.Mods.Common.Traits
 		public bool IsBlockedFromLoading(Actor a)
 		{
 			if (a == null || a.IsDead)
+				return true;
+
+			if (Info.AllowedPassengers.Count > 0 && !Info.AllowedPassengers.Contains(a.Info.Name))
 				return true;
 
 			if (Info.DisallowedPassengers.Count > 0 && Info.DisallowedPassengers.Contains(a.Info.Name))

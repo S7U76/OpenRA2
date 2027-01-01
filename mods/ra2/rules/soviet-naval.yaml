@@ -235,7 +235,7 @@ sqd:
 	Inherits@AUTOTARGET: ^AutoTargetGroundAssaultMove
 	Buildable:
 		Queue: Ship
-		BuildPaletteOrder: 290
+		BuildPaletteOrder: 275
 		Prerequisites: natech, ~nayard
 		Description: Ocean creature\npunches enemies in close combat.\n  Strong vs Ships
 	Valued:

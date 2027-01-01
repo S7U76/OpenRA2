@@ -211,10 +211,13 @@ fv:
 # --- Civilian Garrison Buildings using YR OccupyWeapon + Occupy Multipliers ---
 ^CivGarrisonBuilding:
 	-AttackGarrisoned:
+	Cargo:
+		AllowedPassengers: e1, e2, init
 	YrBattleFortress:
 		FireWhileMoving: false
 		Voice: Attack
-		Armaments: occupy, primary
+		Armaments: occupy
+		GrantExperienceToPassengers: true
 		PassengerCondition: in-garrison
 		DisallowedPassengers: engineer, sengineer, yeng, ivan, civan, dog, adog, spy, terror, dron
 		PortOffsets: 384,0,128, 224,-341,128, -224,-341,128, -384,0,128, -224,341,128, 224,341,128

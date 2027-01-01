@@ -348,7 +348,7 @@ naweap:
 	Inherits@shape: ^5x3Shape
 	Buildable:
 		Queue: Building
-		BuildPaletteOrder: 5090
+		BuildPaletteOrder: 5070
 		Prerequisites: refinery, nahand, ~structures.soviets
 		Description: Produces vehicles.
 	IsometricSelectable:
@@ -447,7 +447,7 @@ nayard:
 		Name: Naval Yard
 	Buildable:
 		Queue: Building
-		BuildPaletteOrder: 5070
+		BuildPaletteOrder: 5090
 		Prerequisites: power, refinery, ~structures.soviets
 		Description: Produces and repairs ships,\nsubmarines, transports, and other naval units.
 	Targetable:

@@ -33,6 +33,14 @@ init:
 	Armament@elite:
 		Weapon: YrPsychicJabE
 		RequiresCondition: rank-elite
+	Armament@occupy:
+		Name: occupy
+		Weapon: UCInitiate
+		RequiresCondition: !rank-elite
+	Armament@occupy-elite:
+		Name: occupy
+		Weapon: UCEliteInitiate
+		RequiresCondition: rank-elite
 	WithInfantryBody:
 		DefaultAttackSequence: shoot
 	Voiced:
@@ -60,7 +68,7 @@ brute:
 	Buildable:
 		Queue: Infantry
 		Prerequisites: ~yabrck
-		BuildPaletteOrder: 40
+		BuildPaletteOrder: 30
 		Description: Genetically engineered heavyweight warrior.\nImmune to mind control and crushing.\n  Strong vs Vehicles, Buildings\n  Weak vs Infantry, Aircraft
 	Valued:
 		Cost: 500
@@ -114,7 +122,7 @@ virus:
 	Buildable:
 		Queue: Infantry
 		Prerequisites: yapsis, ~yabrck
-		BuildPaletteOrder: 30
+		BuildPaletteOrder: 40
 		Description: Long-range anti-infantry sniper firing lethal toxic darts.\n  Strong vs Infantry\n  Weak vs Vehicles, Aircraft
 	Valued:
 		Cost: 700
