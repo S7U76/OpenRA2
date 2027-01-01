@@ -52,6 +52,22 @@
 
           <!-- Right Controls -->
           <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button x:Name="TopDiscordBtn"
+                    Classes="discord-btn"
+                    Height="32"
+                    ToolTip.Tip="Join the official OpenRA2 Discord server"
+                    Click="OnDiscordClick">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Path Width="15"
+                      Height="12"
+                      Stretch="Uniform"
+                      Fill="#FFFFFF"
+                      VerticalAlignment="Center"
+                      Data="M20.317,4.37 C18.787,3.662 17.147,3.149 15.432,2.852 C15.222,3.23 14.976,3.738 14.807,4.142 C12.987,3.87 11.183,3.87 9.397,4.142 C9.228,3.738 8.976,3.23 8.764,2.852 C7.047,3.149 5.405,3.664 3.875,4.372 C0.783,9.026 -0.056,13.564 0.363,18.038 C2.416,19.566 4.405,20.494 6.36,21.104 C6.842,20.439 7.272,19.732 7.643,18.989 C6.937,18.722 6.261,18.393 5.622,18.012 C5.792,17.887 5.958,17.757 6.118,17.621 C10.014,19.442 14.245,19.442 18.095,17.621 C18.257,17.757 18.423,17.887 18.591,18.012 C17.95,18.395 17.273,18.724 16.567,18.991 C16.938,19.732 17.366,20.441 17.85,21.106 C19.807,20.496 21.798,19.568 23.851,18.038 C24.343,12.85 23.012,8.353 20.317,4.37 Z M8.02,15.331 C6.837,15.331 5.868,14.234 5.868,12.887 C5.868,11.54 6.816,10.441 8.02,10.441 C9.224,10.441 10.193,11.538 10.172,12.887 C10.172,14.234 9.224,15.331 8.02,15.331 Z M15.995,15.331 C14.812,15.331 13.843,14.234 13.843,12.887 C13.843,11.54 14.791,10.441 15.995,10.441 C17.199,10.441 18.168,11.538 18.147,12.887 C18.147,14.234 17.199,15.331 15.995,15.331 Z" />
+                <TextBlock Text="Discord" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
             <Button x:Name="TopModDropdownBtn" Classes="surface-btn" Padding="12,6" Click="OnTopModDropdownClick">
               <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <TextBlock x:Name="TopModPillText" Text="Mod: Vanilla" FontSize="12" VerticalAlignment="Center" />

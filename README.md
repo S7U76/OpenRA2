@@ -8,11 +8,14 @@
 
 [![Latest Release](https://img.shields.io/github/v/release/S7U76/OpenRA2?style=flat-square&color=c62828&label=Release)](https://github.com/S7U76/OpenRA2/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/S7U76/OpenRA2/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/S7U76/OpenRA2/actions/workflows/ci.yml)
+[![Discord](https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/NNzSWsTbzq)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square)](https://dotnet.microsoft.com/download)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-333333?style=flat-square)](https://github.com/S7U76/OpenRA2/releases/latest)
 
-[Download Latest Release](https://github.com/S7U76/OpenRA2/releases/latest) · [Screenshots](#screenshots) · [Project Status](#project-status) · [Quick Start](#quick-start) · [Building from Source](#building-from-source) · [Report a Bug](https://github.com/S7U76/OpenRA2/issues)
+**English** · [العربية](docs/i18n/README.ar.md) · [中文](docs/i18n/README.zh-CN.md) · [Русский](docs/i18n/README.ru.md) · [Türkçe](docs/i18n/README.tr.md) · [한국어](docs/i18n/README.ko.md) · [Français](docs/i18n/README.fr.md) · [Italiano](docs/i18n/README.it.md) · [Deutsch](docs/i18n/README.de.md) · [Español](docs/i18n/README.es.md)
+
+[Download Latest Release](https://github.com/S7U76/OpenRA2/releases/latest) · [Join Discord](https://discord.gg/NNzSWsTbzq) · [Screenshots](#screenshots) · [Project Status](#project-status) · [Quick Start](#quick-start) · [Building from Source](#building-from-source) · [Report a Bug](https://github.com/S7U76/OpenRA2/issues)
 
 </div>
 
@@ -162,7 +165,7 @@ This repository does not include any original game files or assets; a legitimate
 
 ## Contributing
 
-Bug reports are welcome via [GitHub Issues](https://github.com/S7U76/OpenRA2/issues). Pull requests are accepted on a limited basis (please open an issue to discuss changes first); see [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+Bug reports are welcome via [GitHub Issues](https://github.com/S7U76/OpenRA2/issues) or in `#bug-reports` on our [Discord server](https://discord.gg/NNzSWsTbzq) (any language is welcome for bug reports and install help!). Pull requests are accepted on a limited basis (please open an issue to discuss changes first); see [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 ## Credits & Attribution
 

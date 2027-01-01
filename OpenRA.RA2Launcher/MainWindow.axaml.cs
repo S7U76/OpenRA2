@@ -1039,6 +1039,14 @@ public sealed partial class MainWindow : Window
 		}
 	}
 
+	const string DiscordInviteUrl = "https://discord.gg/NNzSWsTbzq";
+
+	void OnDiscordClick(object? sender, RoutedEventArgs e)
+	{
+		audio.PlayClick();
+		UpdateChecker.OpenUrl(DiscordInviteUrl);
+	}
+
 	void OnReleaseNotesClick(object? sender, RoutedEventArgs e)
 	{
 		if (availableUpdate == null)
