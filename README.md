@@ -13,7 +13,16 @@
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square)](https://dotnet.microsoft.com/download)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-333333?style=flat-square)](https://github.com/S7U76/OpenRA2/releases/latest)
 
-**English** · [العربية](docs/i18n/README.ar.md) · [中文](docs/i18n/README.zh-CN.md) · [Русский](docs/i18n/README.ru.md) · [Türkçe](docs/i18n/README.tr.md) · [한국어](docs/i18n/README.ko.md) · [Français](docs/i18n/README.fr.md) · [Italiano](docs/i18n/README.it.md) · [Deutsch](docs/i18n/README.de.md) · [Español](docs/i18n/README.es.md)
+[![English](https://img.shields.io/badge/English-c62828?style=flat-square)](README.md)
+[![العربية](https://img.shields.io/badge/%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-2b3137?style=flat-square)](docs/i18n/README.ar.md)
+[![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-2b3137?style=flat-square)](docs/i18n/README.zh-CN.md)
+[![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-2b3137?style=flat-square)](docs/i18n/README.ru.md)
+[![Türkçe](https://img.shields.io/badge/T%C3%BCrk%C3%A7e-2b3137?style=flat-square)](docs/i18n/README.tr.md)
+[![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-2b3137?style=flat-square)](docs/i18n/README.ko.md)
+[![Français](https://img.shields.io/badge/Fran%C3%A7ais-2b3137?style=flat-square)](docs/i18n/README.fr.md)
+[![Italiano](https://img.shields.io/badge/Italiano-2b3137?style=flat-square)](docs/i18n/README.it.md)
+[![Deutsch](https://img.shields.io/badge/Deutsch-2b3137?style=flat-square)](docs/i18n/README.de.md)
+[![Español](https://img.shields.io/badge/Espa%C3%B1ol-2b3137?style=flat-square)](docs/i18n/README.es.md)
 
 [Download Latest Release](https://github.com/S7U76/OpenRA2/releases/latest) · [Join Discord](https://discord.gg/NNzSWsTbzq) · [Screenshots](#screenshots) · [Project Status](#project-status) · [Quick Start](#quick-start) · [Building from Source](#building-from-source) · [Report a Bug](https://github.com/S7U76/OpenRA2/issues)
 

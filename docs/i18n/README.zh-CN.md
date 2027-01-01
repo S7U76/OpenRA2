@@ -13,7 +13,16 @@
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square)](https://dotnet.microsoft.com/download)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-333333?style=flat-square)](https://github.com/S7U76/OpenRA2/releases/latest)
 
-[English](../../README.md) · [العربية](README.ar.md) · **中文** · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Deutsch](README.de.md) · [Español](README.es.md)
+[![English](https://img.shields.io/badge/English-2b3137?style=flat-square)](../../README.md)
+[![العربية](https://img.shields.io/badge/%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-2b3137?style=flat-square)](README.ar.md)
+[![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-c62828?style=flat-square)](README.zh-CN.md)
+[![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-2b3137?style=flat-square)](README.ru.md)
+[![Türkçe](https://img.shields.io/badge/T%C3%BCrk%C3%A7e-2b3137?style=flat-square)](README.tr.md)
+[![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-2b3137?style=flat-square)](README.ko.md)
+[![Français](https://img.shields.io/badge/Fran%C3%A7ais-2b3137?style=flat-square)](README.fr.md)
+[![Italiano](https://img.shields.io/badge/Italiano-2b3137?style=flat-square)](README.it.md)
+[![Deutsch](https://img.shields.io/badge/Deutsch-2b3137?style=flat-square)](README.de.md)
+[![Español](https://img.shields.io/badge/Espa%C3%B1ol-2b3137?style=flat-square)](README.es.md)
 
 [下载最新版本](https://github.com/S7U76/OpenRA2/releases/latest) · [加入 Discord](https://discord.gg/NNzSWsTbzq) · [快速开始](#快速开始) · [项目状态](#项目状态) · [反馈 Bug](https://github.com/S7U76/OpenRA2/issues)
 
