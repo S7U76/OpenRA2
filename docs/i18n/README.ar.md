@@ -73,7 +73,7 @@ OpenRA2 قابل للعب وتحت التطوير النشط:
 
 ## المجتمع والمساهمة
 
-- **Discord:** انضم إلى سيرفرنا الرسمي [OpenRA2 Discord](https://discord.gg/NNzSWsTbzq) — تضم قناة `#arabic` للدردشة العربية، ويمكنك الإبلاغ عن أي خطأ أو طلب مساعدة التثبيت **بأي لغة** في `#bug-reports` و`#install-help`!
+- **Discord:** انضم إلى سيرفرنا الرسمي [OpenRA2 Discord](https://discord.gg/NNzSWsTbzq) — يمكنك الإبلاغ عن أي خطأ أو طلب مساعدة التثبيت **بأي لغة** في `#bug-reports` و`#install-help`!
 - **البلاغات والكود:** نرحب ببلاغات الأخطاء عبر [GitHub Issues](https://github.com/S7U76/OpenRA2/issues). راجع [CONTRIBUTING.md](../../CONTRIBUTING.md) لتفاصيل المساهمة.
 
 ## الترخيص وحقوق العلامة التجارية
