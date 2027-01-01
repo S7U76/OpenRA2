@@ -22,6 +22,15 @@ else
 fi
 mkdir -p "$OUT_ROOT"
 
+if command -v python3 >/dev/null 2>&1 && python3 -c "import sys" >/dev/null 2>&1; then
+  PYTHON_BIN="python3"
+elif command -v python >/dev/null 2>&1 && python -c "import sys" >/dev/null 2>&1; then
+  PYTHON_BIN="python"
+else
+  echo "Python 3 is required to package OpenRA2." >&2
+  exit 1
+fi
+
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/openra2-stage.XXXXXX")"
 KEYCHAIN_PATH=""
 cleanup() {
@@ -125,7 +134,8 @@ for mod_id in ra2 yr; do
   cp -R "$REPO_ROOT/mods/$mod_id/." "$RUNTIME/mods/$mod_id/"
   rm -rf "$RUNTIME/mods/$mod_id/bin" "$RUNTIME/mods/$mod_id/obj" "$RUNTIME/mods/$mod_id/.git"
   rm -f "$RUNTIME/mods/$mod_id/OpenRA.Mods.RA2.dll"
-  python3 - "$RUNTIME/mods/$mod_id/mod.yaml" "$VERSION" <<'PY'
+  find "$RUNTIME/mods/$mod_id" -type f \( -name '*.yrm' -o -name '*.mpr' \) -delete
+  "$PYTHON_BIN" - "$RUNTIME/mods/$mod_id/mod.yaml" "$VERSION" <<'PY'
 import sys
 p, ver = sys.argv[1], sys.argv[2]
 txt = open(p, encoding='utf-8').read()
@@ -158,7 +168,7 @@ for req in OpenRA2 RA2Launcher OpenRA.Utility OpenRA.AssetGenerator OpenRA.Game.
 done
 
 echo "Running Zero-EA verifier against staged runtime..."
-python3 "$REPO_ROOT/packaging/verify-zero-ea.py" --root "$RUNTIME" --manifest "$REPO_ROOT/packaging/asset-manifest.json"
+"$PYTHON_BIN" "$REPO_ROOT/packaging/verify-zero-ea.py" --root "$RUNTIME" --manifest "$REPO_ROOT/packaging/asset-manifest.json"
 
 ARCHIVE="$OUT_ROOT/${BUNDLE_NAME}.tar.gz"
 tar -czf "$ARCHIVE" -C "$STAGE" "$BUNDLE_NAME"

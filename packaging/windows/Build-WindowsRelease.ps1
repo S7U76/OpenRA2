@@ -176,7 +176,7 @@ try {
 
     # Copy clean Zero-EA mods/ra2 and mods/yr.
     foreach ($modId in @('ra2', 'yr')) {
-        Copy-Tree (Join-Path $repoRoot "mods/$modId") (Join-Path $runtime "mods/$modId") @('/XD', 'bin', 'obj', '.git', '/XF', '*.pdb', 'OpenRA.Mods.RA2.dll', '*.bak*')
+        Copy-Tree (Join-Path $repoRoot "mods/$modId") (Join-Path $runtime "mods/$modId") @('/XD', 'bin', 'obj', '.git', '/XF', '*.pdb', 'OpenRA.Mods.RA2.dll', '*.bak*', '*.yrm', '*.mpr')
         $modYaml = Join-Path $runtime "mods/$modId/mod.yaml"
         $yamlText = [IO.File]::ReadAllText($modYaml)
         $yamlText = $yamlText.Replace('Version: {DEV_VERSION}', "Version: $Version")
