@@ -64,6 +64,12 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 		[TranslationReference]
 		const string Disabled = "options-target-lines.disabled";
 
+		[TranslationReference]
+		const string HdVoxelsOff = "options-hd-voxels.off";
+
+		[TranslationReference]
+		const string HdVoxels2x = "options-hd-voxels.hd-2x";
+
 		static readonly int OriginalVideoDisplay;
 		static readonly WindowMode OriginalGraphicsMode;
 		static readonly int2 OriginalGraphicsWindowedSize;
@@ -83,6 +89,8 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 
 		readonly string legacyFullscreen;
 		readonly string fullscreen;
+		readonly string hdVoxelsOff;
+		readonly string hdVoxels2x;
 
 		static DisplaySettingsLogic()
 		{
@@ -112,6 +120,9 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			automatic = TranslationProvider.GetString(Automatic);
 			manual = TranslationProvider.GetString(Manual);
 			disabled = TranslationProvider.GetString(Disabled);
+
+			hdVoxelsOff = TranslationProvider.GetString(HdVoxelsOff);
+			hdVoxels2x = TranslationProvider.GetString(HdVoxels2x);
 		}
 
 		public static string GetViewportSizeName(ModData modData, WorldViewport worldViewport)
@@ -166,6 +177,13 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			glProfileDropdown.OnMouseDown = _ => ShowGLProfileDropdown(glProfileDropdown, ds);
 			glProfileDropdown.GetText = () => glProfileLabel.Update(ds.GLProfile);
 			glProfileDropdown.IsDisabled = () => disableProfile;
+
+			var hdVoxelsDropdown = panel.GetOrNull<DropDownButtonWidget>("HD_VOXELS_DROPDOWN");
+			if (hdVoxelsDropdown != null)
+			{
+				hdVoxelsDropdown.OnMouseDown = _ => ShowHdVoxelsDropdown(hdVoxelsDropdown, ds);
+				hdVoxelsDropdown.GetText = () => ds.HdVoxelScale >= 2 ? hdVoxels2x : hdVoxelsOff;
+			}
 
 			var statusBarsDropDown = panel.Get<DropDownButtonWidget>("STATUS_BAR_DROPDOWN");
 			statusBarsDropDown.OnMouseDown = _ => ShowStatusBarsDropdown(statusBarsDropDown, gs);
@@ -315,6 +333,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 				ds.WindowedSize = dds.WindowedSize;
 				ds.CursorDouble = dds.CursorDouble;
 				ds.ViewportDistance = dds.ViewportDistance;
+				ds.HdVoxelScale = dds.HdVoxelScale;
 
 				if (ds.UIScale != dds.UIScale)
 				{
@@ -434,6 +453,28 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 
 			var profiles = new[] { GLProfile.Automatic }.Concat(Game.Renderer.SupportedGLProfiles);
 			dropdown.ShowDropDown("LABEL_DROPDOWN_TEMPLATE", 500, profiles, SetupItem);
+		}
+
+		void ShowHdVoxelsDropdown(DropDownButtonWidget dropdown, GraphicSettings s)
+		{
+			var options = new Dictionary<string, int>()
+			{
+				{ hdVoxelsOff, 1 },
+				{ hdVoxels2x, 2 },
+			};
+
+			ScrollItemWidget SetupItem(string o, ScrollItemWidget itemTemplate)
+			{
+				var value = options[o];
+				var item = ScrollItemWidget.Setup(itemTemplate,
+					() => (s.HdVoxelScale >= 2 ? 2 : 1) == value,
+					() => s.HdVoxelScale = value);
+
+				item.Get<LabelWidget>("LABEL").GetText = () => o;
+				return item;
+			}
+
+			dropdown.ShowDropDown("LABEL_DROPDOWN_TEMPLATE", 500, options.Keys, SetupItem);
 		}
 
 		static void ShowTargetLinesDropdown(DropDownButtonWidget dropdown, GameSettings s)

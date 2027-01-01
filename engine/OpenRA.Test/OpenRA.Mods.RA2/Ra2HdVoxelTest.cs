@@ -732,5 +732,25 @@ namespace OpenRA.Test
 				}
 			}
 		}
+
+		[Test]
+		public void DisplaySettingsChromeAndTranslationsExposeHdVoxelsOffAnd2x()
+		{
+			var defaults = new GraphicSettings();
+			Assert.That(defaults.HdVoxelScale, Is.EqualTo(1), "HD Voxels must default to Off (1).");
+
+			var repoRoot = System.IO.Path.GetFullPath(System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "..", ".."));
+			var settingsDisplayPath = System.IO.Path.Combine(repoRoot, "engine", "mods", "common", "chrome", "settings-display.yaml");
+			var enFtlPath = System.IO.Path.Combine(repoRoot, "engine", "mods", "common", "languages", "en.ftl");
+
+			var yaml = System.IO.File.ReadAllText(settingsDisplayPath);
+			Assert.That(yaml, Does.Contain("HD_VOXELS_DROPDOWN_CONTAINER"));
+			Assert.That(yaml, Does.Contain("DropDownButton@HD_VOXELS_DROPDOWN:"));
+
+			var ftl = System.IO.File.ReadAllText(enFtlPath);
+			Assert.That(ftl, Does.Contain("options-hd-voxels ="));
+			Assert.That(ftl, Does.Contain(".off = Off"));
+			Assert.That(ftl, Does.Contain(".hd-2x = 2x"));
+		}
 	}
 }

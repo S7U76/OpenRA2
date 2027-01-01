@@ -378,6 +378,10 @@ options-target-lines =
     .manual = Manual
     .disabled = Disabled
 
+options-hd-voxels =
+    .off = Off
+    .hd-2x = 2x
+
 ## HotkeysSettingsLogic
 label-original-notice = The default is "{ $key }"
 label-duplicate-notice = This is already used for "{ $key }" in the { $context } context

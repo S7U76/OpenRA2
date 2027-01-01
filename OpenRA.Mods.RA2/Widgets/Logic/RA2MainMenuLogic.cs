@@ -86,6 +86,7 @@ namespace OpenRA.Mods.RA2.Widgets.Logic
 			{ "RA2_MAIN_SETTINGS_PANEL:VSYNC_CHECKBOX", "Synchronize rendering with your monitor refresh rate." },
 			{ "RA2_MAIN_SETTINGS_PANEL:FRAME_LIMIT_GAMESPEED_CHECKBOX", "Lock the frame rate to the game simulation tick rate." },
 			{ "RA2_MAIN_SETTINGS_PANEL:GL_PROFILE_DROPDOWN", "Select the OpenGL rendering profile." },
+			{ "RA2_MAIN_SETTINGS_PANEL:HD_VOXELS_DROPDOWN", "Render voxel units at 2x resolution for sharper details (Off by default)." },
 			{ "RA2_MAIN_SETTINGS_PANEL:CASH_TICKS", "Play sound effects when credits increase or decrease." },
 			{ "RA2_MAIN_SETTINGS_PANEL:MUTE_SOUND", "Mute or unmute all game audio." },
 			{ "RA2_MAIN_SETTINGS_PANEL:MUTE_BACKGROUND_MUSIC", "Mute menu background music when no track is playing." },
