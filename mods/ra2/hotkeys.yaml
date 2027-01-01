@@ -143,6 +143,7 @@ LeftSidebarDown: End
 	Contexts: Player
 
 # Native keyboard.ini [Hotkey] overrides. UNKNOWN frees conflicting shared defaults.
+ToggleMute: M Ctrl
 ToSelection: KP_5
 SelectAllUnits: UNKNOWN
 SelectUnitsByType: T

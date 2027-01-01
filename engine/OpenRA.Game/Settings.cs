@@ -387,6 +387,10 @@ namespace OpenRA
 								Keys[node.Key] = FieldLoader.GetValue<Hotkey>(node.Key, node.Value.Value);
 				}
 
+				// Never start muted from a persisted settings file (e.g. accidental mute hotkey press);
+				// players can still mute during a session or pass Sound.Mute=True explicitly on the command line.
+				Sound.Mute = false;
+
 				// Override with commandline args
 				foreach (var kv in Sections)
 					foreach (var f in kv.Value.GetType().GetFields())
@@ -417,10 +421,11 @@ namespace OpenRA
 				{
 					var serialized = FieldSaver.FormatValue(kv.Value, fli.Field);
 					var defaultSerialized = FieldSaver.FormatValue(defaultValues, fli.Field);
+					var isNonPersistentMute = kv.Key == "Sound" && fli.YamlName == nameof(SoundSettings.Mute);
 
 					// Fields with their default value are not saved in the settings yaml
 					// Make sure that we erase any previously defined custom values
-					if (serialized == defaultSerialized)
+					if (isNonPersistentMute || serialized == defaultSerialized)
 						sectionYaml.Value.Nodes.RemoveAll(n => n.Key == fli.YamlName);
 					else
 					{
